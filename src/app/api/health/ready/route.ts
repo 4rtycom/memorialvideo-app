@@ -7,11 +7,15 @@ import { creatorEnv } from '@/server/env';
 import { detectLocalEncoder } from '@/server/local-encode';
 import { isDatabasePersistenceConfigured, resolvePersistence } from '@/server/persistence';
 import { resolveShareTokenPepper } from '@/server/share-pepper';
+import { allowRequest, clientKey } from '@/server/rate-limit';
 import { isStripeMemorialPackConfigured } from '@/server/stripe-checkout';
 
 export const runtime = 'nodejs';
 
-export async function GET() {
+export async function GET(request: Request) {
+  if (!allowRequest(`health-ready:${clientKey(request)}`, 30)) {
+    return NextResponse.json({ error: 'rate_limited' }, { status: 429 });
+  }
   const env = creatorEnv();
   const stripeConfigured = isStripeMemorialPackConfigured(env);
   const mode = checkoutProviderMode({

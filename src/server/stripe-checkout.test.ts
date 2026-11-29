@@ -124,7 +124,7 @@ describe('creator Stripe checkout surface', () => {
       );
 
       const ready = await import('../app/api/health/ready/route');
-      const readyRes = await ready.GET();
+      const readyRes = await ready.GET(new Request("http://localhost/api/health/ready"));
       const readyBody = (await readyRes.json()) as {
         stripeConfigured?: boolean;
         checkoutProviderMode?: string;
