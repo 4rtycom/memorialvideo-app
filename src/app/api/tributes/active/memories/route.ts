@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { memoryView } from '@/server/ingest';
 import { loadActiveTribute } from '@/server/session';
-import { addMemory, advanceIngestJobs, getTribute } from '@/server/store';
+import { addMemory, advanceIngestJobs, getTribute, MAX_MEMORIES_PER_TRIBUTE } from '@/server/store';
 
 export const runtime = 'nodejs';
 
@@ -58,6 +58,9 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'invalid_body' }, { status: 400 });
   }
 
+  if (active.memories.length >= MAX_MEMORIES_PER_TRIBUTE) {
+    return NextResponse.json({ error: 'memory_limit' }, { status: 409 });
+  }
   const memory = await addMemory(active.publicId, parsed.data);
   if (!memory) {
     return NextResponse.json({ error: 'not_found' }, { status: 404 });

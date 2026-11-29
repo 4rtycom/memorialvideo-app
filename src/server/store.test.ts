@@ -61,6 +61,17 @@ describe('creator local store', () => {
     expect(store.hasInFlightIngest((await store.getTribute(created.publicId))!)).toBe(false);
   });
 
+  it('refuses the 201st memory instead of throwing', async () => {
+    const store = await import('./store');
+    const created = await store.createTribute({ displayName: 'Full Person' });
+    for (let i = 0; i < store.MAX_MEMORIES_PER_TRIBUTE; i += 1) {
+      const added = await store.addMemory(created.publicId, { title: `m${i}`, imagePath: '/fixtures/memory-a.png' });
+      expect(added).not.toBeNull();
+    }
+    await expect(store.addMemory(created.publicId, { title: 'one too many' })).resolves.toBeNull();
+    expect((await store.getTribute(created.publicId))?.memories).toHaveLength(store.MAX_MEMORIES_PER_TRIBUTE);
+  });
+
   it('accepts HEIC into pending upload so conversion can run (MV-AUD-007)', async () => {
     const store = await import('./store');
     const created = await store.createTribute({ displayName: 'Heic Person' });

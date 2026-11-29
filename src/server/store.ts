@@ -55,6 +55,10 @@ import { lifeSpanLabel as lifeSpanFromLabels } from './tribute-helpers';
 
 const assetStatusSchema = z.enum(ASSET_STATUS);
 
+/** Hard cap per tribute; guests may fill only up to the guest cap so the family always keeps room. */
+export const MAX_MEMORIES_PER_TRIBUTE = 200;
+export const MAX_GUEST_FILLED_MEMORIES = 170;
+
 export const memoryAssetSchema = z.object({
   id: z.string().min(8).max(80),
   title: z.string().trim().min(1).max(160),
@@ -308,7 +312,7 @@ export const tributeSchema = z.object({
     .enum(['idle', 'preparing_memories', 'building_story', 'arranging_film', 'finishing', 'ready_to_review', 'blocked'])
     .default('idle'),
   collectionStatus: z.enum(['NOT_STARTED', 'OPEN', 'LOCKED']).default('NOT_STARTED'),
-  memories: z.array(memoryAssetSchema).max(200).default([]),
+  memories: z.array(memoryAssetSchema).max(MAX_MEMORIES_PER_TRIBUTE).default([]),
   invites: z.array(contributorInviteSchema).max(50).default([]),
   shares: z.array(privateShareSchema).max(50).default([]),
   renderJobs: z.array(renderJobSchema).max(40).default([]),
@@ -1195,6 +1199,9 @@ async function addMemoryUnlocked(publicId: string, input: AddMemoryInput): Promi
   const store = await readStore();
   const existing = store.tributes[publicId];
   if (!existing) {
+    return null;
+  }
+  if (existing.memories.length >= MAX_MEMORIES_PER_TRIBUTE) {
     return null;
   }
   const now = new Date().toISOString();

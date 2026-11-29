@@ -13,7 +13,7 @@ import { publicSupabaseConfig } from '@/lib/supabase/env';
 import { createSignedUpload, mediaBackend } from '@/server/object-storage';
 import { allowRequest, clientKey } from '@/server/rate-limit';
 import { loadActiveTribute } from '@/server/session';
-import { addMemory } from '@/server/store';
+import { addMemory, MAX_MEMORIES_PER_TRIBUTE } from '@/server/store';
 
 export const runtime = 'nodejs';
 
@@ -58,6 +58,9 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'rights_required' }, { status: 400 });
   }
 
+  if (active.memories.length >= MAX_MEMORIES_PER_TRIBUTE) {
+    return NextResponse.json({ error: 'memory_limit' }, { status: 409 });
+  }
   const assetId = `mem_${randomBytes(8).toString('hex')}`;
   const memory = await addMemory(active.publicId, {
     id: assetId,

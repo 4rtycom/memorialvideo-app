@@ -15,7 +15,7 @@ import {
 import { publicSupabaseConfig } from '@/lib/supabase/env';
 import { createSignedUpload, mediaBackend } from '@/server/object-storage';
 import { allowRequest, clientKey } from '@/server/rate-limit';
-import { addMemory, guestSessionCookieName } from '@/server/store';
+import { addMemory, guestSessionCookieName, MAX_GUEST_FILLED_MEMORIES } from '@/server/store';
 
 export const runtime = 'nodejs';
 
@@ -63,6 +63,9 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'rights_required' }, { status: 400 });
   }
 
+  if (guest.tribute.memories.length >= MAX_GUEST_FILLED_MEMORIES) {
+    return NextResponse.json({ error: 'memory_limit' }, { status: 409 });
+  }
   const assetId = `mem_${randomBytes(8).toString('hex')}`;
   const memory = await addMemory(guest.tribute.publicId, {
     id: assetId,
