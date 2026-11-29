@@ -67,6 +67,8 @@ export async function GET() {
       mediaStorage: env.APP_ENV !== 'local' && mediaBackend(env) !== 'supabase',
       /** Hosted uploads need NEXT_PUBLIC_SUPABASE_ANON_KEY (+ URL) so the browser can send the apikey header. */
       uploadsAnonKey: env.APP_ENV !== 'local' && mediaBackend(env) === 'supabase' && !supabase,
+      /** Invite, share, reset and checkout links would point at a developer machine. */
+      appUrl: env.APP_ENV !== 'local' && /^https?:\/\/(127\.0\.0\.1|localhost)(:|\/|$)/.test(env.NEXT_PUBLIC_APP_URL),
       xb011_deploy: true,
     },
   });

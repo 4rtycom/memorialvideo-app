@@ -14,10 +14,20 @@ function defaultAppEnv(input: NodeJS.ProcessEnv): 'local' | 'preview' | 'product
   return input.NODE_ENV === 'production' ? 'production' : 'local';
 }
 
+/** Explicit URL wins; on Vercel fall back to the deployment's own host so links never point at localhost. */
+export function defaultAppUrl(input: NodeJS.ProcessEnv): string {
+  if (input.NEXT_PUBLIC_APP_URL) return input.NEXT_PUBLIC_APP_URL;
+  if (input.VERCEL_ENV === 'production' && input.VERCEL_PROJECT_PRODUCTION_URL) {
+    return `https://${input.VERCEL_PROJECT_PRODUCTION_URL}`;
+  }
+  if (input.VERCEL_URL) return `https://${input.VERCEL_URL}`;
+  return 'http://127.0.0.1:3002';
+}
+
 export function creatorEnv(input: NodeJS.ProcessEnv = process.env): ServerEnv {
   return parseServerEnv({
     ...input,
-    NEXT_PUBLIC_APP_URL: input.NEXT_PUBLIC_APP_URL ?? 'http://127.0.0.1:3002',
+    NEXT_PUBLIC_APP_URL: defaultAppUrl(input),
     APP_ENV: input.APP_ENV ?? defaultAppEnv(input),
   });
 }
