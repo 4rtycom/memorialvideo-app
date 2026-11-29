@@ -9,7 +9,12 @@ export const runtime = 'nodejs';
 const bodySchema = z.object({
   title: z.string().trim().min(1).max(160),
   year: z.string().max(16).optional(),
-  imagePath: z.string().max(240).optional(),
+  // Only bundled sample images; anything else (including `..` segments) is refused.
+  imagePath: z
+    .string()
+    .max(240)
+    .regex(/^\/fixtures\/[A-Za-z0-9][A-Za-z0-9._-]*$/)
+    .optional(),
   filename: z.string().max(120).optional(),
 });
 

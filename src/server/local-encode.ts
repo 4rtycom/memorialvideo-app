@@ -668,7 +668,11 @@ export function enhancementVariantAbsolutePath(
 export async function resolveTimelineAssetPath(src: string, tributePublicId?: string): Promise<string | null> {
   if (!src) return null;
   if (src.startsWith('/fixtures/')) {
-    const absolute = path.join(CREATOR_ROOT, 'public', src.slice(1));
+    const publicRoot = path.join(CREATOR_ROOT, 'public');
+    const absolute = path.join(publicRoot, src.slice(1));
+    if (!absolute.startsWith(publicRoot + path.sep)) {
+      return null;
+    }
     try {
       await access(absolute);
       return absolute;
@@ -863,6 +867,7 @@ export async function resolveMusicSrcAbsolute(
 
   if (src.startsWith('fixtures/') || src.startsWith('/fixtures/')) {
     const rel = src.startsWith('/') ? src.slice(1) : src;
+    if (rel.split('/').includes('..')) return null;
     const underVideo = await pathIfReadable(path.join(VIDEO_PUBLIC, rel));
     if (underVideo) return underVideo;
     const underCreator = await pathIfReadable(path.join(CREATOR_ROOT, 'public', rel));
