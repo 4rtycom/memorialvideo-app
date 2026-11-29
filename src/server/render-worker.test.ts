@@ -80,5 +80,6 @@ describe('runWorkerCycle', () => {
     const d = deps([t], [], { hydrate: vi.fn(async () => { throw new Error('storage down'); }) });
     await expect(runWorkerCycle(d)).resolves.toBe('worked');
     expect(d.report).toHaveBeenCalledOnce();
+    expect(d.markFailed).toHaveBeenCalledWith('t1', 'job1', 'worker_error');
   });
 });

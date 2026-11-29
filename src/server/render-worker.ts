@@ -75,6 +75,10 @@ export async function runWorkerCycle(deps: WorkerDeps): Promise<'idle' | 'worked
     const message = error instanceof Error ? error.message : String(error);
     deps.log(`error ${id}: ${message}`);
     await deps.report(`Render worker error: ${message}`, tribute.publicId, job.id);
+    // A job that keeps throwing must not stay active forever and starve the queue: park it as retryable.
+    if (latest && !TERMINAL.has(latest.status)) {
+      await deps.markFailed(tribute.publicId, latest.id, 'worker_error').catch(() => undefined);
+    }
   } finally {
     if (latest && TERMINAL.has(latest.status)) {
       await deps.cleanup(tribute, latest).catch(() => undefined);

@@ -46,6 +46,7 @@ export async function sendEmail(
               HtmlBody: message.html,
               MessageStream: 'outbound',
             }),
+            signal: AbortSignal.timeout(10_000),
           })
         : await fetchFn('https://api.resend.com/emails', {
             method: 'POST',
@@ -60,6 +61,7 @@ export async function sendEmail(
               text: message.text,
               html: message.html,
             }),
+            signal: AbortSignal.timeout(10_000),
           });
     return response.ok ? { ok: true } : { ok: false, reason: 'send_failed' };
   } catch {
