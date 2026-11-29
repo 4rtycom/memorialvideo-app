@@ -157,7 +157,7 @@ export const surfaceEnglish: SurfaceCatalog = {
   'creator.a11y.navPrimary': 'Tribute navigation',
   'creator.a11y.navMobile': 'Primary pages',
   'creator.a11y.account': 'Account',
-  'creator.locale.draftNote': 'Draft translation — native review pending (XB-004)',
+  'creator.locale.draftNote': 'Draft translation — native review pending',
   'creator.setup.eyebrow': 'STEP 01 OF 03  /  START WITH WHO THEY WERE',
   'creator.setup.hero': 'Every story begins with a person.',
   'creator.setup.lede':
@@ -306,7 +306,7 @@ const nl: SurfaceCatalog = {
   'creator.a11y.navPrimary': 'Navigatie eerbetoon',
   'creator.a11y.navMobile': 'Hoofdpagina’s',
   'creator.a11y.account': 'Mijn account',
-  'creator.locale.draftNote': 'Conceptvertaling — native review open (XB-004)',
+  'creator.locale.draftNote': 'Conceptvertaling — native review open',
   'creator.setup.eyebrow': 'STAP 01 VAN 03  /  BEGIN BIJ WIE ZIJ WAREN',
   'creator.setup.hero': 'Elk verhaal begint bij een persoon.',
   'creator.setup.lede':
@@ -457,7 +457,7 @@ const de: SurfaceCatalog = {
   'creator.a11y.navPrimary': 'Andenken-Navigation',
   'creator.a11y.navMobile': 'Hauptseiten',
   'creator.a11y.account': 'Konto',
-  'creator.locale.draftNote': 'Entwurfsübersetzung — native Prüfung ausstehend (XB-004)',
+  'creator.locale.draftNote': 'Entwurfsübersetzung — native Prüfung ausstehend',
   'creator.setup.eyebrow': 'SCHRITT 01 VON 03  /  BEGINNEN SIE BEI IHRER PERSON',
   'creator.setup.hero': 'Jede Geschichte beginnt mit einem Menschen.',
   'creator.setup.lede':
@@ -608,7 +608,7 @@ const fr: SurfaceCatalog = {
   'creator.a11y.navPrimary': 'Navigation de l’hommage',
   'creator.a11y.navMobile': 'Pages principales',
   'creator.a11y.account': 'Compte',
-  'creator.locale.draftNote': 'Traduction provisoire — relecture native en attente (XB-004)',
+  'creator.locale.draftNote': 'Traduction provisoire — relecture native en attente',
   'creator.setup.eyebrow': 'ÉTAPE 01 SUR 03  /  COMMENCER PAR QUI ILS ÉTAIENT',
   'creator.setup.hero': 'Chaque histoire commence par une personne.',
   'creator.setup.lede':
@@ -759,7 +759,7 @@ const es: SurfaceCatalog = {
   'creator.a11y.navPrimary': 'Navegación del homenaje',
   'creator.a11y.navMobile': 'Páginas principales',
   'creator.a11y.account': 'Cuenta',
-  'creator.locale.draftNote': 'Traducción provisional — revisión nativa pendiente (XB-004)',
+  'creator.locale.draftNote': 'Traducción provisional — revisión nativa pendiente',
   'creator.setup.eyebrow': 'PASO 01 DE 03  /  EMPIECE POR QUIÉN ERAN',
   'creator.setup.hero': 'Toda historia empieza con una persona.',
   'creator.setup.lede':
@@ -910,7 +910,7 @@ const pt: SurfaceCatalog = {
   'creator.a11y.navPrimary': 'Navegação do tributo',
   'creator.a11y.navMobile': 'Páginas principais',
   'creator.a11y.account': 'Conta',
-  'creator.locale.draftNote': 'Tradução provisória — revisão nativa pendente (XB-004)',
+  'creator.locale.draftNote': 'Tradução provisória — revisão nativa pendente',
   'creator.setup.eyebrow': 'PASSO 01 DE 03  /  COMECE POR QUEM ELES ERAM',
   'creator.setup.hero': 'Cada história começa com uma pessoa.',
   'creator.setup.lede':
@@ -1061,7 +1061,7 @@ const it: SurfaceCatalog = {
   'creator.a11y.navPrimary': 'Navigazione omaggio',
   'creator.a11y.navMobile': 'Pagine principali',
   'creator.a11y.account': 'Il tuo account',
-  'creator.locale.draftNote': 'Traduzione bozza — revisione nativa in sospeso (XB-004)',
+  'creator.locale.draftNote': 'Traduzione bozza — revisione nativa in sospeso',
   'creator.setup.eyebrow': 'PASSO 01 DI 03  /  INIZIA DA CHI ERANO',
   'creator.setup.hero': 'Ogni storia inizia con una persona.',
   'creator.setup.lede':
@@ -1212,7 +1212,7 @@ const pl: SurfaceCatalog = {
   'creator.a11y.navPrimary': 'Nawigacja upamiętnienia',
   'creator.a11y.navMobile': 'Główne strony',
   'creator.a11y.account': 'Konto',
-  'creator.locale.draftNote': 'Wersja robocza tłumaczenia — oczekuje na native review (XB-004)',
+  'creator.locale.draftNote': 'Wersja robocza tłumaczenia — oczekuje na native review',
   'creator.setup.eyebrow': 'KROK 01 Z 03  /  ZACZNIJ OD TEGO, KIM BYLI',
   'creator.setup.hero': 'Każda historia zaczyna się od człowieka.',
   'creator.setup.lede':

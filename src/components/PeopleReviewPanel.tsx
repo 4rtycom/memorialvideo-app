@@ -132,8 +132,8 @@ export function PeopleReviewPanel() {
 
           <h3 className="serif text-[22px] m-0 mb-2">Family labels</h3>
           <p className="text-[14px] text-[color:var(--muted)] mb-3">
-            Manual labels only — not inferred faces. Groups/observations stay empty until a real
-            detector is wired (legal XB-010).
+            Labels you add yourself. Faces are not recognised automatically, so nobody is labelled
+            without you.
           </p>
           <div className="flex flex-wrap gap-2 mb-3">
             <input

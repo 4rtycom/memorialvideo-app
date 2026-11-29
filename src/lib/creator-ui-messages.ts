@@ -1,4 +1,5 @@
 import { LAUNCH_LANGUAGES, type LaunchLanguage } from '@memorialvideo/contracts';
+import { gapDrafts } from './creator-gap-copy';
 import { CRITICAL_CREATION_KEYS, criticalDrafts, criticalEnglish } from '@/lib/creator-critical-copy';
 import {
   SURFACE_CREATION_KEYS,
@@ -1000,6 +1001,7 @@ function catalogFor(language: LaunchLanguage): Catalog {
     ...ceremonyDrafts[language],
     ...uploadQueueDrafts[language],
     ...accountPackDrafts[language],
+    ...(gapDrafts[language] ?? {}),
   };
 }
 
