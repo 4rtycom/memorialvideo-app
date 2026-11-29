@@ -128,11 +128,14 @@ export function AddMemoryControl({
           await uploadOne(item, isAudioFile(item.file));
           patchItem(item.id, { status: 'done', pct: 100 });
           added += 1;
-        } catch {
+        } catch (caught) {
           setHeicNote(null);
+          const full = caught instanceof Error && caught.message === 'memory_limit';
           patchItem(item.id, {
             status: 'failed',
-            error: isHeicFile(item.file)
+            error: full
+              ? creatorT(locale, 'creator.memories.limit')
+              : isHeicFile(item.file)
               ? creatorT(locale, 'creator.memories.heic')
               : creatorT(locale, 'creator.memories.uploadFailed'),
           });

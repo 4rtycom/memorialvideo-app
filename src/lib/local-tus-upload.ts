@@ -33,7 +33,8 @@ export async function authorizeLocalUpload(input: {
     body: JSON.stringify(input),
   });
   if (!response.ok) {
-    throw new Error(`authorize_${response.status}`);
+    const detail = (await response.json().catch(() => ({}))) as { error?: string };
+    throw new Error(detail.error === 'memory_limit' ? 'memory_limit' : `authorize_${response.status}`);
   }
   return (await response.json()) as AuthorizeResponse;
 }

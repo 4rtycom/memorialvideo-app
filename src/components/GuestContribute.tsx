@@ -134,7 +134,8 @@ export function GuestContribute() {
           }),
         });
         if (!response.ok) {
-          throw new Error(`authorize_${response.status}`);
+          const detail = (await response.json().catch(() => ({}))) as { error?: string };
+          throw new Error(detail.error === 'memory_limit' ? 'memory_limit' : `authorize_${response.status}`);
         }
         const auth = (await response.json()) as AuthorizeResponse;
         if (!auth.assetId) {
@@ -148,10 +149,13 @@ export function GuestContribute() {
           },
         });
         setPhase('thanks');
-      } catch {
+      } catch (caught) {
         setPhase('ready');
+        const full = caught instanceof Error && caught.message === 'memory_limit';
         setError(
-          isHeicFile(file)
+          full
+            ? creatorT(locale, 'creator.guest.full')
+            : isHeicFile(file)
             ? creatorT(locale, 'creator.memories.heic')
             : creatorT(locale, 'creator.guest.uploadFailed'),
         );
