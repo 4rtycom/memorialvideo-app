@@ -5,7 +5,7 @@
  */
 import { productionDeps, runWorkerCycle } from '../src/server/render-worker';
 
-const POLL_MS = Number(process.env.RENDER_WORKER_POLL_MS ?? 5000);
+const POLL_MS = Number(process.env.RENDER_WORKER_POLL_MS ?? 15000);
 let stopping = false;
 for (const signal of ['SIGTERM', 'SIGINT'] as const) {
   process.on(signal, () => {

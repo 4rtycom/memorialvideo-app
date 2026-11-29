@@ -18,7 +18,7 @@ Renders the memorial film outside Vercel. Runs **exactly one instance** (there i
 | `SUPABASE_SERVICE_ROLE_KEY` | server-only key, never expose |
 | `SUPABASE_MEDIA_BUCKET` / `SUPABASE_RENDER_BUCKET` | optional, defaults `memories` / `renders` |
 | `ERROR_WEBHOOK_URL` | optional failure alerts |
-| `RENDER_WORKER_POLL_MS` | optional, default 5000 |
+| `RENDER_WORKER_POLL_MS` | optional, default 15000 (idle polling costs one store read each time; 5 s would use ~500k Upstash commands a month) |
 
 ## Run
 - Locally: `pnpm worker:render`
