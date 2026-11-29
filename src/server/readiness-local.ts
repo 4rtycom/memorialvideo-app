@@ -113,10 +113,6 @@ export async function evaluateCreatorReadiness(tribute: Tribute): Promise<{
   };
 }
 
-function isCheckedEvidence(state: CeremonyReadinessReport['findings'][number]['evidenceState']): boolean {
-  return state === 'observed' || state === 'composed';
-}
-
 function isNotCheckedEvidence(
   state: CeremonyReadinessReport['findings'][number]['evidenceState'],
 ): boolean {

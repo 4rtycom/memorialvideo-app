@@ -69,7 +69,6 @@ function detectPlatform(url: string): MusicDirectorSlot['song']['linkPlatform'] 
   if (trimmed.includes('music.apple.') || trimmed.includes('itunes.apple.')) return 'apple_music';
   if (trimmed.includes('youtube.') || trimmed.includes('youtu.be')) return 'youtube';
   try {
-    // eslint-disable-next-line no-new
     new URL(url.trim());
     return 'other';
   } catch {
@@ -184,7 +183,6 @@ export function MusicDirectorPanel({
 
   useEffect(() => {
     loadAll();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   function updateSlot(slotId: MusicDirectorSlotId, patch: Partial<MusicDirectorSlot>) {

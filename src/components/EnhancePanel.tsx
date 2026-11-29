@@ -253,7 +253,6 @@ export function EnhancePanel({
                 compareMode === 'after' ? 'ring-2 ring-[color:var(--accent)]' : ''
               }`}
             >
-              {/* eslint-disable-next-line @next/next/no-img-element -- dynamic local variant route */}
               <img
                 src={`/api/enhancement/variant/${readyVariant.id}`}
                 alt=""

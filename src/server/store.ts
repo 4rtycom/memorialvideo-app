@@ -1285,7 +1285,7 @@ async function advanceIngestJobsUnlocked(publicId: string): Promise<{
       continue;
     }
     advanced += 1;
-    let nextMemory = memoryAssetSchema.parse({
+    const nextMemory = memoryAssetSchema.parse({
       ...memory,
       ingestStatus: nextStatus,
       updatedAt: now,
