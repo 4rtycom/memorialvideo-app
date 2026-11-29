@@ -65,7 +65,7 @@ const nextConfig: NextConfig = {
               "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
               "style-src 'self' 'unsafe-inline'",
               withStorage("img-src 'self' data: blob:"),
-              withStorage("media-src 'self' blob:"),
+              withStorage("media-src 'self' blob: data:"),
               "font-src 'self' data:",
               withStorage("connect-src 'self'"),
               "frame-ancestors 'none'",

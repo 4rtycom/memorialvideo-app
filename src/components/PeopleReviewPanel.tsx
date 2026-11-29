@@ -140,7 +140,7 @@ export function PeopleReviewPanel() {
               className="field flex-1 min-w-[180px]"
               value={label}
               maxLength={80}
-              placeholder="e.g. Aunt Maria"
+              placeholder="e.g. Aunt Maria" aria-label="Name"
               onChange={(e) => setLabel(e.target.value)}
               disabled={!data.processingAllowed || pending}
             />

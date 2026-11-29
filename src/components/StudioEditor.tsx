@@ -248,6 +248,8 @@ export function StudioEditor({
                 scene.id === selected.id ? 'border-[color:var(--accent)]' : 'border-transparent'
               }`}
               onClick={() => setSelectedId(scene.id)}
+              aria-label={`Scene ${imageScenes.indexOf(scene) + 1}`}
+              aria-pressed={scene.id === selected.id}
             >
               <Image src={scene.asset.src} alt="" fill className="object-cover" sizes="138px" />
             </button>

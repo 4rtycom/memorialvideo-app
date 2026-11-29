@@ -114,6 +114,7 @@ export function GuidedEditor({
             className="field textarea mb-5"
             value={caption}
             onChange={(e) => setCaption(e.target.value)}
+            aria-label={creatorT(locale, 'creator.editor.openingWords')}
             maxLength={180}
           />
           <Button

@@ -102,7 +102,7 @@ export function MembersActivityPanel({
         <div className="flex gap-2 mb-4">
           <input
             className="field flex-1 !min-h-[48px]"
-            placeholder="Display name"
+            placeholder="Display name" aria-label="Display name"
             value={label}
             onChange={(e) => setLabel(e.target.value)}
             maxLength={80}

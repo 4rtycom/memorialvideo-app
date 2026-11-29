@@ -95,6 +95,7 @@ export function LifeStoryPanel({
                 <div>
                   <div className="text-[12px] font-bold text-[color:var(--accent)]">{c.id}</div>
                   <input
+                    aria-label={`Chapter title ${c.id}`}
                     className="field !min-h-[40px] !px-0 !bg-transparent serif text-[22px]"
                     value={c.title}
                     onChange={(e) => rename(c.id, e.target.value)}
