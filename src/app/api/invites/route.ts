@@ -30,7 +30,7 @@ export async function POST() {
   }
   const result = await createOwnerInvite(active.publicId);
   if (!result.ok) {
-    const status = result.reason === 'pepper_unavailable' ? 503 : 404;
+    const status = result.reason === 'pepper_unavailable' ? 503 : result.reason === 'limit' ? 409 : 404;
     return NextResponse.json({ error: result.reason }, { status });
   }
   return NextResponse.json(
