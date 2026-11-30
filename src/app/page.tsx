@@ -15,7 +15,9 @@ export default async function OverviewPage() {
   const copy = overviewCopy(tribute, locale, storage.writable);
   const poster = tribute?.isFixtureSeed
     ? '/fixtures/eleanor.png'
-    : (tribute?.memories[0]?.imagePath ?? '/brand/soft-light.svg');
+    : (tribute?.memories.find(
+        (m) => m.ingestStatus === 'READY' && !m.contentType?.startsWith('audio/') && !m.contentType?.startsWith('video/'),
+      )?.imagePath ?? '/brand/soft-light.svg');
 
   return (
     <AppShell brand={shell.brand} title={shell.title} ownerInitial={shell.ownerInitial} locale={locale}>

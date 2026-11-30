@@ -11,6 +11,8 @@ export type IncomingMemory = {
   id: string;
   title: string;
   imagePath: string;
+  /** False while the file is still uploading: show a placeholder instead of a broken image. */
+  ready?: boolean;
   contributorName?: string;
   contributorNote?: string;
   reviewState: 'pending' | 'accepted' | 'declined';
@@ -78,7 +80,13 @@ export function ContributorReviewList({
           return (
             <Card key={item.id} className="!p-3 grid gap-4 md:grid-cols-[minmax(0,173px)_minmax(0,1fr)] xl:grid-cols-[minmax(0,173px)_minmax(0,1fr)_auto] items-center">
               <div className="relative h-[106px] rounded-[10px] overflow-hidden">
-                <Image src={item.imagePath} alt="" fill className="object-cover" sizes="173px" />
+                {item.ready === false ? (
+                  <div className="flex h-full items-center justify-center bg-[color:var(--paper)] text-[14px] text-[color:var(--muted)]">
+                    {item.label}
+                  </div>
+                ) : (
+                  <Image src={item.imagePath} alt="" fill className="object-cover" sizes="173px" />
+                )}
               </div>
               <div>
                 <div className="text-[12px] text-[color:var(--muted)]">

@@ -36,10 +36,13 @@ export default async function WorkspacePage() {
             {creatorT(locale, 'creator.workspace.gatherBody')}
           </p>
           <div className="flex gap-3 mb-6 overflow-x-auto min-w-0 max-w-full">
-            {(tribute?.memories.length
-              ? tribute.memories.slice(0, 4).map((m) => m.imagePath)
-              : ['/brand/soft-light.svg']
-            ).map((src) => (
+            {(() => {
+              const shown = (tribute?.memories ?? [])
+                .filter((m) => m.ingestStatus === 'READY' && !m.contentType?.startsWith('audio/') && !m.contentType?.startsWith('video/'))
+                .slice(0, 4)
+                .map((m) => m.imagePath);
+              return shown.length ? shown : ['/brand/soft-light.svg'];
+            })().map((src) => (
               <div key={src} className="relative w-[125px] h-[120px] shrink-0 rounded-[9px] overflow-hidden">
                 <Image src={src} alt="" fill className="object-cover" sizes="125px" unoptimized={src.endsWith('.svg')} />
               </div>

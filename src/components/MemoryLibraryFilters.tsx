@@ -115,7 +115,11 @@ export function MemoryLibraryFilters({ cards }: { cards: CreatorLibraryCard[] })
           {visible.map((m) => (
             <article key={m.id} className="memory-card">
               <div className="relative h-[136px]">
-                {m.contentType?.startsWith('audio/') ? (
+                {m.uiStatus !== 'ready' && m.uiStatus !== 'needs_attention' ? (
+                  <div className="flex h-full items-center justify-center rounded-[10px] bg-[color:var(--paper)] text-[14px] text-[color:var(--muted)]">
+                    {m.label}
+                  </div>
+                ) : m.contentType?.startsWith('audio/') ? (
                   <div className="flex h-full items-center justify-center rounded-[10px] bg-[color:var(--paper)] text-[14px] text-[color:var(--muted)]">
                     Personal song
                   </div>

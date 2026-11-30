@@ -19,6 +19,7 @@ export default async function ReviewPage() {
         id: m.id,
         title: m.title,
         imagePath: m.imagePath,
+        ready: view.uiStatus === 'ready',
         contributorName: m.contributorName,
         contributorNote: m.contributorNote,
         reviewState: m.reviewState ?? 'pending',
