@@ -2555,6 +2555,13 @@ async function requestLocalEnhancementUnlocked(
   if (!existing.memories.some((m) => m.id === memoryId)) {
     return { ok: false, reason: 'memory_not_found' };
   }
+  // One live request per memory: repeating the call must not queue more ffmpeg work or push older requests out.
+  const reusable = existing.enhancementRequests.find(
+    (row) => row.memoryId === memoryId && ['queued', 'processing', 'ready_local'].includes(row.status),
+  );
+  if (reusable) {
+    return { ok: true, request: reusable };
+  }
   const now = new Date().toISOString();
   const request = {
     id: `enh_${crypto.randomUUID().replace(/-/g, '').slice(0, 12)}`,
