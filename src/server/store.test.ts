@@ -72,6 +72,25 @@ describe('creator local store', () => {
     expect((await store.getTribute(created.publicId))?.memories).toHaveLength(store.MAX_MEMORIES_PER_TRIBUTE);
   });
 
+  it('makes room for new members by dropping revoked ones and refuses beyond the cap', async () => {
+    const store = await import('./store');
+    const created = await store.createTribute({ displayName: 'Members Person' });
+    let guard = 0;
+    for (;;) {
+      guard += 1;
+      const added = await store.addMember(created.publicId, { label: `m${guard}`, role: 'viewer' });
+      if (!added) break;
+      expect(guard).toBeLessThan(100);
+    }
+    const full = await store.getTribute(created.publicId);
+    expect(full!.members).toHaveLength(40);
+    const victim = full!.members.find((m) => m.role !== 'owner')!;
+    await store.revokeMember(created.publicId, victim.id);
+    const again = await store.addMember(created.publicId, { label: 'late', role: 'viewer' });
+    expect(again).not.toBeNull();
+    expect((await store.getTribute(created.publicId))!.members.length).toBeLessThanOrEqual(40);
+  });
+
   it('accepts HEIC into pending upload so conversion can run (MV-AUD-007)', async () => {
     const store = await import('./store');
     const created = await store.createTribute({ displayName: 'Heic Person' });

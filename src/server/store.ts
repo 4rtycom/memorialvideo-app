@@ -101,6 +101,15 @@ export const contributorInviteSchema = z.object({
   createdAt: z.string().min(10).max(40),
 });
 
+/** Lists with a hard cap: make room by dropping revoked or expired entries (oldest last) before adding. */
+function makeRoom<T>(list: T[], max: number, isDead: (item: T) => boolean): T[] | null {
+  if (list.length < max) return list;
+  const live = list.filter((item) => !isDead(item));
+  return live.length < max ? live : null;
+}
+
+const isPast = (iso: string) => Date.parse(iso) <= Date.now();
+
 export type StoredContributorInvite = z.infer<typeof contributorInviteSchema>;
 
 export const privateShareSchema = z.object({
@@ -2044,6 +2053,10 @@ async function persistContributorInviteUnlocked(
   if (!existing) {
     return null;
   }
+  const roomyInvites = makeRoom(existing.invites, 50, (row) => Boolean(row.revokedAt) || isPast(row.expiresAt));
+  if (!roomyInvites) {
+    return null;
+  }
   const now = new Date().toISOString();
   // First invite opens collection; never silently reopen a LOCKED collection.
   const collectionStatus =
@@ -2052,7 +2065,7 @@ async function persistContributorInviteUnlocked(
     tributeSchema.parse({
       ...existing,
       collectionStatus,
-      invites: [invite, ...existing.invites],
+      invites: [invite, ...roomyInvites],
       activity: [
         activityEventSchema.parse({
           id: `act_${crypto.randomUUID().replace(/-/g, '').slice(0, 12)}`,
@@ -2232,10 +2245,14 @@ async function persistPrivateShareUnlocked(
   if (!existing) {
     return null;
   }
+  const roomyShares = makeRoom(existing.shares, 50, (row) => Boolean(row.revokedAt) || isPast(row.expiresAt));
+  if (!roomyShares) {
+    return null;
+  }
   const next = migrateTribute(
     tributeSchema.parse({
       ...existing,
-      shares: [share, ...existing.shares],
+      shares: [share, ...roomyShares],
       updatedAt: new Date().toISOString(),
     }) as unknown as Record<string, unknown>,
   );
@@ -2404,10 +2421,14 @@ async function addMemberUnlocked(
     createdAt: now,
     updatedAt: now,
   });
+  const roomyMembers = makeRoom(existing.members, 40, (row) => row.status === 'revoked');
+  if (!roomyMembers) {
+    return null;
+  }
   const next = migrateTribute(
     tributeSchema.parse({
       ...existing,
-      members: [member, ...existing.members],
+      members: [member, ...roomyMembers],
       activity: [
         activityEventSchema.parse({
           id: `act_${crypto.randomUUID().replace(/-/g, '').slice(0, 12)}`,
