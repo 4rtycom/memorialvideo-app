@@ -133,7 +133,8 @@ export function AddMemoryControl({
         } catch (caught) {
           setHeicNote(null);
           const full = caught instanceof Error && caught.message === 'memory_limit';
-          const unsupported = caught instanceof Error && caught.message === 'authorize_415';
+          const unsupported =
+            caught instanceof Error && (caught.message === 'authorize_415' || caught.message === 'complete_415');
           patchItem(item.id, {
             status: 'failed',
             final: full || unsupported,

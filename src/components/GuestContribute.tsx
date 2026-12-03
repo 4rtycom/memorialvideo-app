@@ -173,9 +173,13 @@ export function GuestContribute() {
       } catch (caught) {
         setPhase('ready');
         const full = caught instanceof Error && caught.message === 'memory_limit';
+        const unsupported =
+          caught instanceof Error && (caught.message === 'authorize_415' || caught.message === 'complete_415');
         setError(
           full
             ? creatorT(locale, 'creator.guest.full')
+            : unsupported
+            ? creatorT(locale, 'creator.memories.unsupported')
             : isHeicFile(file)
             ? creatorT(locale, 'creator.memories.heic')
             : creatorT(locale, 'creator.guest.uploadFailed'),
