@@ -14,7 +14,7 @@ import {
   PACK_FILM_MINUTE_CAPS,
   projectFilmDurationSeconds,
   requiredConsumerPackForDurationSeconds,
-} from '@memorialvideo/domain';
+} from '@memorialvideo/domain/client';
 import { Button, Card, ErrorState } from '@/components/ui';
 import { creatorT } from '@/lib/creator-ui-messages';
 

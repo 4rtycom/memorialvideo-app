@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 import type { LaunchLanguage } from '@memorialvideo/contracts';
-import { MEMORIAL_PACK_PACKAGE_KEY, type ProposedPlanId } from '@memorialvideo/domain';
+import { MEMORIAL_PACK_PACKAGE_KEY, type ProposedPlanId } from '@memorialvideo/domain/client';
 import { Button, ErrorState } from '@/components/ui';
 import { creatorT } from '@/lib/creator-ui-messages';
 

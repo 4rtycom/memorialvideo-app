@@ -129,7 +129,10 @@ describe('creator Stripe checkout surface', () => {
         stripeConfigured?: boolean;
         checkoutProviderMode?: string;
         blockers?: { xb005_stripe?: boolean };
+        status?: string;
       };
+      // Regression: a missing payment provider must not report the app as ready.
+      expect(readyBody.status).toBe('not_ready');
       expect(readyBody.stripeConfigured).toBe(false);
       expect(readyBody.checkoutProviderMode).toBe('unavailable');
       expect(readyBody.blockers?.xb005_stripe).toBe(true);

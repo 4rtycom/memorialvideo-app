@@ -4,7 +4,7 @@ import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { useMemo, useState, useTransition } from 'react';
 import type { LaunchLanguage, TimelineContract } from '@memorialvideo/contracts';
-import type { AutosaveUiState } from '@memorialvideo/domain';
+import type { AutosaveUiState } from '@memorialvideo/domain/client';
 import { Button, Card } from '@/components/ui';
 import { creatorT } from '@/lib/creator-ui-messages';
 import { autosaveLabel, patchTimeline } from '@/lib/timeline-patch';

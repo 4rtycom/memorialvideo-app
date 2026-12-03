@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import type { LaunchLanguage } from '@memorialvideo/contracts';
-import { t, type CommonKey } from '@memorialvideo/i18n';
+import { t, type CommonKey } from '@memorialvideo/i18n/client';
 import { Button, Card, ErrorState } from '@/components/ui';
 import { creatorT } from '@/lib/creator-ui-messages';
 

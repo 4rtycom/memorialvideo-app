@@ -1,4 +1,4 @@
-import { mapAutosaveHttpToUi, type AutosaveUiState } from '@memorialvideo/domain';
+import { mapAutosaveHttpToUi, type AutosaveUiState } from '@memorialvideo/domain/client';
 import {
   clearShellSaveRetry,
   reportShellSaveFromAutosave,
