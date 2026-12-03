@@ -72,9 +72,27 @@ export function CeremonyPlayer({
     [order],
   );
 
+  // The player is loaded lazily, so it may not exist on the first render. Wait for it; otherwise the
+  // operator clock never moves and marked speech pauses never hold the film.
+  const [playerReady, setPlayerReady] = useState(false);
+  useEffect(() => {
+    if (playerReady) return undefined;
+    if (playerRef.current) {
+      setPlayerReady(true);
+      return undefined;
+    }
+    const timer = setInterval(() => {
+      if (playerRef.current) {
+        setPlayerReady(true);
+        clearInterval(timer);
+      }
+    }, 150);
+    return () => clearInterval(timer);
+  }, [playerReady, timeline]);
+
   useEffect(() => {
     const player = playerRef.current;
-    if (!player || !timeline) return;
+    if (!player || !timeline || !playerReady) return;
 
     const onFrame = () => {
       const current = player.getCurrentFrame();
@@ -110,7 +128,7 @@ export function CeremonyPlayer({
       player.removeEventListener('play', onPlay);
       player.removeEventListener('pause', onPause);
     };
-  }, [timeline, order, hold.active]);
+  }, [timeline, order, hold.active, playerReady]);
 
   if (!timeline) {
     return (
