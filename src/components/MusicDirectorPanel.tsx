@@ -149,7 +149,7 @@ export function MusicDirectorPanel({
     ])
       .then(([director, catalog]) => {
         if (director.enabled === false) {
-          setError('Music choices are unavailable on this host.');
+          setError(locale === 'nl' ? 'Muziek kiezen is nu niet beschikbaar.' : 'Music choices are not available right now.');
           setLoadState('failed');
           return;
         }

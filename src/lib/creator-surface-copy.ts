@@ -219,7 +219,7 @@ export const surfaceEnglish: SurfaceCatalog = {
   'creator.account.eyebrow': 'ACCOUNT',
   'creator.account.hero': 'Your tributes',
   'creator.account.lede':
-    'Open a tribute workspace or permanently delete a local draft. Nothing is public by default.',
+    'Open a tribute or delete one permanently. Nothing is public unless you share it.',
   'creator.account.signOut': 'Sign out',
   'creator.account.signIn': 'Sign in',
   'creator.account.title': 'Account',
@@ -242,7 +242,7 @@ export const surfaceEnglish: SurfaceCatalog = {
   'creator.film.heroFallback': 'Their beautiful life.',
   'creator.film.heroWithName': '{name}’s beautiful life.',
   'creator.film.ledeReady': 'Private screening · {clock} · your film',
-  'creator.film.ledeEmpty': 'Arrange the first film to open the screening room.',
+  'creator.film.ledeEmpty': 'Make the first film to watch it here.',
   'creator.film.chapters': 'CHAPTERS',
   'creator.film.arrange': 'Arrange first film',
   'creator.film.edit': 'Edit story',
@@ -368,7 +368,7 @@ const nl: SurfaceCatalog = {
   'creator.account.eyebrow': 'ACCOUNTBEHEER',
   'creator.account.hero': 'Uw eerbetonen',
   'creator.account.lede':
-    'Open een werkruimte of verwijder een lokale conceptversie definitief. Niets is standaard openbaar.',
+    'Open een herdenking of verwijder er een definitief. Niets is openbaar tenzij je het deelt.',
   'creator.account.signOut': 'Afmelden',
   'creator.account.signIn': 'Aanmelden',
   'creator.account.title': 'Accountbeheer',
@@ -391,7 +391,7 @@ const nl: SurfaceCatalog = {
   'creator.film.heroFallback': 'Hun mooie leven.',
   'creator.film.heroWithName': 'Het mooie leven van {name}.',
   'creator.film.ledeReady': 'Privévertoning · {clock} · uw film',
-  'creator.film.ledeEmpty': 'Orden de eerste film om de vertoningsruimte te openen.',
+  'creator.film.ledeEmpty': 'Maak de eerste film om hem hier te bekijken.',
   'creator.film.chapters': 'HOOFDSTUKKEN',
   'creator.film.arrange': 'Eerste film ordenen',
   'creator.film.edit': 'Verhaal bewerken',
@@ -520,7 +520,7 @@ const de: SurfaceCatalog = {
   'creator.account.eyebrow': 'KONTO',
   'creator.account.hero': 'Ihre Andenken',
   'creator.account.lede':
-    'Öffnen Sie einen Arbeitsbereich oder löschen Sie einen lokalen Entwurf dauerhaft. Nichts ist standardmäßig öffentlich.',
+    'Öffnen Sie eine Gedenkseite oder löschen Sie sie dauerhaft. Nichts ist öffentlich, solange Sie es nicht teilen.',
   'creator.account.signOut': 'Abmelden',
   'creator.account.signIn': 'Anmelden',
   'creator.account.title': 'Konto',
@@ -671,7 +671,7 @@ const fr: SurfaceCatalog = {
   'creator.account.eyebrow': 'COMPTE',
   'creator.account.hero': 'Vos hommages',
   'creator.account.lede':
-    'Ouvrez un espace ou supprimez définitivement un brouillon local. Rien n’est public par défaut.',
+    'Ouvrez un hommage ou supprimez-le définitivement. Rien n’est public tant que vous ne le partagez pas.',
   'creator.account.signOut': 'Se déconnecter',
   'creator.account.signIn': 'Se connecter',
   'creator.account.title': 'Compte',
@@ -822,7 +822,7 @@ const es: SurfaceCatalog = {
   'creator.account.eyebrow': 'CUENTA',
   'creator.account.hero': 'Sus homenajes',
   'creator.account.lede':
-    'Abra un espacio o elimine permanentemente un borrador local. Nada es público por defecto.',
+    'Abra un homenaje o elimínelo de forma permanente. Nada es público si usted no lo comparte.',
   'creator.account.signOut': 'Cerrar sesión',
   'creator.account.signIn': 'Iniciar sesión',
   'creator.account.title': 'Cuenta',
@@ -973,7 +973,7 @@ const pt: SurfaceCatalog = {
   'creator.account.eyebrow': 'CONTA',
   'creator.account.hero': 'Os seus tributos',
   'creator.account.lede':
-    'Abra um espaço ou elimine permanentemente um rascunho local. Nada é público por predefinição.',
+    'Abra uma homenagem ou elimine-a permanentemente. Nada é público a menos que o partilhe.',
   'creator.account.signOut': 'Terminar sessão',
   'creator.account.signIn': 'Entrar',
   'creator.account.title': 'Conta',
@@ -1124,7 +1124,7 @@ const it: SurfaceCatalog = {
   'creator.account.eyebrow': 'GESTIONE ACCOUNT',
   'creator.account.hero': 'I tuoi omaggi',
   'creator.account.lede':
-    'Apri uno spazio o elimina definitivamente una bozza locale. Nulla è pubblico per impostazione predefinita.',
+    'Apri un omaggio o eliminalo definitivamente. Nulla è pubblico finché non lo condividi.',
   'creator.account.signOut': 'Esci',
   'creator.account.signIn': 'Accedi',
   'creator.account.title': 'Gestione account',
@@ -1275,7 +1275,7 @@ const pl: SurfaceCatalog = {
   'creator.account.eyebrow': 'KONTO',
   'creator.account.hero': 'Twoje upamiętnienia',
   'creator.account.lede':
-    'Otwórz przestrzeń lub trwale usuń lokalny szkic. Nic nie jest publiczne domyślnie.',
+    'Otwórz upamiętnienie lub trwale je usuń. Nic nie jest publiczne, dopóki tego nie udostępnisz.',
   'creator.account.signOut': 'Wyloguj',
   'creator.account.signIn': 'Zaloguj się',
   'creator.account.title': 'Konto',

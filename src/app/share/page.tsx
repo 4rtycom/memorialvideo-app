@@ -128,7 +128,7 @@ export default async function SharePage() {
             packRecommendation={packRecommendation}
           />
           <div className="mt-5">
-            <RenderJobPanel initialJobs={jobs} hosted={mediaBackend() === 'supabase'} locale={locale} />
+            <RenderJobPanel initialJobs={jobs} hosted={mediaBackend() === 'supabase' || !isLocalCreatorEnv()} locale={locale} />
           </div>
         </>
       ) : (

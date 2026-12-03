@@ -25,12 +25,14 @@ export function RemotionCinemaPlayer({
   showControls = true,
   showMeta = true,
   className = 'player mb-5',
+  emptyText = 'Make the first film to watch it here.',
 }: {
   timeline: TimelineContract | null;
   origin: string;
   playerRef?: RefObject<PlayerRef | null>;
   showControls?: boolean;
   showMeta?: boolean;
+  emptyText?: string;
   className?: string;
 }) {
   const playerTimeline = useMemo(() => {
@@ -42,7 +44,7 @@ export function RemotionCinemaPlayer({
     return (
       <div className={className}>
         <div className="relative aspect-[1006/412] bg-[color:var(--cinema)] flex items-center justify-center text-white px-6 text-center">
-          Arrange the first film to open the screening room.
+          {emptyText}
         </div>
       </div>
     );

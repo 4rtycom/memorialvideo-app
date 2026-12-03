@@ -23,6 +23,7 @@ export default async function EnhancePage() {
 
       {tribute ? (
         <EnhancePanel
+          locale={locale}
           memories={memories}
           consentLocal={tribute.enhancementConsentLocal}
           requests={tribute.enhancementRequests}
