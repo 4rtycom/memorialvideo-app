@@ -42,19 +42,20 @@ export function classifyShareRedeemFailure(code: string | undefined): FailureKin
   }
 }
 
-export function shareRedeemMessage(code: string | undefined): string {
+export function shareRedeemMessage(code: string | undefined, locale: string = 'en'): string {
+  const nl = locale === 'nl';
   switch (code) {
     case 'expired':
-      return 'This private viewing link has expired.';
+      return nl ? 'Deze kijklink is verlopen.' : 'This private viewing link has expired.';
     case 'revoked':
-      return 'This private viewing link was revoked.';
+      return nl ? 'Deze kijklink is ingetrokken.' : 'This private viewing link was revoked.';
     case 'not_found':
-      return 'This private viewing link was not found.';
+      return nl ? 'Deze kijklink bestaat niet.' : 'This private viewing link was not found.';
     case 'unavailable':
-      return 'Private viewing is temporarily unavailable.';
+      return nl ? 'Bekijken is tijdelijk niet mogelijk.' : 'Private viewing is temporarily unavailable.';
     case 'incomplete':
-      return 'This private viewing link is missing or incomplete.';
+      return nl ? 'Deze kijklink ontbreekt of is onvolledig.' : 'This private viewing link is missing or incomplete.';
     default:
-      return 'This private viewing link is unavailable.';
+      return nl ? 'Deze kijklink is niet beschikbaar.' : 'This private viewing link is unavailable.';
   }
 }
