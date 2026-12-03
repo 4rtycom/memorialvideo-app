@@ -30,24 +30,25 @@ type CeremonyPackPlan = {
   reason: string;
 };
 
-function familyDownloadReason(reason: string): string {
+function familyDownloadReason(reason: string, locale: string = 'en'): string {
+  const nl = locale === 'nl';
   switch (reason) {
     case 'ready':
-      return 'Verified 1080p film is ready to download.';
+      return nl ? 'De gecontroleerde 1080p-film kan worden gedownload.' : 'Verified 1080p film is ready to download.';
     case 'memorial_pack_required':
-      return 'Unlock Memorial Pack to download the ceremony film.';
+      return nl ? 'Ontgrendel het herdenkingspakket om de film te downloaden.' : 'Unlock Memorial Pack to download the ceremony film.';
     case 'final_ready_required':
-      return 'Finish a verified final film before downloading.';
+      return nl ? 'Maak eerst een gecontroleerde definitieve film.' : 'Finish a verified final film before downloading.';
     case 'readiness_blocking':
-      return 'Clear blocking readiness items before the venue pack unlocks.';
+      return nl ? 'Los eerst de punten op die nog moeten gebeuren; daarna komt het pakket voor de zaal vrij.' : 'Clear the items that must be fixed before the venue pack unlocks.';
     case 'pack_unavailable_hosted':
-      return 'The venue pack for this film is not available. Make the film again to get it. You can still download the film.';
+      return nl
+        ? 'Het pakket voor de zaal is voor deze film niet beschikbaar. Maak de film opnieuw. De film zelf kun je wel downloaden.'
+        : 'The venue pack for this film is not available. Make the film again to get it. You can still download the film.';
     case 'no_timeline':
-      return 'Create the first film before downloading.';
+      return nl ? 'Maak eerst de eerste film.' : 'Create the first film before downloading.';
     default:
-      return reason.includes('TimelineContract') || reason.includes('AudioMix')
-        ? 'The film is not ready to download yet.'
-        : reason;
+      return nl ? 'De film is nog niet klaar om te downloaden.' : 'The film is not ready to download yet.';
   }
 }
 
@@ -199,7 +200,7 @@ export function ShareDownloadPanel({
           </Button>
         )}
         <p className="text-[12px] text-[color:var(--muted)] mt-3 mb-0">
-          {familyDownloadReason(download.reason)}
+          {familyDownloadReason(download.reason, locale)}
         </p>
         {download.staleFinal ? (
           <p

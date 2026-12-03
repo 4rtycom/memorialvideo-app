@@ -7,6 +7,15 @@ import { memoryView } from '@/server/ingest';
 import { resolveCreatorLocaleWithTribute } from '@/server/locale';
 import { loadActiveTribute } from '@/server/session';
 
+const NL_STATUS: Record<string, string> = {
+  ready: 'Klaar voor de film',
+  needs_attention: 'Vraagt aandacht',
+  error: 'Vraagt aandacht',
+  uploading: 'Uploaden',
+  processing: 'Wordt voorbereid',
+  queued: 'Wacht',
+};
+
 export default async function ReviewPage() {
   const tribute = await loadActiveTribute();
   const locale = await resolveCreatorLocaleWithTribute(tribute?.locale ?? null);
@@ -23,7 +32,7 @@ export default async function ReviewPage() {
         contributorName: m.contributorName,
         contributorNote: m.contributorNote,
         reviewState: m.reviewState ?? 'pending',
-        label: view.label,
+        label: locale === 'nl' ? (NL_STATUS[view.uiStatus] ?? view.label) : view.label,
       };
     });
   const pendingCount = incoming.filter((m) => m.reviewState === 'pending').length;

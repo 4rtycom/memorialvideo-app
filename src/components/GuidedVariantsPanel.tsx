@@ -109,11 +109,8 @@ export function GuidedVariantsPanel() {
     <Card className="!p-7 mt-5" data-testid="guided-variants-panel">
       <h2 className="serif text-[30px] m-0 mb-2">Guided Variants</h2>
       <p className="text-[color:var(--muted)] mb-3">
-        Propose a delivery shape from the same TimelineContract — vertical, square, or short cut —
-        then preview, apply, or revert. One project; no forked tributes.
-      </p>
-      <p className="text-[12px] text-[color:var(--accent)] mb-4">
-        Face-aware reframe deferred (not COMPLETE). Focal crops inherit only.
+        Make a version for another screen — upright for phones, square, or a shorter cut. Preview it,
+        then use it or go back. Your film stays one project.
       </p>
 
       <label className="block text-[14px] mb-2" htmlFor="guided-variant-kind">
@@ -189,14 +186,6 @@ export function GuidedVariantsPanel() {
               ? `Live aspect ${overview.currentAspect}`
               : 'No timeline yet'}
           {overview.width && overview.height ? ` · ${overview.width}×${overview.height}` : ''}
-        </p>
-      ) : null}
-      {overview?.note ? (
-        <p className="text-[12px] text-[color:var(--muted)] m-0 mb-2">{overview.note}</p>
-      ) : null}
-      {overview?.faceAwareReframe.note ? (
-        <p className="text-[12px] text-[color:var(--muted)] m-0 mb-2">
-          {overview.faceAwareReframe.note}
         </p>
       ) : null}
       {status ? <p className="text-[14px] text-[color:var(--primary)] m-0 mb-2">{status}</p> : null}

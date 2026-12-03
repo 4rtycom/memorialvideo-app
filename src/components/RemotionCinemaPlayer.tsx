@@ -60,7 +60,7 @@ export function RemotionCinemaPlayer({
       />
       {showMeta ? (
         <div className="bg-[color:var(--cinema)] px-5 py-3 text-white/80 text-[12px]">
-          Your film · {playerTimeline.width}×{playerTimeline.height}
+          {playerTimeline.locale === 'nl' ? 'Je film' : 'Your film'} · {playerTimeline.width}×{playerTimeline.height}
           {playerTimeline.watermark ? ' · draft preview' : ''}
         </div>
       ) : null}

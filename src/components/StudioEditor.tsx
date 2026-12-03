@@ -255,9 +255,6 @@ export function StudioEditor({
             </button>
           ))}
         </div>
-        <div className="text-[14px] text-[color:var(--muted)] mt-4">
-          Shared TimelineContract · optimistic concurrency · edits persist
-        </div>
       </Card>
     </>
   );
