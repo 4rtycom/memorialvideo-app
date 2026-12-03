@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { memoryView } from '@/server/ingest';
 import { loadActiveTribute } from '@/server/session';
+import { deleteMediaFile } from '@/server/media-storage';
+import { deleteObject, mediaBackend } from '@/server/object-storage';
 import { allowRequest } from '@/server/rate-limit';
 import { addMemory, advanceIngestJobs, getTribute, MAX_MEMORIES_PER_TRIBUTE, removeMemory } from '@/server/store';
 
@@ -95,6 +97,11 @@ export async function DELETE(request: Request) {
   const result = await removeMemory(active.publicId, memoryId);
   if (!result.ok) {
     return NextResponse.json({ error: result.reason }, { status: 404 });
+  }
+  // Remove the stored file too; the daily orphan sweep catches anything this misses.
+  await deleteMediaFile(active.publicId, memoryId).catch(() => undefined);
+  if (mediaBackend() === 'supabase') {
+    await deleteObject(active.publicId, memoryId).catch(() => undefined);
   }
   return NextResponse.json({ removed: memoryId, removedScenes: result.removedScenes });
 }

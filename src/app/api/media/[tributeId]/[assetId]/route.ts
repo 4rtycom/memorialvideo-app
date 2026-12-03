@@ -30,6 +30,11 @@ export async function GET(_request: Request, { params }: Params) {
   if (active !== tributeId) {
     return NextResponse.json({ error: 'forbidden' }, { status: 403 });
   }
+  // A removed memory must not stay reachable through its old address.
+  const tribute = await withRequestOwner(() => getTribute(tributeId));
+  if (!tribute || !tribute.memories.some((memory) => memory.id === assetId)) {
+    return NextResponse.json({ error: 'not_found' }, { status: 404 });
+  }
   if (mediaBackend() === 'supabase') {
     // Big videos cannot pass through a serverless response; hand the browser a short-lived link.
     const signed = await createSignedReadUrl(tributeId, assetId);
