@@ -97,7 +97,7 @@ export default async function MemoriesPage() {
           <p className="text-[color:var(--muted)] m-0">{creatorT(locale, 'creator.memories.emptyBody')}</p>
         </Card>
       ) : (
-        <MemoryLibraryFilters cards={cards} />
+        <MemoryLibraryFilters cards={cards} locale={locale} />
       )}
 
       <section className="mt-10" data-testid="memories-invite-family" aria-labelledby="memories-invite-heading">
@@ -132,7 +132,7 @@ export default async function MemoriesPage() {
         )}
       </section>
 
-      {tribute ? <PeopleReviewPanel /> : null}
+      {tribute ? <PeopleReviewPanel locale={locale} /> : null}
     </AppShell>
   );
 }

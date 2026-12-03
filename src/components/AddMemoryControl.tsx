@@ -27,6 +27,8 @@ type QueueItem = {
   pct: number;
   /** Failure copy for this file (HEIC-specific or generic). */
   error?: string;
+  /** Retrying cannot help (wrong file type, collection full). */
+  final?: boolean;
 };
 
 function isAudioFile(file: File): boolean {
@@ -72,7 +74,7 @@ export function AddMemoryControl({
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({
           title: `Memory ${nextIndex + 1}`,
-          year: String(new Date().getFullYear()),
+          year: '',
           imagePath,
           filename: `memory-${nextIndex + 1}.jpg`,
         }),
@@ -104,7 +106,7 @@ export function AddMemoryControl({
       filename: uploadFile.name,
       contentType: uploadFile.type || 'application/octet-stream',
       byteSize: uploadFile.size,
-      year: String(new Date().getFullYear()),
+      year: '',
       musicRightsConfirmed: audio ? true : undefined,
     });
     await uploadAuthorizedFile({
@@ -131,10 +133,14 @@ export function AddMemoryControl({
         } catch (caught) {
           setHeicNote(null);
           const full = caught instanceof Error && caught.message === 'memory_limit';
+          const unsupported = caught instanceof Error && caught.message === 'authorize_415';
           patchItem(item.id, {
             status: 'failed',
+            final: full || unsupported,
             error: full
               ? creatorT(locale, 'creator.memories.limit')
+              : unsupported
+              ? creatorT(locale, 'creator.memories.unsupported')
               : isHeicFile(item.file)
               ? creatorT(locale, 'creator.memories.heic')
               : creatorT(locale, 'creator.memories.uploadFailed'),
@@ -311,7 +317,7 @@ export function AddMemoryControl({
                         ? creatorT(locale, 'creator.memories.fileFailed').replace('{name}', item.file.name)
                         : item.file.name}
                 </span>
-                {item.status === 'failed' ? (
+                {item.status === 'failed' && !item.final ? (
                   <Button variant="ghost" disabled={pending} onClick={() => retry(item)}>
                     {creatorT(locale, 'creator.memories.retry')}
                   </Button>

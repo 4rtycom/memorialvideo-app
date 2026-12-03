@@ -290,6 +290,7 @@ export const activityEventSchema = z.object({
     'collaboration_decision',
     'enhancement_film_bound',
     'enhancement_film_reverted',
+    'memory_removed',
     'enhancement_rejected',
   ]),
   /** Opaque correlation — no emails, tokens, filenames, captions. */
@@ -1560,6 +1561,63 @@ async function undoTimelineUnlocked(
   store.tributes[publicId] = next;
   await writeStore(store);
   return { ok: true, tribute: next };
+}
+
+/**
+ * Owner removes a memory. Scenes that show it leave the current film too, so the film never
+ * points at a file that is gone; intro and closing scenes stay. Stored bytes are cleaned by the
+ * daily orphan sweep (hosted) because nothing references them any more.
+ */
+async function removeMemoryUnlocked(
+  publicId: string,
+  memoryId: string,
+): Promise<{ ok: true; removedScenes: number } | { ok: false; reason: 'not_found' | 'memory_not_found' }> {
+  const store = await readStore();
+  const existing = store.tributes[publicId];
+  if (!existing) return { ok: false, reason: 'not_found' };
+  const current = migrateTribute(existing as unknown as Record<string, unknown>);
+  if (!current.memories.some((m) => m.id === memoryId)) {
+    return { ok: false, reason: 'memory_not_found' };
+  }
+  const now = new Date().toISOString();
+  let timeline = current.timeline;
+  let removedScenes = 0;
+  if (timeline) {
+    const kept = timeline.scenes.filter(
+      (scene) => !((scene.type === 'image' || scene.type === 'video') && scene.asset.assetId === memoryId),
+    );
+    removedScenes = timeline.scenes.length - kept.length;
+    if (removedScenes > 0) {
+      timeline = kept.length > 0 ? { ...timeline, scenes: kept } : null;
+    }
+  }
+  const next = migrateTribute(
+    tributeSchema.parse({
+      ...current,
+      memories: current.memories.filter((m) => m.id !== memoryId),
+      enhancementRequests: current.enhancementRequests.filter((row) => row.memoryId !== memoryId),
+      placementSuggestions: current.placementSuggestions.filter((row) => row.assetId !== memoryId),
+      storyChapters: current.storyChapters.map((chapter) => ({
+        ...chapter,
+        memoryIds: chapter.memoryIds.filter((id) => id !== memoryId),
+      })),
+      ...(removedScenes > 0
+        ? { timeline, timelinePrevious: current.timeline, timelineVersion: current.timelineVersion + 1 }
+        : {}),
+      updatedAt: now,
+      activity: [
+        activityEventSchema.parse({
+          id: `act_${crypto.randomUUID().replace(/-/g, '').slice(0, 12)}`,
+          code: 'memory_removed',
+          createdAt: now,
+        }),
+        ...current.activity,
+      ].slice(0, 200),
+    }) as unknown as Record<string, unknown>,
+  );
+  store.tributes[publicId] = next;
+  await writeStore(store);
+  return { ok: true, removedScenes };
 }
 
 async function retryFailedMemoryUnlocked(
@@ -3213,6 +3271,10 @@ export function saveTimeline(...args: Parameters<typeof saveTimelineUnlocked>): 
 
 export function undoTimeline(...args: Parameters<typeof undoTimelineUnlocked>): ReturnType<typeof undoTimelineUnlocked> {
   return withStoreLock(() => undoTimelineUnlocked(...args));
+}
+
+export function removeMemory(...args: Parameters<typeof removeMemoryUnlocked>): ReturnType<typeof removeMemoryUnlocked> {
+  return withStoreLock(() => removeMemoryUnlocked(...args));
 }
 
 export function retryFailedMemory(...args: Parameters<typeof retryFailedMemoryUnlocked>): ReturnType<typeof retryFailedMemoryUnlocked> {

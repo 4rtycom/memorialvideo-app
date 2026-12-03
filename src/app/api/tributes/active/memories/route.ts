@@ -2,7 +2,8 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { memoryView } from '@/server/ingest';
 import { loadActiveTribute } from '@/server/session';
-import { addMemory, advanceIngestJobs, getTribute, MAX_MEMORIES_PER_TRIBUTE } from '@/server/store';
+import { allowRequest } from '@/server/rate-limit';
+import { addMemory, advanceIngestJobs, getTribute, MAX_MEMORIES_PER_TRIBUTE, removeMemory } from '@/server/store';
 
 export const runtime = 'nodejs';
 
@@ -76,4 +77,24 @@ export async function POST(request: Request) {
     },
     { status: 201 },
   );
+}
+
+/** Owner removes one memory (and its scenes in the current film). */
+export async function DELETE(request: Request) {
+  const active = await loadActiveTribute();
+  if (!active) {
+    return NextResponse.json({ error: 'no_active_tribute' }, { status: 404 });
+  }
+  if (!allowRequest(`memory-remove:${active.publicId}`, 60)) {
+    return NextResponse.json({ error: 'rate_limited' }, { status: 429 });
+  }
+  const memoryId = new URL(request.url).searchParams.get('id') ?? '';
+  if (!/^[A-Za-z0-9_-]{8,80}$/.test(memoryId)) {
+    return NextResponse.json({ error: 'invalid_id' }, { status: 400 });
+  }
+  const result = await removeMemory(active.publicId, memoryId);
+  if (!result.ok) {
+    return NextResponse.json({ error: result.reason }, { status: 404 });
+  }
+  return NextResponse.json({ removed: memoryId, removedScenes: result.removedScenes });
 }

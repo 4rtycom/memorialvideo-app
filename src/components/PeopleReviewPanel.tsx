@@ -17,7 +17,31 @@ type Overview = {
   observations: unknown[];
 };
 
-export function PeopleReviewPanel() {
+const PEOPLE_COPY = {
+  en: {
+    title: 'People in this tribute',
+    body: 'Add the names of people who appear in the photos. Nothing is recognised automatically: only names you add yourself are kept.',
+    loading: 'Loading…', loadFailed: 'Could not load names.', safe: 'Your tribute work is still safe.', retry: 'Retry',
+    on: 'Names are switched on for this tribute.', off: 'Names are switched off. Switch them on to add names.',
+    allow: 'Switch on names', stop: 'Switch off names',
+    allowed: 'Names switched on.', stopped: 'Names switched off.',
+    needConsent: 'Switch on names before adding one.', saveFailed: 'Could not save. Please try again.',
+    labels: 'Names', placeholder: 'e.g. Aunt Maria', name: 'Name', add: 'Add name', saved: 'Name saved.', none: 'No names yet.',
+  },
+  nl: {
+    title: 'Mensen in deze herdenking',
+    body: 'Voeg de namen toe van mensen die op de foto’s staan. Er wordt niets automatisch herkend: alleen namen die je zelf toevoegt worden bewaard.',
+    loading: 'Laden…', loadFailed: 'Namen laden is niet gelukt.', safe: 'Je werk aan de herdenking is veilig.', retry: 'Opnieuw',
+    on: 'Namen staan aan voor deze herdenking.', off: 'Namen staan uit. Zet ze aan om namen toe te voegen.',
+    allow: 'Namen aanzetten', stop: 'Namen uitzetten',
+    allowed: 'Namen staan aan.', stopped: 'Namen staan uit.',
+    needConsent: 'Zet namen eerst aan.', saveFailed: 'Opslaan is niet gelukt. Probeer het opnieuw.',
+    labels: 'Namen', placeholder: 'bijv. tante Maria', name: 'Naam', add: 'Naam toevoegen', saved: 'Naam opgeslagen.', none: 'Nog geen namen.',
+  },
+};
+
+export function PeopleReviewPanel({ locale = 'en' }: { locale?: string }) {
+  const c = PEOPLE_COPY[locale === 'nl' ? 'nl' : 'en'];
   const [data, setData] = useState<Overview | null>(null);
   const [loadState, setLoadState] = useState<'loading' | 'ready' | 'failed'>('loading');
   const [status, setStatus] = useState<string | null>(null);
@@ -53,9 +77,7 @@ export function PeopleReviewPanel() {
       if (!response.ok) {
         const err = (await response.json().catch(() => ({}))) as { error?: string };
         setStatus(
-          err.error === 'consent_required'
-            ? 'Grant local People consent before adding labels.'
-            : 'Could not save People settings.',
+          err.error === 'consent_required' ? c.needConsent : c.saveFailed,
         );
         return;
       }
@@ -67,22 +89,19 @@ export function PeopleReviewPanel() {
 
   return (
     <Card className="!p-7 mt-5" data-testid="people-review-panel">
-      <h2 className="serif text-[30px] m-0 mb-2">People in this tribute</h2>
-      <p className="text-[color:var(--muted)] mb-3">
-        Consent-gated family labels only. Face detection and embeddings are not COMPLETE in this
-        creator host.
-      </p>
+      <h2 className="serif text-[30px] m-0 mb-2">{c.title}</h2>
+      <p className="text-[color:var(--muted)] mb-3">{c.body}</p>
 
       {loadState === 'loading' ? (
-        <p className="text-[14px] text-[color:var(--muted)]">Loading People…</p>
+        <p className="text-[14px] text-[color:var(--muted)]">{c.loading}</p>
       ) : null}
       {loadState === 'failed' ? (
         <ErrorState
-          title="Could not load People."
-          body="Your tribute work is still safe."
+          title={c.loadFailed}
+          body={c.safe}
           action={
             <Button variant="secondary" onClick={reload}>
-              Retry
+              {c.retry}
             </Button>
           }
         />
@@ -90,11 +109,7 @@ export function PeopleReviewPanel() {
 
       {data ? (
         <>
-          <p className="text-[14px] mb-2">
-            Consent: <strong>{data.consent.state}</strong>
-            {data.consent.localApproved ? ' · local approved' : ' · local off'}
-          </p>
-          <p className="text-[12px] text-[color:var(--muted)] mb-4">{data.detectionEngine.note}</p>
+          <p className="text-[14px] mb-3">{data.consent.localApproved ? c.on : c.off}</p>
           <div className="flex flex-wrap gap-3 mb-5">
             {!data.consent.localApproved ? (
               <Button
@@ -102,45 +117,32 @@ export function PeopleReviewPanel() {
                 onClick={() =>
                   post(
                     { action: 'grant_local', expectedVersion: data.consent.version },
-                    'Local People consent granted.',
+                    c.allowed,
                   )
                 }
               >
-                Grant local consent
+                {c.allow}
               </Button>
             ) : (
               <>
                 <Button
                   variant="secondary"
                   disabled={pending}
-                  onClick={() => post({ action: 'revoke' }, 'People consent revoked.')}
+                  onClick={() => post({ action: 'revoke' }, c.stopped)}
                 >
-                  Revoke
-                </Button>
-                <Button
-                  variant="secondary"
-                  disabled={pending}
-                  onClick={() =>
-                    post({ action: 'delete_derived' }, 'Derived people data cleared (none wired).')
-                  }
-                >
-                  Delete derived
+                  {c.stop}
                 </Button>
               </>
             )}
           </div>
 
-          <h3 className="serif text-[22px] m-0 mb-2">Family labels</h3>
-          <p className="text-[14px] text-[color:var(--muted)] mb-3">
-            Labels you add yourself. Faces are not recognised automatically, so nobody is labelled
-            without you.
-          </p>
+          <h3 className="serif text-[22px] m-0 mb-2">{c.labels}</h3>
           <div className="flex flex-wrap gap-2 mb-3">
             <input
               className="field flex-1 min-w-[180px]"
               value={label}
               maxLength={80}
-              placeholder="e.g. Aunt Maria" aria-label="Name"
+              placeholder={c.placeholder} aria-label={c.name}
               onChange={(e) => setLabel(e.target.value)}
               disabled={!data.processingAllowed || pending}
             />
@@ -154,31 +156,26 @@ export function PeopleReviewPanel() {
                     approvedForStory: true,
                     approvedForFilm: false,
                   },
-                  'Label saved.',
+                  c.saved,
                 );
                 setLabel('');
               }}
             >
-              Add label
+              {c.add}
             </Button>
           </div>
           {data.profiles.length === 0 ? (
-            <p className="text-[14px] text-[color:var(--muted)] m-0">No family labels yet.</p>
+            <p className="text-[14px] text-[color:var(--muted)] m-0">{c.none}</p>
           ) : (
             <ul className="list-none p-0 m-0 grid gap-2 text-[14px]">
               {data.profiles.map((p) => (
                 <li key={p.id} className="text-[color:var(--muted)]">
                   {p.displayLabel}
-                  {p.approvedForStory ? ' · story' : ''}
-                  {p.approvedForFilm ? ' · film' : ''}
                 </li>
               ))}
             </ul>
           )}
-          <p className="text-[12px] text-[color:var(--muted)] mt-4 mb-0">
-            Clusters: {data.clusters.length} · Observations: {data.observations.length} · Detection
-            not COMPLETE
-          </p>
+
         </>
       ) : null}
       {status ? (

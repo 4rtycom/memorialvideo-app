@@ -127,7 +127,7 @@ export function GuestContribute() {
             filename: uploadFile.name,
             contentType: uploadFile.type || 'application/octet-stream',
             byteSize: uploadFile.size,
-            year: String(new Date().getFullYear()),
+            year: '',
             contributorName: name.trim() || undefined,
             contributorNote: note.trim() || undefined,
             musicRightsConfirmed: audio ? true : undefined,

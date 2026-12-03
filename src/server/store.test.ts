@@ -127,6 +127,27 @@ describe('creator local store', () => {
     expect(blocked).toEqual({ ok: false, reason: 'not_local' });
   });
 
+  it('removes a memory and the scenes that show it, keeping the film valid', async () => {
+    const store = await import('./store');
+    const { parseTimelineContract } = await import('@memorialvideo/contracts');
+    const seeded = await store.seedEleanorFixture();
+    expect(seeded.ok).toBe(true);
+    if (!seeded.ok) return;
+    const target = seeded.tribute.timeline!.scenes.find((s) => s.type === 'image');
+    expect(target).toBeTruthy();
+    const memoryId = target!.type === 'image' ? target!.asset.assetId : '';
+    const before = seeded.tribute.timeline!.scenes.length;
+    const result = await store.removeMemory(seeded.tribute.publicId, memoryId);
+    expect(result).toMatchObject({ ok: true });
+    const after = await store.getTribute(seeded.tribute.publicId);
+    expect(after!.memories.some((m) => m.id === memoryId)).toBe(false);
+    expect(after!.timeline!.scenes.length).toBeLessThan(before);
+    expect(after!.timeline!.scenes.some((s) => (s.type === 'image' || s.type === 'video') && s.asset.assetId === memoryId)).toBe(false);
+    expect(() => parseTimelineContract(after!.timeline)).not.toThrow();
+    expect(after!.timelineVersion).toBe(seeded.tribute.timelineVersion + 1);
+    await expect(store.removeMemory(seeded.tribute.publicId, memoryId)).resolves.toEqual({ ok: false, reason: 'memory_not_found' });
+  });
+
   it('seeds Eleanor only as an explicit local fixture with TimelineContract', async () => {
     const store = await import('./store');
     const seeded = await store.seedEleanorFixture();

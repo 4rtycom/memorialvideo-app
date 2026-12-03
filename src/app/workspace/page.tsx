@@ -68,9 +68,6 @@ export default async function WorkspacePage() {
           <p className="text-[color:var(--muted)] mb-8">
             {creatorT(locale, 'creator.workspace.inviteBody')}
           </p>
-          <div className="bg-white rounded-[11px] min-h-[71px] flex items-center px-4 mb-5 text-[15px]">
-            ⌁   {tribute ? `memorialvideo.app/add/${tribute.publicId.slice(0, 12)}…` : 'memorialvideo.app/add/…'}
-          </div>
           <Button href="/contributors" className="btn-block">
             {creatorT(locale, 'creator.workspace.copyInvite')}
           </Button>
@@ -96,6 +93,7 @@ export default async function WorkspacePage() {
 
       {tribute ? (
         <MembersActivityPanel
+          locale={locale}
           initialMembers={tribute.members.map((m) => ({
             id: m.id,
             label: m.label,

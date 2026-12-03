@@ -1,7 +1,8 @@
 'use client';
 
 import Image from 'next/image';
-import { useMemo, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { useMemo, useState, useTransition } from 'react';
 import {
   applyCreatorLibraryView,
   CREATOR_LIBRARY_FILTERS,
@@ -20,7 +21,71 @@ const FILTER_SHORT: CreatorLibraryFilter[] = [
   'from_contributors',
 ];
 
-export function MemoryLibraryFilters({ cards }: { cards: CreatorLibraryCard[] }) {
+const LIB_COPY = {
+  en: {
+    search: 'Search memories', sort: 'Sort', newest: 'Newest first', oldest: 'Oldest first', title: 'Title',
+    preparing: 'Still preparing', filters: 'Memory filters', noneTitle: 'No memories match',
+    noneBody: 'Try another filter, or clear the search. Uploads that are still preparing appear under “Still preparing”.',
+    song: 'Personal song', contributor: 'Contributor', awaiting: 'Awaiting review',
+    showing: (n: number, t: number) => `Showing ${n} of ${t}`,
+    remove: 'Remove', confirm: 'Remove this memory? It also leaves the film.', yes: 'Yes, remove', cancel: 'Cancel',
+    removeFailed: 'Could not remove this memory. Please try again.',
+    filter: {
+      all: 'All memories', processing: 'Still preparing', ready: 'Ready for film',
+      needs_attention: 'Needs attention', from_contributors: 'From contributors',
+    } as Record<string, string>,
+    status: {
+      ready: 'Ready for film', needs_attention: 'Needs attention', error: 'Needs attention',
+      uploading: 'Uploading', processing: 'Preparing', queued: 'Waiting',
+    } as Record<string, string>,
+  },
+  nl: {
+    search: 'Herinneringen zoeken', sort: 'Sorteren', newest: 'Nieuwste eerst', oldest: 'Oudste eerst', title: 'Titel',
+    preparing: 'Nog bezig', filters: 'Filters voor herinneringen', noneTitle: 'Geen herinneringen gevonden',
+    noneBody: 'Kies een ander filter of maak de zoekopdracht leeg. Uploads die nog bezig zijn staan onder “Nog bezig”.',
+    song: 'Persoonlijk lied', contributor: 'Bijdrage', awaiting: 'Wacht op beoordeling',
+    showing: (n: number, t: number) => `${n} van ${t} getoond`,
+    remove: 'Verwijderen', confirm: 'Deze herinnering verwijderen? Ze verdwijnt ook uit de film.', yes: 'Ja, verwijderen', cancel: 'Annuleren',
+    removeFailed: 'Verwijderen is niet gelukt. Probeer het opnieuw.',
+    filter: {
+      all: 'Alle herinneringen', processing: 'Nog bezig', ready: 'Klaar voor de film',
+      needs_attention: 'Vraagt aandacht', from_contributors: 'Van anderen',
+    } as Record<string, string>,
+    status: {
+      ready: 'Klaar voor de film', needs_attention: 'Vraagt aandacht', error: 'Vraagt aandacht',
+      uploading: 'Uploaden', processing: 'Wordt voorbereid', queued: 'Wacht',
+    } as Record<string, string>,
+  },
+};
+
+export function MemoryLibraryFilters({
+  cards,
+  locale = 'en',
+}: {
+  cards: CreatorLibraryCard[];
+  locale?: string;
+}) {
+  const c = LIB_COPY[locale === 'nl' ? 'nl' : 'en'];
+  const router = useRouter();
+  const [confirmId, setConfirmId] = useState<string | null>(null);
+  const [removeError, setRemoveError] = useState<string | null>(null);
+  const [removing, startRemove] = useTransition();
+
+  function removeMemory(id: string) {
+    setRemoveError(null);
+    startRemove(async () => {
+      const response = await fetch(`/api/tributes/active/memories?id=${encodeURIComponent(id)}`, {
+        method: 'DELETE',
+      });
+      if (!response.ok) {
+        setRemoveError(c.removeFailed);
+        return;
+      }
+      setConfirmId(null);
+      router.refresh();
+    });
+  }
+
   const [filter, setFilter] = useState<CreatorLibraryFilter>('all');
   const [sort, setSort] = useState<CreatorLibrarySort>('newest');
   const [query, setQuery] = useState('');
@@ -58,16 +123,16 @@ export function MemoryLibraryFilters({ cards }: { cards: CreatorLibraryCard[] })
     <>
       <div className="card !py-4 !px-5 mb-4 flex flex-wrap items-center justify-between gap-3">
         <label className="flex-1 min-w-[180px]">
-          <span className="sr-only">Search memories</span>
+          <span className="sr-only">{c.search}</span>
           <input
             className="field !min-h-[44px]"
-            placeholder="⌕  Search memories"
+            placeholder={`⌕  ${c.search}`}
             value={query}
             onChange={(event) => setQuery(event.currentTarget.value)}
           />
         </label>
         <label className="text-[14px] text-[color:var(--muted)] flex items-center gap-2">
-          <span className="sr-only">Sort</span>
+          <span className="sr-only">{c.sort}</span>
           <select
             className="field !min-h-[44px] !w-auto"
             value={sort}
@@ -75,20 +140,20 @@ export function MemoryLibraryFilters({ cards }: { cards: CreatorLibraryCard[] })
           >
             {CREATOR_LIBRARY_SORTS.map((item) => (
               <option key={item} value={item}>
-                {item === 'newest' ? 'Newest first' : item === 'oldest' ? 'Oldest first' : 'Title'}
+                {item === 'newest' ? c.newest : item === 'oldest' ? c.oldest : c.title}
               </option>
             ))}
           </select>
         </label>
         {preparingCount > 0 ? (
-          <span className="text-[14px] text-[color:var(--accent)]">Still preparing ({preparingCount})</span>
+          <span className="text-[14px] text-[color:var(--accent)]">{c.preparing} ({preparingCount})</span>
         ) : null}
       </div>
 
       <div
         className="library-filter-bar mb-6"
         role="toolbar"
-        aria-label="Memory filters"
+        aria-label={c.filters}
       >
         {filtersInUse.map((item) => (
           <button
@@ -98,17 +163,15 @@ export function MemoryLibraryFilters({ cards }: { cards: CreatorLibraryCard[] })
             aria-pressed={filter === item}
             onClick={() => setFilter(item)}
           >
-            {creatorFilterLabel(item)}
+            {c.filter[item] ?? creatorFilterLabel(item)}
           </button>
         ))}
       </div>
 
       {visible.length === 0 ? (
         <div className="card soft !p-7">
-          <h3 className="serif text-[28px] m-0 mb-2">No memories match</h3>
-          <p className="text-[color:var(--muted)] m-0">
-            Try another filter, or clear search. Preparing uploads appear under “Still preparing”.
-          </p>
+          <h3 className="serif text-[28px] m-0 mb-2">{c.noneTitle}</h3>
+          <p className="text-[color:var(--muted)] m-0">{c.noneBody}</p>
         </div>
       ) : (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
@@ -117,11 +180,11 @@ export function MemoryLibraryFilters({ cards }: { cards: CreatorLibraryCard[] })
               <div className="relative h-[136px]">
                 {m.uiStatus !== 'ready' && m.uiStatus !== 'needs_attention' ? (
                   <div className="flex h-full items-center justify-center rounded-[10px] bg-[color:var(--paper)] text-[14px] text-[color:var(--muted)]">
-                    {m.label}
+                    {c.status[m.uiStatus] ?? m.label}
                   </div>
                 ) : m.contentType?.startsWith('audio/') ? (
                   <div className="flex h-full items-center justify-center rounded-[10px] bg-[color:var(--paper)] text-[14px] text-[color:var(--muted)]">
-                    Personal song
+                    {c.song}
                   </div>
                 ) : m.contentType?.startsWith('video/') ? (
                   <video src={m.imagePath} className="h-full w-full rounded-[10px] object-cover" muted />
@@ -133,17 +196,55 @@ export function MemoryLibraryFilters({ cards }: { cards: CreatorLibraryCard[] })
                 <div className="text-[12px] font-medium text-[color:var(--accent)]">{m.year || '—'}</div>
                 <h3 className="serif text-[17px] m-0 mt-2 leading-tight">{m.title}</h3>
                 <p className="text-[12px] text-[color:var(--muted)] mt-auto mb-1">
-                  {m.source === 'contributor' ? `${m.label} · Contributor` : m.label}
-                  {m.reviewState === 'pending' ? ' · Awaiting review' : ''}
+                  {c.status[m.uiStatus] ?? m.label}
+                  {m.source === 'contributor' ? ` · ${c.contributor}` : ''}
+                  {m.reviewState === 'pending' ? ` · ${c.awaiting}` : ''}
                 </p>
+                {confirmId === m.id ? (
+                  <div className="grid gap-2 mb-1" role="group" aria-label={c.confirm}>
+                    <p className="text-[12px] m-0">{c.confirm}</p>
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        className="btn btn-primary !min-h-[36px] !px-3 !text-[13px]"
+                        disabled={removing}
+                        onClick={() => removeMemory(m.id)}
+                      >
+                        {c.yes}
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-ghost !min-h-[36px] !px-3 !text-[13px]"
+                        disabled={removing}
+                        onClick={() => setConfirmId(null)}
+                      >
+                        {c.cancel}
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    className="self-start text-[12px] underline text-[color:var(--muted)] bg-transparent border-0 p-0 mb-1 cursor-pointer"
+                    aria-label={`${c.remove}: ${m.title}`}
+                    onClick={() => setConfirmId(m.id)}
+                  >
+                    {c.remove}
+                  </button>
+                )}
               </div>
             </article>
           ))}
         </div>
       )}
+      {removeError ? (
+        <p className="text-[14px] text-[color:var(--accent)] mt-4" role="alert">
+          {removeError}
+        </p>
+      ) : null}
       <p className="text-[14px] text-[color:var(--muted)] mt-4" role="status">
-        Showing {visible.length} of {cards.length}
-        {filter !== 'all' ? ` · ${creatorFilterLabel(filter)}` : ''}
+        {c.showing(visible.length, cards.length)}
+        {filter !== 'all' ? ` · ${c.filter[filter] ?? creatorFilterLabel(filter)}` : ''}
         {CREATOR_LIBRARY_FILTERS.includes(filter) ? '' : ''}
       </p>
     </>

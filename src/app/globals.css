@@ -431,6 +431,13 @@ button { font: inherit; cursor: pointer; }
 .btn-secondary { background: white; border-color: var(--border); color: var(--ink); }
 .btn-ghost { background: transparent; border-color: var(--border); color: var(--ink); }
 .btn-block { width: 100%; }
+/* Disabled buttons must look unavailable; before this they looked identical to active ones. */
+.btn:disabled,
+.btn[aria-disabled='true'] {
+  opacity: 0.45;
+  cursor: not-allowed;
+  transform: none;
+}
 
 .card {
   background: var(--surface);
