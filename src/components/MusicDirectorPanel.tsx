@@ -118,7 +118,7 @@ export function MusicDirectorPanel({
   const [clipCount, setClipCount] = useState(0);
   const [status, setStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [loadState, setLoadState] = useState<'loading' | 'ready' | 'failed'>('loading');
+  const [loadState, setLoadState] = useState<'loading' | 'ready' | 'failed' | 'off'>('loading');
   const [pending, startTransition] = useTransition();
   const [previewNote, setPreviewNote] = useState<string | null>(null);
 
@@ -149,8 +149,7 @@ export function MusicDirectorPanel({
     ])
       .then(([director, catalog]) => {
         if (director.enabled === false) {
-          setError(locale === 'nl' ? 'Muziek kiezen is nu niet beschikbaar.' : 'Music choices are not available right now.');
-          setLoadState('failed');
+          setLoadState('off');
           return;
         }
         if (director.plan) {
@@ -355,6 +354,18 @@ export function MusicDirectorPanel({
       <Card className="!p-7" data-testid="music-director-panel">
         <p className="text-[14px] text-[color:var(--muted)] m-0" role="status">
           {creatorT(locale, 'creator.music.directorLoading')}
+        </p>
+      </Card>
+    );
+  }
+
+  if (loadState === 'off') {
+    return (
+      <Card soft className="!p-7" data-testid="music-director-panel">
+        <p className="m-0 text-[color:var(--muted)]" role="status">
+          {locale === 'nl'
+            ? 'Muziek kiezen is nog niet beschikbaar. Je film wordt zonder muziek gemaakt; je kunt bij de dienst zelf muziek laten spelen.'
+            : 'Choosing music is not available yet. Your film is made without music; the venue can play music of your choice during the service.'}
         </p>
       </Card>
     );
