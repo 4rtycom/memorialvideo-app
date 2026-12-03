@@ -13,6 +13,12 @@ import {
   type AuthorizeResponse,
 } from '@/lib/local-tus-upload';
 
+/** The guest has no account yet; pick Dutch when the browser asks for it. */
+function navigatorLocale(): string {
+  if (typeof document !== 'undefined' && document.cookie.includes('mv_locale=nl')) return 'nl';
+  return typeof navigator !== 'undefined' && navigator.language.toLowerCase().startsWith('nl') ? 'nl' : 'en';
+}
+
 type GuestInfo = {
   displayName: string;
   years: string;
@@ -48,7 +54,7 @@ export function GuestContribute() {
     const token = tokenRef.current;
     if (!token) {
       setPhase('error');
-      setError(inviteRedeemMessage('incomplete'));
+      setError(inviteRedeemMessage('incomplete', navigatorLocale()));
       setRetryable(false);
       return;
     }
@@ -66,7 +72,7 @@ export function GuestContribute() {
           const body = (await response.json().catch(() => ({}))) as { error?: string };
           const code = body.error;
           setPhase('error');
-          setError(inviteRedeemMessage(code));
+          setError(inviteRedeemMessage(code, navigatorLocale()));
           setRetryable(classifyInviteRedeemFailure(code) === 'retryable');
           return;
         }
@@ -78,7 +84,7 @@ export function GuestContribute() {
         tokenRef.current = '';
       } catch {
         setPhase('error');
-        setError(inviteRedeemMessage(undefined));
+        setError(inviteRedeemMessage(undefined, navigatorLocale()));
         setRetryable(true);
       }
     });
@@ -91,9 +97,24 @@ export function GuestContribute() {
     const params = new URLSearchParams(hash.startsWith('#') ? hash.slice(1) : hash);
     const token = params.get('t') ?? '';
     if (!token || token.length < 16) {
-      setPhase('error');
-      setError(inviteRedeemMessage('incomplete'));
-      setRetryable(false);
+      // No token in the address bar: continue an existing guest session if there is one.
+      void fetch('/api/invites/redeem', { cache: 'no-store' })
+        .then(async (response) => {
+          if (!response.ok) {
+            const body = (await response.json().catch(() => ({}))) as { error?: string };
+            setPhase('error');
+            setError(inviteRedeemMessage(body.error === 'no_session' ? 'incomplete' : body.error, navigatorLocale()));
+            setRetryable(false);
+            return;
+          }
+          setGuest((await response.json()) as GuestInfo);
+          setPhase('ready');
+        })
+        .catch(() => {
+          setPhase('error');
+          setError(inviteRedeemMessage(undefined, navigatorLocale()));
+          setRetryable(true);
+        });
       return;
     }
     tokenRef.current = token;
@@ -179,7 +200,7 @@ export function GuestContribute() {
         <h1 className="serif text-[40px] leading-[1.05] m-0 mb-4">{creatorT(locale, 'creator.guest.unable')}</h1>
         <div className="max-w-md mx-auto mb-8 text-left">
           <ErrorState
-            title={error ?? inviteRedeemMessage(undefined)}
+            title={error ?? inviteRedeemMessage(undefined, navigatorLocale())}
             body={creatorT(locale, 'creator.guest.notStarted')}
             action={
               retryable ? (
@@ -247,16 +268,22 @@ export function GuestContribute() {
         {creatorT(locale, 'creator.guest.noAccount')}
       </p>
 
-      <label className="block font-medium mb-2">{creatorT(locale, 'creator.guest.firstName')}</label>
+      <label className="block font-medium mb-2" htmlFor="guest-name">
+        {creatorT(locale, 'creator.guest.firstName')}
+      </label>
       <input
+        id="guest-name"
         className="field mb-4"
         value={name}
         onChange={(event) => setName(event.currentTarget.value)}
         maxLength={40}
         autoComplete="given-name"
       />
-      <label className="block font-medium mb-2">{creatorT(locale, 'creator.guest.note')}</label>
+      <label className="block font-medium mb-2" htmlFor="guest-note">
+        {creatorT(locale, 'creator.guest.note')}
+      </label>
       <textarea
+        id="guest-note"
         className="field textarea mb-6"
         value={note}
         onChange={(event) => setNote(event.currentTarget.value)}
@@ -267,7 +294,7 @@ export function GuestContribute() {
         <div className="text-[35px] text-[color:var(--accent)] mb-2">＋</div>
         <div className="font-medium text-[20px] mb-1">{creatorT(locale, 'creator.guest.choose')}</div>
         <p className="text-[14px] text-[color:var(--muted)] m-0">
-          JPG, PNG, HEIC, MP4, MP3, WAV · private upload
+          JPG, PNG, HEIC, MP4, MP3, WAV
         </p>
         <label className="flex items-start gap-2 text-[12px] text-[color:var(--muted)] text-left mt-3">
           <input type="checkbox" checked={rights} onChange={(event) => setRights(event.target.checked)} />
@@ -278,6 +305,8 @@ export function GuestContribute() {
           type="file"
           accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif,video/mp4,video/quicktime,audio/mpeg,audio/wav,audio/mp4,.mp3,.wav,.m4a,.mov"
           className="sr-only"
+          tabIndex={-1}
+          aria-hidden="true"
           onChange={onFileChange}
         />
         <button

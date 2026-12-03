@@ -14,18 +14,19 @@ export function classifyInviteRedeemFailure(code: string | undefined): FailureKi
   }
 }
 
-export function inviteRedeemMessage(code: string | undefined): string {
+export function inviteRedeemMessage(code: string | undefined, locale: string = 'en'): string {
+  const nl = locale === 'nl';
   switch (code) {
     case 'revoked':
-      return 'This invitation was revoked.';
+      return nl ? 'Deze uitnodiging is ingetrokken.' : 'This invitation was revoked.';
     case 'expired':
-      return 'This invitation has expired.';
+      return nl ? 'Deze uitnodiging is verlopen.' : 'This invitation has expired.';
     case 'locked':
-      return 'Contributions are closed for now.';
+      return nl ? 'Bijdragen zijn op dit moment gesloten.' : 'Contributions are closed for now.';
     case 'incomplete':
-      return 'This invitation link is missing or incomplete.';
+      return nl ? 'Deze uitnodigingslink ontbreekt of is onvolledig.' : 'This invitation link is missing or incomplete.';
     default:
-      return 'We could not open this invitation.';
+      return nl ? 'We konden deze uitnodiging niet openen.' : 'We could not open this invitation.';
   }
 }
 
