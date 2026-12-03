@@ -113,11 +113,14 @@ export function ContributorReviewList({
                       {creatorT(locale, 'creator.review.keepAside')}
                     </Button>
                   </>
+                ) : item.reviewState === 'accepted' ? (
+                  // A decision can be changed later: take it out of the film again.
+                  <Button variant="secondary" onClick={() => review(item.id, 'declined')} disabled={pending}>
+                    {creatorT(locale, 'creator.review.keepAside')}
+                  </Button>
                 ) : (
-                  <Button variant="secondary" disabled>
-                    {item.reviewState === 'accepted'
-                      ? creatorT(locale, 'creator.review.accepted')
-                      : creatorT(locale, 'creator.review.setAside')}
+                  <Button onClick={() => review(item.id, 'accepted')} disabled={pending}>
+                    {creatorT(locale, 'creator.review.addToFilm')}
                   </Button>
                 )}
               </div>
