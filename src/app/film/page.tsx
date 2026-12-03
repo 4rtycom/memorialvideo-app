@@ -55,7 +55,7 @@ export default async function FilmPage() {
           : creatorT(locale, 'creator.film.ledeEmpty')}
       </Lede>
 
-      <RemotionCinemaPlayer timeline={timeline} origin={origin} emptyText={creatorT(locale, 'creator.film.ledeEmpty')} />
+      <RemotionCinemaPlayer timeline={timeline} origin={origin} emptyText="" />
 
       <div className="text-[12px] font-bold text-[color:var(--accent)] mb-3">
         {creatorT(locale, 'creator.film.chapters')}
