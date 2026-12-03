@@ -66,19 +66,22 @@ export async function patchTimeline(
   }
 }
 
-export function autosaveLabel(ui: AutosaveUiState): string {
+export function autosaveLabel(ui: AutosaveUiState, locale: string = 'en'): string {
+  const nl = locale === 'nl';
   switch (ui) {
     case 'saving':
-      return 'Saving…';
+      return nl ? 'Opslaan…' : 'Saving…';
     case 'saved':
-      return 'Saved';
+      return nl ? 'Opgeslagen' : 'Saved';
     case 'conflict':
-      return 'Newer version on server — reload to continue';
+      return nl
+        ? 'Iemand anders heeft de film intussen aangepast. Ververs de pagina om verder te gaan.'
+        : 'Someone else changed the film meanwhile. Refresh the page to continue.';
     case 'failed':
-      return 'Could not save — previous timeline is safe';
+      return nl ? 'Opslaan is niet gelukt. De vorige versie is veilig.' : 'Could not save. The previous version is safe.';
     case 'offline':
-      return 'Offline — changes not saved';
+      return nl ? 'Geen verbinding. Wijzigingen zijn niet opgeslagen.' : 'You are offline. Changes are not saved.';
     default:
-      return 'Local edits';
+      return nl ? 'Alles is opgeslagen' : 'All changes saved';
   }
 }

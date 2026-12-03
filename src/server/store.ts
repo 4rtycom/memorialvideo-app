@@ -50,7 +50,7 @@ import {
   writeKvStoreDocument,
 } from './persistence';
 import { actorAllowsTribute, currentAccountId } from './actor';
-import { applyFilmChoicesToTimeline, buildTimelineFromTribute } from './timeline';
+import { applyFilmChoicesToTimeline, buildTimelineFromTribute, withMemoryInFilm } from './timeline';
 import { lifeSpanLabel as lifeSpanFromLabels } from './tribute-helpers';
 
 const assetStatusSchema = z.enum(ASSET_STATUS);
@@ -2392,10 +2392,18 @@ async function setMemoryReviewStateUnlocked(
   if (!updated) {
     return null;
   }
+  // "Add to film" and "Keep aside" change the film itself when one exists.
+  const current = migrateTribute(existing as unknown as Record<string, unknown>);
+  const filmBefore = current.timeline;
+  const filmAfter = filmBefore ? withMemoryInFilm(filmBefore, updated, reviewState === 'accepted') : null;
+  const filmChanged = Boolean(filmBefore && filmAfter && filmAfter !== filmBefore);
   const next = migrateTribute(
     tributeSchema.parse({
       ...existing,
       memories,
+      ...(filmChanged
+        ? { timeline: filmAfter, timelinePrevious: filmBefore, timelineVersion: current.timelineVersion + 1 }
+        : {}),
       updatedAt: now,
     }) as unknown as Record<string, unknown>,
   );

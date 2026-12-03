@@ -105,9 +105,8 @@ export function GuidedEditor({
         </div>
         <Card className="!p-6">
           <h3 className="serif text-[31px] m-0 mb-3">{creatorT(locale, 'creator.editor.thisMoment')}</h3>
-          <div className="text-[12px] font-bold text-[color:var(--accent)] mb-2">GUIDED  /  TIMELINECONTRACT</div>
-          <p className="text-[12px] text-[color:var(--muted)] mb-4" role="status" aria-live="polite">
-            v{version} · {autosaveLabel(saveUi)}
+          <p className="text-[12px] text-[color:var(--muted)] mb-4" role="status" aria-live="polite" data-version={version}>
+            {autosaveLabel(saveUi, locale)}
           </p>
           <p className="font-medium mb-2">{creatorT(locale, 'creator.editor.openingWords')}</p>
           <textarea
@@ -239,7 +238,7 @@ export function GuidedEditor({
         <div className="text-[12px] font-bold text-[color:var(--accent)]">
           {creatorT(locale, 'creator.editor.moments')}
         </div>
-        <div className="text-[14px] text-[color:var(--muted)]">Saved on TimelineContract</div>
+
       </div>
       <div className="grid gap-3 md:grid-cols-4">
         {mediaScenes.map((m, index) => (
