@@ -82,3 +82,36 @@ describe('review changes the existing film', () => {
     expect(await inFilm()).toBe(false);
   });
 });
+
+describe('paid films', () => {
+  let cwd: string;
+  let dataRoot: string;
+  beforeEach(() => {
+    dataRoot = mkdtempSync(path.join(tmpdir(), 'mv-paid-'));
+    cwd = process.cwd();
+    process.chdir(dataRoot);
+    vi.resetModules();
+    process.env.APP_ENV = 'local';
+  });
+  afterEach(() => {
+    process.chdir(cwd);
+    rmSync(dataRoot, { recursive: true, force: true });
+    vi.resetModules();
+  });
+
+  it('drops the preview watermark from a film arranged before the purchase', async () => {
+    const store = await import('./store');
+    const created = await store.createTribute({ displayName: 'Paid Person' });
+    for (const n of [1, 2, 3, 4]) {
+      await store.addMemory(created.publicId, { title: `Moment ${n}`, imagePath: '/fixtures/memory-a.png', alreadyReady: true } as never);
+    }
+    for (let i = 0; i < 6; i += 1) {
+      const step = await store.advanceFirstFilm(created.publicId);
+      if (!step.ok || step.stage === 'ready_to_review') break;
+    }
+    expect((await store.getTribute(created.publicId))!.timeline!.watermark).toBe(true);
+    const paid = await store.fulfillLocalMemorialPack(created.publicId);
+    expect(paid.ok).toBe(true);
+    expect((await store.getTribute(created.publicId))!.timeline!.watermark).toBe(false);
+  });
+});

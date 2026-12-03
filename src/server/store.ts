@@ -602,9 +602,16 @@ function migrateTribute(raw: Record<string, unknown>): Tribute {
     timelineVersion: typeof raw.timelineVersion === 'number' ? raw.timelineVersion : raw.timeline ? 1 : 0,
     finalRendersUsed: typeof raw.finalRendersUsed === 'number' ? raw.finalRendersUsed : 0,
   });
+  // A paid tribute never carries the preview watermark into its film (local or Stripe fulfilment,
+  // including films arranged before the purchase). Previews stay watermarked by render kind.
+  const storedTimeline = (parsed.timeline as TimelineContract | null) ?? null;
+  const timeline =
+    storedTimeline && parsed.entitlement && storedTimeline.watermark
+      ? { ...storedTimeline, watermark: false }
+      : storedTimeline;
   return {
     ...parsed,
-    timeline: (parsed.timeline as TimelineContract | null) ?? null,
+    timeline,
     timelinePrevious: (parsed.timelinePrevious as TimelineContract | null) ?? null,
     guidedAudioPending: (parsed.guidedAudioPending as AudioMixContract | null) ?? null,
   };
