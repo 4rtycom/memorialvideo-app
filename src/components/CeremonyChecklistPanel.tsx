@@ -11,10 +11,22 @@ type Checklist = {
   updatedAt: string | null;
 };
 
-const ITEMS: Array<{ key: keyof Omit<Checklist, 'updatedAt'>; label: string }> = [
-  { key: 'downloadDevice', label: 'Download the venue pack to the ceremony computer' },
-  { key: 'testVenue', label: 'Test playback and pause/resume with the venue' },
-  { key: 'soundtrackCleared', label: 'Confirm the soundtrack is cleared for the service' },
+const ITEMS: Array<{ key: keyof Omit<Checklist, 'updatedAt'>; label: string; nl: string }> = [
+  {
+    key: 'downloadDevice',
+    label: 'Download the venue pack to the ceremony computer',
+    nl: 'Download het pakket voor de zaal naar de computer bij de dienst',
+  },
+  {
+    key: 'testVenue',
+    label: 'Test playback and pause/resume with the venue',
+    nl: 'Test afspelen, pauzeren en hervatten samen met de zaal',
+  },
+  {
+    key: 'soundtrackCleared',
+    label: 'Confirm the soundtrack is cleared for the service',
+    nl: 'Bevestig dat de muziek tijdens de dienst gebruikt mag worden',
+  },
 ];
 
 export function CeremonyChecklistPanel({
@@ -61,7 +73,7 @@ export function CeremonyChecklistPanel({
               />
               <span className={checklist[item.key] ? '' : 'text-[color:var(--muted)]'}>
                 {checklist[item.key] ? '✓  ' : '○  '}
-                {item.label}
+                {locale === 'nl' ? item.nl : item.label}
               </span>
             </label>
           </li>

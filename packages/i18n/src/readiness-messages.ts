@@ -81,8 +81,8 @@ function pack(values: Record<keyof typeof keys, string>): Record<(typeof keys)[k
 
 export const readinessNl = pack({
   title: "Ceremonie-gereedheid",
-  body: "Bekijk blokkades, waarschuwingen, suggesties en bevestigingen voor het ceremoniepakket. Output-QC alleen is dit rapport niet.",
-  noSingleScore: "Een onverklaarde score is niet genoeg — elk bevinding staat op ernst.",
+  body: "Bekijk wat nog moet gebeuren, waarschuwingen, suggesties en bevestigingen voor de dienst.",
+  noSingleScore: "Er is geen los cijfer: elke bevinding staat bij hoe belangrijk ze is.",
   loading: "Ceremonie-gereedheid laden…",
   failed: "Ceremonie-gereedheid kon nu niet worden geladen.",
   retry: "Opnieuw proberen",

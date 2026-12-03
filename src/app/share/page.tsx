@@ -87,7 +87,7 @@ export default async function SharePage() {
       title={shell.title}
       ownerInitial={shell.ownerInitial}
       locale={locale}
-      footerTitle="A beautiful film, ready for the service."
+      footerTitle={locale === 'nl' ? 'Een mooie film, klaar voor de dienst.' : 'A beautiful film, ready for the service.'}
       footerBody=""
     >
       <Eyebrow>{creatorT(locale, 'creator.share.eyebrow')}</Eyebrow>

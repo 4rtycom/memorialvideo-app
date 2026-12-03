@@ -18,6 +18,7 @@ export default async function LifeStoryPage() {
   const active = await loadActiveTribute();
   const tribute = active ? (await ensureStoryChapters(active.publicId)) ?? active : null;
   const locale = await resolveCreatorLocaleWithTribute(tribute?.locale ?? null);
+  const nl = locale === 'nl';
   const shell = shellProject(tribute, locale);
 
   return (
@@ -26,11 +27,11 @@ export default async function LifeStoryPage() {
       title={shell.title}
       ownerInitial={shell.ownerInitial}
       locale={locale}
-      footerTitle="Create it in your own time."
-      footerBody="Everything saves as you go."
+      footerTitle={nl ? 'Maak het in je eigen tempo.' : 'Create it in your own time.'}
+      footerBody={nl ? 'Alles wordt tussendoor bewaard.' : 'Everything saves as you go.'}
     >
-      <Eyebrow>A STORY ONLY THEIR LIFE COULD TELL</Eyebrow>
-      <Hero>A beautiful beginning is taking shape.</Hero>
+      <Eyebrow>{nl ? 'EEN VERHAAL DAT ALLEEN HUN LEVEN KAN VERTELLEN' : 'A STORY ONLY THEIR LIFE COULD TELL'}</Eyebrow>
+      <Hero>{nl ? 'Een mooi begin krijgt vorm.' : 'A beautiful beginning is taking shape.'}</Hero>
       <Lede>
         {creatorT(locale, 'creator.story.pageLede')}
       </Lede>
@@ -50,10 +51,10 @@ export default async function LifeStoryPage() {
       ) : (
         <ErrorRecovery
           label={creatorT(locale, 'creator.common.emptyLabel')}
-          title="No tribute open yet"
-          body="Begin setup, then add memories so chapters can be suggested without inventing facts."
+          title={nl ? 'Nog geen herdenking geopend' : 'No tribute open yet'}
+          body={nl ? 'Begin met opzetten en voeg herinneringen toe; daarna stellen we hoofdstukken voor.' : 'Start a tribute and add memories; then chapters can be suggested.'}
           primaryHref="/setup"
-          primaryLabel="Begin setup"
+          primaryLabel={nl ? 'Beginnen' : 'Begin setup'}
           tone="success"
         />
       )}

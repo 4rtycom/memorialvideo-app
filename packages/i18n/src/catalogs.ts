@@ -2014,7 +2014,7 @@ const en: Catalog = {
     'readiness.evidence.checked': 'checked',
     'readiness.evidence.notChecked': 'not checked yet',
     'readiness.honesty':
-      'We only mark a check complete when it was actually run. “Not checked yet” never counts as a pass.',
+      'A check is only ticked once it has really been done. “Not checked yet” never counts as done.',
     'readiness.checkedHeading': 'Checked',
     'readiness.notCheckedHeading': 'Not checked yet',
     'readiness.incomplete':
