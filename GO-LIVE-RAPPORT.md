@@ -1,0 +1,114 @@
+# Go-live-rapport — Memorialvideo.app
+
+**Besluit: NO-GO VOOR LIVEGANG** (onderbouwing in §6)
+
+## 1. Wat is getest
+
+| | |
+|---|---|
+| Releasekandidaat | commit `bf9c603` op branch `ux/review-fixes` (PR #24) |
+| Datum | 3 december 2026, 09:56–13:05 (Europe/Amsterdam) |
+| Build | Schone productiebuild `next build --webpack` met gemockte Google Fonts (Google Fonts is niet bereikbaar vanuit de testomgeving). Vercel bouwt met Turbopack: de Vercel-build van `bf9c603` is **READY**. |
+| Omgeving A — productiemodus | `next start`, `NODE_ENV=production`, `APP_ENV=production`, lokale opslag en lokale store. Testgeheimen (sessie, share-pepper, cron) zelf aangemaakt. Geen Stripe, Resend of Supabase. |
+| Omgeving B — lokale modus | Dezelfde build met `APP_ENV=local`. Alleen voor wat in productie zonder Supabase en Stripe niet kan: video renderen met ffmpeg, betalen via de lokale mock (`local_fake`) en de muziekcatalogus (ontwikkeltracks). |
+| Browser | Google Chrome (headless) via Playwright: desktop 1280×800 en mobiele emulatie 390×844. **Geen echte toestellen en geen Safari of Firefox.** |
+| Gehoste omgeving | Vercel-preview `bf9c603`: alleen GET-verzoeken via de Vercel-tool. De preview-URL is niet bereikbaar voor een browser vanuit de testomgeving. |
+| Testaccounts | `qa.owner@example.test` (eigenaar), `qa.other@example.test` (ander account), anonieme gast en kijker in aparte browsercontexten |
+
+## 2. Aantallen per teststatus
+
+Deze aantallen komen overeen met [QA-MATRIX.md](QA-MATRIX.md).
+
+| Status | Inventarisitems (100) | Uitgevoerde tests in de releaserun (139) |
+|---|---|---|
+| GESLAAGD | 90 | 136 |
+| GEFAALD | 2 | 2 |
+| GEBLOKKEERD | 6 | — (zie inventaris) |
+| N.V.T. | 2 | 1 |
+
+**Automatische suite op `bf9c603`:**
+- typecheck 0 fouten, lint 0 fouten;
+- vitest: 201 geslaagd, 7 overgeslagen. De 7 slaan bewust over als root; als gewone gebruiker slagen alle 15 tests in die bestanden;
+- productiebuild geslaagd.
+
+Logs staan in `qa-evidence/`.
+
+## 3. Kernflows van begin tot eind
+
+| Flow | Resultaat | Omgeving |
+|---|---|---|
+| W-01 Eigenaar: account → herdenking → foto's en video uploaden → eerste film → bewerken | **GESLAAGD** | A (productiemodus) |
+| W-02 Gast: uitnodiging → upload op mobiel → eigenaar beoordeelt → in de film, en er weer uit | **GESLAAGD** | A |
+| W-03 Betalen → definitieve film renderen → downloaden (1080p H.264/AAC, geen watermerk) → ceremoniepakket | **GESLAAGD met mock-betaling** | B (lokale mock, geen Stripe) |
+| W-04 Privélink → kijker (mobiel, zonder account) → verversen → intrekken | **GESLAAGD** | B |
+| Bediening tijdens de dienst: pauze, hervatten, vooruit, terug, automatisch stoppen bij een spraakpauze | **GESLAAGD** (na reparatie) | B |
+| W-05 Dezelfde flows op de gehoste omgeving (Vercel + Supabase + Upstash + worker + Stripe + Resend) | **GEBLOKKEERD** | ontbrekende configuratie en toegang |
+
+## 4. Gevonden fouten, reparaties en hertest
+
+Alle reparaties staan op `ux/review-fixes`. Elke fout is na reparatie opnieuw getest in de releaserun. Met **(regressietest)** gemarkeerde fouten hebben een geautomatiseerde test gekregen.
+
+| # | Wat ik deed → verwacht → wat gebeurde | Impact | Reparatie | Hertest |
+|---|---|---|---|---|
+| F-01 | Productiebuild met webpack → slaagt → faalde: clientcomponenten importeerden servercode met `node:crypto` | Kwetsbare build | Browserveilige `…/client`-ingangen voor domain en i18n | REL-01 ✔ |
+| F-02 | Pagina's openen → statusindicator → riep op elke pagina het zware `/api/health/ready` aan (Docker-check, limiet 30/min); daarna meldde de indicator "opslag niet beschikbaar" | Valse waarschuwing bij snel navigeren | Licht `/api/health/storage` **(regressietest)** | console schoon ✔ |
+| F-03 | Configuratie controleren → `/api/health/ready` toont de waarheid → gaf `"ready"` terwijl er blokkades waren | Monitoring misleid | Status `not_ready` bij blokkades **(regressietest)** | REL-03 toont nu `not_ready` ✔ |
+| F-04 | Werkruimte openen → nette tekst → "Persist roles locally… Supabase/Mailpit", "tokens", een nep-adres `memorialvideo.app/add/…` en een knop "Copy invitation" die niets kopieert | Verwarrend en onbetrouwbaar | Teksten herschreven en vertaald; knop heet nu "Create an invitation link" | WS-01 ✔ |
+| F-05 | Knop die nog niet kan → zichtbaar uit → zag er actief uit (geen uitgeschakelde stijl) | Gebruiker klikt zonder resultaat | `.btn:disabled`-stijl | INV-01 ✔ |
+| F-06 | Herinnering verwijderen → kan → **er bestond geen verwijderfunctie**; mislukte uploads bleven staan | Verkeerde of kapotte foto blijft voor altijd | Verwijderen met bevestiging; de film blijft geldig **(regressietest)** | DEL-01/02, UP-05 ✔ |
+| F-07 | Verwijderde foto via het oude adres → weg → werd nog getoond (200) | Privacy | Media alleen bij een bestaande herinnering, bestand gewist **(regressietest)** | DEL-02 ✔ |
+| F-08 | Bestand dat geen foto is uploaden → duidelijke melding → "Upload failed. You can try again." | Opnieuw proberen helpt niet | Melding "type niet ondersteund" (eigenaar en gast) | UP-03/04 ✔ |
+| F-09 | Foto's uploaden → jaar onbekend → kregen allemaal het uploadjaar 2026 | Verkeerde jaartallen en hoofdstukken | Jaar leeg laten | UP-02 ✔ |
+| F-10 | Gast ververst na het openen van de uitnodiging → verder → "link ontbreekt of is onvolledig" | Gast kan niet bijdragen na verversen | Bestaande gastsessie hervatten | GST-04 ✔ |
+| F-11 | "Arrange first film" → film wordt gemaakt → de pagina zei "je kunt weggaan", maar er gebeurde niets zonder extra klikken (één fase per klik) | Familie krijgt nooit een film | Start vanzelf en loopt door tot klaar | FILM-01 ✔ |
+| F-12 | Bijdrage op "Keep aside" → niet in de film → **stond toch in de film**; "Add to film" zette de foto niet in een bestaande film; een besluit was niet terug te draaien | Breekt de belofte "niets zonder jouw goedkeuring" | Alleen goedgekeurde bijdragen; beide knoppen passen de film aan en zijn omkeerbaar **(regressietest)** | REV-02/04 ✔ |
+| F-13 | Film renderen → geen bestandsnamen → bijschriften "foto5" / "IMG_4412"; hoofdstuktitel altijd Engels | Onwaardig in een herdenkingsfilm | Geen bijschrift als de titel een bestandsnaam is; hoofdstuktitel in de taal van de herdenking **(regressietest)** | REN-06 (frame) ✔ |
+| F-14 | **Kritiek.** Betalen → definitieve film zonder watermerk → **de betaalde film droeg "Preview — MemorialVideo"** (ook via de Stripe-route) | Betaald product onbruikbaar | Watermerk-vlag volgt het toegangsrecht, ook bij bestaande films **(regressietest)** | REN-05/06 ✔ |
+| F-15 | Kijker ververst of stuurt de link door → werkt → "link onvolledig"; daarnaast technische tekst op de kijkpagina | Familie kan de film niet terugvinden | Link blijft geldig; tekst vertaald (en/nl) | SHR-06/07 ✔ |
+| F-16 | **Kritiek.** Dienstbediening → klok loopt, film stopt bij een gemarkeerde spraakpauze → klok bleef op 0:00, automatisch stoppen werkte niet | Toespraken worden overspeeld tijdens de uitvaart | Wachten op de lazy geladen speler | CER-01..04 ✔ |
+| F-17 | Gast-demopagina's `/guest/memory`, `/guest/upload`, `/guest/thanks` → niet publiek → bereikbaar, met een knop "verstuur" die niets opslaat | Valse bevestiging | 404 buiten de lokale modus | DEMO-01 ✔ |
+| F-18 | Meldingen bij "klaar voor de dienst" in het Nederlands → leesbaar → plaatshouders "NL · output QC failed" (203 stuks in 7 talen); "XB-002" en "QC" in het Engels | Onbegrijpelijk | Nederlands geschreven, andere talen vallen terug op Engels | I18N-01 ✔ |
+| F-19 | Technische tekst op Enhance, Studio, Levensverhaal, Account, Film, Share, Editor ("TimelineContract", "COMPLETE", "local pixel ops" …); bibliotheek, uitnodigen, namen en leden alleen Engels | Onprofessioneel en onbegrijpelijk | Herschreven; en/nl | I18N-01 ✔ |
+| F-20 | Editorveld "Opening words" → openingstitel → bewerkte in werkelijkheid het bijschrift van het geselecteerde moment | Misleidend | Label "Words for this moment" | ED-02 ✔ |
+| F-21 | Muziekpagina in productie → uitleg → foutmelding plus "Try again"; de catalogus gaf een 404 | Lijkt kapot | Rustige uitleg; catalogus antwoordt 200 | console schoon ✔ |
+
+Testscriptfouten, zoals te strikte verwachtingen of timing, heb ik niet als appfout geteld. Waar een eerste automatische controle onterecht faalde, is de uitkomst handmatig bevestigd met een screenshot en dat staat in de matrix vermeld (ENH-02, REN-06, SEC-01/07).
+
+## 5. Resterende beperkingen en open punten
+
+**Releaseblokkades:**
+1. **REL-03 — de gehoste omgeving is niet geconfigureerd.** In Vercel ontbreken voor Preview en Production: `CREATOR_SESSION_SECRET`, `SHARE_TOKEN_PEPPER`, `CRON_SECRET`, `EMAIL_PROVIDER_API_KEY`, `EMAIL_FROM`, `NEXT_PUBLIC_SUPPORT_EMAIL` en de Stripe-sleutels. De Supabase-sleutels staan alleen op Production. Gevolg op de preview: "Password sign-in is not available right now" en `/api/health/ready` geeft `not_ready`.
+2. **W-05 — er is geen enkele flow getest op de echte omgeving** (Vercel + Supabase-opslag + Upstash + render-worker). GEBLOKKEERD door punt 1 en doordat de preview niet bereikbaar is voor een browser.
+3. **A-14 — Stripe testmodus niet getest** (geen testsleutels). Alleen de lokale mock-betaling is getest.
+4. **A-30 — de wachtwoord-resetmail niet getest** (Resend niet ingesteld). Alleen de neutrale melding is getest.
+5. **I18N-02 — Nederlands niet volledig.** De juridische pagina's zijn volledig Engels; "Ready for the service" op `/share` en het variantenpaneel in de geavanceerde Studio zijn nog Engels. Duits, Frans, Spaans, Portugees, Italiaans en Pools: nieuwe teksten vallen terug op Engels, en de eerdere vertalingen zijn niet door een moedertaalspreker nagekeken.
+
+**Overige geblokkeerde items:**
+- **D-03:** echte toestellen, Safari en Firefox niet beschikbaar.
+- **REL-04:** foutregistratie niet getest (geen `ERROR_WEBHOOK_URL`).
+- **S-24:** magic-link en Supabase Auth niet getest.
+
+**Bekende beperkingen (geen blokkade, wel vermelden):**
+- Rate limits werken per serverinstantie.
+- Films die vóór deze versie zijn samengesteld, kunnen nog bestandsnaam-bijschriften hebben; de familie kan die in de editor leegmaken.
+- De 404-pagina is de standaard Next.js-pagina (Engels, zonder navigatie).
+- Familieleden in de werkruimte zijn alleen een lijst, zonder eigen login of rechten (R-06).
+- De lokale renderknop in ontwikkelaarsmodus blijft bezet tijdens het renderen.
+
+## 6. Beslissingen voor jou
+
+1. **Muziek in productie.** De catalogus bevat alleen ontwikkeltracks; in productie staat muziek uit, dus films hebben geen muziek. Live gaan zonder muziek, of eerst gelicenseerde muziek regelen?
+2. **"Familieleden"-lijst.** Laten zoals het is (alleen een lijst), verbergen, of uitbouwen tot echte medebeheerders?
+3. **Juridische teksten en vertalingen.** Laten nakijken (daarna `LEGAL_DRAFT=false`) en de Nederlandse juridische tekst laten opstellen. Wil je voor de lancering alleen Engels en Nederlands aanbieden?
+4. **Configuratie en toegang.** Vul de variabelen uit punt 1 in (zelf; ik vul geen geheimen in) en zet Stripe in testmodus. Daarna kan ik dezelfde flows op de gehoste omgeving hertesten.
+
+## 7. Bewijs
+
+- `QA-MATRIX.md`: inventaris (100 items) en alle 139 tests van de releaserun, met screenshots.
+- `qa-evidence/run-info.txt`: geteste commit, tijden en exitcodes.
+- `qa-evidence/build.log`, `typecheck.log`, `lint.log`, `vitest.log`, `vitest-nonroot.log`.
+- `qa-evidence/e2e-prod.log`, `e2e-local.log`, `results-rc.jsonl` (ruwe resultaten van de releaserun), `extra-results.json` (release- en handmatig bevestigde controles).
+- `qa-evidence/results-eerste-ronde.jsonl`: resultaten van de eerste ronde, waarin de fouten van §4 zijn gevonden.
+- `qa-evidence/shots/`: screenshots en videoframes; `health-prod.json`, `health-local.json`, `text-scan.txt`.
+
+Geheimen en tokens zijn uit het bewijs verwijderd (uitnodigings- en kijktokens vervangen door `[verwijderd]`). De testaccounts gebruiken `example.test`-adressen.

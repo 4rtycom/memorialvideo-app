@@ -1,0 +1,9 @@
+
+ RUN  v4.1.11 /home/claude/memorialvideo-app
+
+
+ Test Files  59 passed (59)
+      Tests  201 passed | 7 skipped (208)
+   Start at  12:16:20
+   Duration  241.01s (transform 1.83s, setup 0ms, import 4.74s, tests 230.77s, environment 4ms)
+
