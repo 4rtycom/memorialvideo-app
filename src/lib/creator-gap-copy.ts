@@ -168,6 +168,7 @@ export const gapDrafts: Partial<Record<LaunchLanguage, Record<string, string>>> 
     'creator.music.order.up': 'Omhoog',
     'creator.music.order.down': 'Omlaag',
     'creator.music.album.openIn': 'Openen in {platform}',
+    'creator.music.album.pauseBefore': 'Pauze vóór {slot}',
     'creator.music.slot.opening': 'Binnenkomst',
     'creator.music.slot.memories': 'Lied 1',
     'creator.music.slot.song2': 'Lied 2',

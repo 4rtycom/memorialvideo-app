@@ -66,6 +66,9 @@ function emptySong(): MusicDirectorSlot['song'] {
 
 type SaveState = 'idle' | 'saving' | 'saved' | 'failed';
 
+/** Matches the plan contract (speechPauses max 12). */
+const MAX_SPEECH_PAUSES = 12;
+
 const PLATFORM_NAMES: Record<string, string> = {
   spotify: 'Spotify',
   apple_music: 'Apple Music',
@@ -539,12 +542,23 @@ export function MusicDirectorPanel({
         label: filled ? t('creator.music.order.change') : t('creator.music.order.choose'),
         run: () => setDrawerSlot(slotId),
       },
-      {
+    ];
+    // Several pauses may follow one song (e.g. two speeches); the contract allows twelve in all.
+    const pausesLeft = plan!.speechPauses.length < MAX_SPEECH_PAUSES;
+    if (pausesLeft && index === 0) {
+      items.push({
+        key: 'pause-before',
+        label: t('creator.music.album.pauseBefore').replace('{slot}', slotLabel(slotId)),
+        run: () => addSpeechPause(null),
+      });
+    }
+    if (pausesLeft) {
+      items.push({
         key: 'pause',
         label: t('creator.music.addPauseAfter').replace('{slot}', slotLabel(slotId)),
         run: () => addSpeechPause(slotId),
-      },
-    ];
+      });
+    }
     if (canUp) items.push({ key: 'up', label: t('creator.music.order.up'), run: () => moveSong(slotId, -1) });
     if (canDown) items.push({ key: 'down', label: t('creator.music.order.down'), run: () => moveSong(slotId, 1) });
     const link = plan!.slots[index]?.song.linkUrl;
