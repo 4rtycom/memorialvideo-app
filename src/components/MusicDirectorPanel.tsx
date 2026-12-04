@@ -55,6 +55,8 @@ function emptySong(): MusicDirectorSlot['song'] {
     notes: '',
     albumTitle: null,
     artworkUrl: null,
+    audioAssetId: null,
+    beatGrid: null,
   };
 }
 
@@ -110,6 +112,8 @@ export function MusicDirectorPanel({
   const [error, setError] = useState<string | null>(null);
   const [loadState, setLoadState] = useState<'loading' | 'ready' | 'failed' | 'off'>('loading');
   const [saveState, setSaveState] = useState<SaveState>('idle');
+  const [filmState, setFilmState] = useState<'idle' | 'working' | 'done' | 'failed'>('idle');
+  const [filmMessage, setFilmMessage] = useState<string[]>([]);
   const [pending, startTransition] = useTransition();
   const dirtyRef = useRef(false);
   const saveSeqRef = useRef(0);
@@ -266,6 +270,51 @@ export function MusicDirectorPanel({
     return () => window.clearTimeout(timer);
   }, [plan]);
 
+  async function putSongsInFilm(current: MusicDirectorPlan) {
+    setFilmState('working');
+    setFilmMessage([]);
+    saveSeqRef.current += 1;
+    dirtyRef.current = false;
+    try {
+      const response = await fetch('/api/music-director', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ action: 'film', plan: withInferred(current) }),
+      });
+      const body = (await response.json().catch(() => ({}))) as {
+        error?: string;
+        songCount?: number;
+        report?: { filmFrames: number; musicEndsEarly: boolean; musicTrimmed: boolean };
+      };
+      if (!response.ok || !body.report) {
+        setFilmState('failed');
+        setFilmMessage([
+          body.error === 'needs_timeline'
+            ? t('creator.music.needFilm')
+            : body.error === 'no_uploaded_songs'
+              ? t('creator.music.film.none')
+              : t('creator.music.film.failed'),
+        ]);
+        return;
+      }
+      const lines = [
+        t(body.songCount === 1 ? 'creator.music.film.doneOne' : 'creator.music.film.done')
+          .replace('{count}', String(body.songCount ?? 0))
+          .replace('{length}', formatSongLength((body.report.filmFrames / 30) * 1000)),
+      ];
+      if (body.report.musicEndsEarly) lines.push(t('creator.music.film.musicEndsEarly'));
+      if (body.report.musicTrimmed) lines.push(t('creator.music.film.musicTrimmed'));
+      setFilmMessage(lines);
+      setFilmState('done');
+      setSaveState('saved');
+      setHasTimeline(true);
+      router.refresh();
+    } catch {
+      setFilmState('failed');
+      setFilmMessage([t('creator.music.film.failed')]);
+    }
+  }
+
   function saveOpeningTitle() {
     startTransition(async () => {
       const response = await fetch('/api/tributes/active', {
@@ -313,6 +362,7 @@ export function MusicDirectorPanel({
     : false;
   const anyEstimated = order.some((row) => row.filled && row.estimated);
   const filledCount = order.filter((row) => row.filled).length;
+  const uploadedCount = order.filter((row) => row.slot.song.audioAssetId).length;
 
   if (loadState === 'loading' && !plan) {
     return (
@@ -489,6 +539,16 @@ export function MusicDirectorPanel({
                         <span className="service-song-meta">
                           {[song.artist, song.albumTitle].filter(Boolean).join(', ')}
                         </span>
+                        {song.audioAssetId ? (
+                          <span className="service-song-film" data-testid={`music-film-badge-${slot.id}`}>
+                            {song.beatGrid
+                              ? t('creator.music.film.badgeBeat').replace(
+                                  '{bpm}',
+                                  String(Math.round(song.beatGrid.bpm)),
+                                )
+                              : t('creator.music.film.badgeNoBeat')}
+                          </span>
+                        ) : null}
                         <span className="service-song-actions">
                           <button
                             type="button"
@@ -552,6 +612,41 @@ export function MusicDirectorPanel({
             );
           })}
         </ol>
+
+        <section className="service-film" aria-labelledby="service-film-title">
+          <div className="service-film-text">
+            <h3 id="service-film-title" className="service-film-title">
+              {t('creator.music.film.title')}
+            </h3>
+            <p className="service-film-body">
+              {uploadedCount === 0
+                ? t('creator.music.film.none')
+                : uploadedCount === 1
+                  ? t('creator.music.film.readyOne')
+                  : t('creator.music.film.ready').replace('{count}', String(uploadedCount))}
+            </p>
+            {filmMessage.length > 0 ? (
+              <div
+                className={`service-film-result ${filmState === 'failed' ? 'is-failed' : ''}`}
+                role={filmState === 'failed' ? 'alert' : 'status'}
+                data-testid="music-film-result"
+              >
+                {filmMessage.map((line) => (
+                  <p key={line}>{line}</p>
+                ))}
+              </div>
+            ) : null}
+          </div>
+          <button
+            type="button"
+            className="btn btn-primary"
+            disabled={uploadedCount === 0 || filmState === 'working'}
+            onClick={() => void putSongsInFilm(plan)}
+            data-testid="music-film-button"
+          >
+            {filmState === 'working' ? t('creator.music.film.working') : t('creator.music.film.button')}
+          </button>
+        </section>
 
         <footer className="service-foot">
           <span className="service-save" role="status" data-testid="music-director-status">

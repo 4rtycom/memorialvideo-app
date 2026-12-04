@@ -26,6 +26,8 @@ export async function authorizeLocalUpload(input: {
   byteSize: number;
   year?: string;
   musicRightsConfirmed?: boolean;
+  /** `song`: a music file for the Music Director, not a memory. */
+  purpose?: 'memory' | 'song';
 }): Promise<AuthorizeResponse> {
   const response = await fetch('/api/uploads/authorize', {
     method: 'POST',
@@ -34,7 +36,11 @@ export async function authorizeLocalUpload(input: {
   });
   if (!response.ok) {
     const detail = (await response.json().catch(() => ({}))) as { error?: string };
-    throw new Error(detail.error === 'memory_limit' ? 'memory_limit' : `authorize_${response.status}`);
+    throw new Error(
+      detail.error === 'memory_limit' || detail.error === 'song_limit'
+        ? detail.error
+        : `authorize_${response.status}`,
+    );
   }
   return (await response.json()) as AuthorizeResponse;
 }

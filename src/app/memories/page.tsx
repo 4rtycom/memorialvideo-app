@@ -26,7 +26,8 @@ export default async function MemoriesPage() {
   const tribute = await loadActiveTribute();
   const locale = await resolveCreatorLocaleWithTribute(tribute?.locale ?? null);
   const shell = shellProject(tribute, locale);
-  const live = tribute?.memories ?? [];
+  // Song files for the Music Director are not memories.
+  const live = (tribute?.memories ?? []).filter((m) => m.purpose !== 'song');
   const inFlight = tribute ? hasInFlightIngest(tribute) : false;
   const listed = tribute ? await listOwnerInvites(tribute.publicId) : null;
   const cards: CreatorLibraryCard[] = live.map((m) => {

@@ -10,6 +10,10 @@ import {
   musicDirectorHasPlayableAudio,
   musicDirectorToCeremonyPlan,
   withInferredSourceStates,
+  beatSyncTimeline,
+  isPlausibleBarGrid,
+  type BeatEditReport,
+  type FilmSong,
 } from '@memorialvideo/domain';
 import { isMusicCatalogEnabled } from '@memorialvideo/config/env';
 import {
@@ -19,7 +23,7 @@ import {
   planFromSoundtrack,
 } from './ceremony-music-local';
 import { creatorEnv } from './env';
-import { getTribute, updateTribute, type Tribute } from './store';
+import { getTribute, persistFamilySongsFilm, updateTribute, type Tribute } from './store';
 
 export function parseStoredMusicDirectorPlan(raw: unknown): MusicDirectorPlan | null {
   if (!raw) return null;
@@ -162,4 +166,65 @@ export async function applyCreatorMusicDirector(
 
 export function emptyDirectorFallback(): MusicDirectorPlan {
   return defaultMusicDirectorPlan();
+}
+
+/**
+ * Put the songs the family uploaded under the film, in service order, and cut
+ * the photos on their bars. Songs without an upload stay for the funeral
+ * company to play.
+ */
+export async function putFamilySongsInFilm(
+  publicId: string,
+  planInput: unknown,
+): Promise<
+  | { ok: true; plan: MusicDirectorPlan; report: BeatEditReport; songCount: number }
+  | { ok: false; error: string; status: number }
+> {
+  const saved = await saveCreatorMusicDirector(publicId, planInput);
+  if (!saved.ok) return saved;
+  const plan = saved.plan;
+  const tribute = await getTribute(publicId);
+  if (!tribute) return { ok: false, error: 'not_found', status: 404 };
+  if (!tribute.timeline) return { ok: false, error: 'needs_timeline', status: 409 };
+
+  const songs: FilmSong[] = [];
+  for (const slot of plan.slots) {
+    const assetId = slot.song.audioAssetId;
+    if (!assetId) continue;
+    const memory = tribute.memories.find((item) => item.id === assetId);
+    // Bytes are verified once the upload completes; songs need no further processing.
+    const stored = memory && ['UPLOADED', 'VALIDATING', 'PROCESSING', 'READY'].includes(memory.ingestStatus);
+    if (!memory || memory.purpose !== 'song' || !stored || memory.rightsConfirmed !== true) {
+      continue;
+    }
+    const durationMs = slot.song.durationMs;
+    if (!durationMs || durationMs <= 0) continue;
+    const grid = slot.song.beatGrid;
+    const barsMs =
+      grid && isPlausibleBarGrid({ bpm: grid.bpm, barsMs: grid.barsMs, durationMs }) ? grid.barsMs : null;
+    songs.push({
+      id: slot.id,
+      src: `/api/media/${publicId}/${assetId}`,
+      assetId,
+      durationMs,
+      barsMs,
+    });
+  }
+  if (songs.length === 0) {
+    return { ok: false, error: 'no_uploaded_songs', status: 400 };
+  }
+
+  let result: ReturnType<typeof beatSyncTimeline>;
+  try {
+    result = beatSyncTimeline(tribute.timeline, songs, { declaredAt: new Date().toISOString() });
+  } catch {
+    return { ok: false, error: 'film_edit_failed', status: 400 };
+  }
+  const persisted = await persistFamilySongsFilm({
+    publicId,
+    timeline: result.timeline,
+    musicDirectorPlan: plan,
+  });
+  if (!persisted.ok) return { ok: false, error: 'not_found', status: 404 };
+  return { ok: true, plan, report: result.report, songCount: songs.length };
 }

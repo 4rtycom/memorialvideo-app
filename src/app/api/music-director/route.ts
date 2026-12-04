@@ -3,6 +3,7 @@ import {
   applyCreatorMusicDirector,
   loadCreatorMusicDirector,
   saveCreatorMusicDirector,
+  putFamilySongsInFilm,
 } from '@/server/music-director-local';
 import { loadActiveTribute } from '@/server/session';
 
@@ -73,6 +74,15 @@ export async function POST(request: Request) {
         );
       }
       return noStore(result);
+    }
+
+    if (raw.action === 'film') {
+      // Uploaded songs under the film, photos cut on the beat.
+      const result = await putFamilySongsInFilm(tribute.publicId, raw.plan);
+      if (!result.ok) {
+        return noStore({ error: result.error }, result.status);
+      }
+      return noStore({ ...result, applied: true });
     }
 
     return noStore({ error: 'bad_request' }, 400);

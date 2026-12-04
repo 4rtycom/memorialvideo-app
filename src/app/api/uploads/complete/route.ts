@@ -104,6 +104,22 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'content_mismatch' }, { status: 415 });
   }
 
+  const songUpload = declaredMemory.purpose === 'song';
+  if (songUpload) {
+    // m4a files sniff as MP4 containers; a song upload must still be audio.
+    const declared = (declaredMemory.contentType ?? '').toLowerCase();
+    const audioContainer =
+      sniffed.startsWith('audio/') || (sniffed === 'video/mp4' && /audio|m4a|aac|mp4/.test(declared));
+    if (!audioContainer || declaredMemory.rightsConfirmed !== true) {
+      await deleteStoredMedia(finalized.session.tributePublicId, finalized.session.assetId);
+      await markMemoryRejected(tributePublicId, parsed.data.assetId);
+      return NextResponse.json({ error: audioContainer ? 'rights_required' : 'content_mismatch' }, { status: 400 });
+    }
+    if (sniffed === 'video/mp4') {
+      sniffed = 'audio/mp4';
+    }
+  }
+
   if (sniffed.startsWith('audio/')) {
     if (declaredMemory.rightsConfirmed !== true) {
       await deleteStoredMedia(finalized.session.tributePublicId, finalized.session.assetId);

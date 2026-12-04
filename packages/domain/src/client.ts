@@ -8,3 +8,4 @@ export * from './projected-film-length';
 export * from './entitlement';
 export * from './autosave';
 export * from './asset-ui-status';
+export * from './beat-tracking';

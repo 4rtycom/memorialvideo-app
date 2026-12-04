@@ -63,6 +63,13 @@ const assetStatusSchema = z.enum(ASSET_STATUS);
 
 /** Hard cap per tribute; guests may fill only up to the guest cap so the family always keeps room. */
 export const MAX_MEMORIES_PER_TRIBUTE = 200;
+/** Song files for the Music Director (six moments, plus replaced versions). */
+export const MAX_SONG_UPLOADS_PER_TRIBUTE = 24;
+
+/** Song files live beside the memories but are not memories. */
+export function isSongUpload(memory: { purpose?: 'memory' | 'song' }): boolean {
+  return memory.purpose === 'song';
+}
 
 /** Stored product id: legacy pack ids map onto the single €49 product. */
 const consumerPackIdSchema = z
@@ -83,6 +90,8 @@ export const memoryAssetSchema = z.object({
   checksumSha256: z.string().regex(/^[a-f0-9]{64}$/).optional(),
   /** Personal song uploads require an explicit rights confirmation. */
   rightsConfirmed: z.boolean().optional(),
+  /** `song`: a music file for the Music Director, not shown among the memories. */
+  purpose: z.enum(['memory', 'song']).optional(),
   /** Declared upload MIME — used to place short videos as TimelineContract video scenes. */
   contentType: z.string().max(120).optional(),
   /** Byte size declared at authorize time; the hosted upload is verified against it. */
@@ -335,7 +344,10 @@ export const tributeSchema = z.object({
     .enum(['idle', 'preparing_memories', 'building_story', 'arranging_film', 'finishing', 'ready_to_review', 'blocked'])
     .default('idle'),
   collectionStatus: z.enum(['NOT_STARTED', 'OPEN', 'LOCKED']).default('NOT_STARTED'),
-  memories: z.array(memoryAssetSchema).max(MAX_MEMORIES_PER_TRIBUTE).default([]),
+  memories: z
+    .array(memoryAssetSchema)
+    .max(MAX_MEMORIES_PER_TRIBUTE + MAX_SONG_UPLOADS_PER_TRIBUTE)
+    .default([]),
   invites: z.array(contributorInviteSchema).max(50).default([]),
   shares: z.array(privateShareSchema).max(50).default([]),
   renderJobs: z.array(renderJobSchema).max(40).default([]),
@@ -983,6 +995,49 @@ async function persistCeremonyMusicApplyUnlocked(input: {
   return { ok: true, tribute: next };
 }
 
+async function persistFamilySongsFilmUnlocked(input: {
+  publicId: string;
+  timeline: TimelineContract;
+  musicDirectorPlan: MusicDirectorPlan;
+}): Promise<{ ok: true; tribute: Tribute } | { ok: false; reason: 'not_found' }> {
+  const store = await readStore();
+  const existing = store.tributes[input.publicId];
+  if (!existing) {
+    return { ok: false, reason: 'not_found' };
+  }
+  const current = migrateTribute(existing as unknown as Record<string, unknown>);
+  const now = new Date().toISOString();
+  const next = migrateTribute(
+    tributeSchema.parse({
+      ...current,
+      musicDirectorPlan: input.musicDirectorPlan,
+      musicRightsConfirmed: true,
+      timeline: input.timeline,
+      timelinePrevious: current.timeline,
+      timelineVersion: current.timelineVersion + 1,
+      updatedAt: now,
+      activity: [
+        activityEventSchema.parse({
+          id: `act_${crypto.randomUUID().replace(/-/g, '').slice(0, 12)}`,
+          code: 'ceremony_music_applied',
+          correlationId: hashTimeline(input.timeline).slice(0, 16),
+          createdAt: now,
+        }),
+        ...current.activity,
+      ].slice(0, 200),
+    }) as unknown as Record<string, unknown>,
+  );
+  store.tributes[input.publicId] = next;
+  await writeStore(store);
+  return { ok: true, tribute: next };
+}
+
+export function persistFamilySongsFilm(
+  ...args: Parameters<typeof persistFamilySongsFilmUnlocked>
+): ReturnType<typeof persistFamilySongsFilmUnlocked> {
+  return withStoreLock(() => persistFamilySongsFilmUnlocked(...args));
+}
+
 async function persistGuidedAudioPendingUnlocked(
   publicId: string,
   mix: AudioMixContract,
@@ -1207,6 +1262,7 @@ export type AddMemoryInput = {
   contentType?: string;
   byteSize?: number;
   rightsConfirmed?: boolean;
+  purpose?: 'memory' | 'song';
   durationMs?: number;
   /** When true, start as READY (fixture/local sample after job complete). Default starts UPLOADING. */
   alreadyReady?: boolean;
@@ -1225,7 +1281,13 @@ async function addMemoryUnlocked(publicId: string, input: AddMemoryInput): Promi
   if (!existing) {
     return null;
   }
-  if (existing.memories.length >= MAX_MEMORIES_PER_TRIBUTE) {
+  const purpose = input.purpose ?? 'memory';
+  const counted = existing.memories.filter((item) => item.purpose !== 'song');
+  const songs = existing.memories.length - counted.length;
+  if (purpose === 'memory' && counted.length >= MAX_MEMORIES_PER_TRIBUTE) {
+    return null;
+  }
+  if (purpose === 'song' && songs >= MAX_SONG_UPLOADS_PER_TRIBUTE) {
     return null;
   }
   const now = new Date().toISOString();
@@ -1253,6 +1315,7 @@ async function addMemoryUnlocked(publicId: string, input: AddMemoryInput): Promi
     contentType: input.contentType?.trim().slice(0, 120) || undefined,
     declaredByteSize: input.byteSize && input.byteSize > 0 ? input.byteSize : undefined,
     rightsConfirmed: input.rightsConfirmed === true ? true : undefined,
+    purpose: purpose === 'song' ? 'song' : undefined,
     durationMs:
       typeof input.durationMs === 'number' && Number.isFinite(input.durationMs)
         ? Math.max(0, Math.round(input.durationMs))
@@ -2102,11 +2165,11 @@ export function lifeSpanLabel(tribute: Tribute): string {
 }
 
 export function memoryCount(tribute: Tribute): number {
-  return tribute.memories.length;
+  return tribute.memories.filter((m) => m.purpose !== 'song').length;
 }
 
 export function readyMemoryCount(tribute: Tribute): number {
-  return tribute.memories.filter((m) => m.ingestStatus === 'READY').length;
+  return tribute.memories.filter((m) => m.ingestStatus === 'READY' && m.purpose !== 'song').length;
 }
 
 export function hasInFlightIngest(tribute: Tribute): boolean {

@@ -12,7 +12,7 @@ export default async function EnhancePage() {
   const locale = await resolveCreatorLocaleWithTribute(tribute?.locale ?? null);
   const shell = shellProject(tribute, locale);
   const memories = (tribute?.memories ?? [])
-    .filter((m) => m.ingestStatus === 'READY')
+    .filter((m) => m.ingestStatus === 'READY' && m.purpose !== 'song' && !m.contentType?.startsWith('audio/'))
     .map((m) => ({ id: m.id, title: m.title, imagePath: m.imagePath }));
 
   return (

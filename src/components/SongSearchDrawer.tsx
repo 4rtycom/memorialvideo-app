@@ -3,6 +3,8 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import type { LaunchLanguage, MusicSongReference } from '@memorialvideo/contracts';
 import { creatorT } from '@/lib/creator-ui-messages';
+import { authorizeLocalUpload, uploadAuthorizedFile } from '@/lib/local-tus-upload';
+import { analyzeSongFile } from '@/lib/song-analysis';
 
 export type SongSearchResult = {
   id: string;
@@ -24,6 +26,12 @@ export type DevCatalogTrack = {
   durationMs?: number;
   previewUrl?: string;
 };
+
+type UploadState =
+  | { kind: 'idle' }
+  | { kind: 'analysing'; name: string }
+  | { kind: 'uploading'; name: string; pct: number }
+  | { kind: 'failed'; message: string };
 
 type SearchState =
   | { kind: 'idle' }
@@ -101,6 +109,9 @@ export function SongSearchDrawer({
   const [manualOpen, setManualOpen] = useState(false);
   const [manual, setManual] = useState({ title: '', artist: '', length: '', link: '' });
   const [manualError, setManualError] = useState<string | null>(null);
+  const [upload, setUpload] = useState<UploadState>({ kind: 'idle' });
+  const [declared, setDeclared] = useState(false);
+  const fileRef = useRef<HTMLInputElement | null>(null);
 
   function stopPreview() {
     audioRef.current?.pause();
@@ -117,6 +128,8 @@ export function SongSearchDrawer({
     const previous = document.activeElement as HTMLElement | null;
     setManualOpen(false);
     setManualError(null);
+    setUpload({ kind: 'idle' });
+    setDeclared(false);
     setManual({
       title: current?.title ?? '',
       artist: current?.artist ?? '',
@@ -193,6 +206,8 @@ export function SongSearchDrawer({
       notes: '',
       albumTitle: result.album,
       artworkUrl: result.artworkUrl,
+      audioAssetId: null,
+      beatGrid: null,
     });
   }
 
@@ -208,6 +223,8 @@ export function SongSearchDrawer({
       notes: '',
       albumTitle: null,
       artworkUrl: null,
+      audioAssetId: null,
+      beatGrid: null,
     });
   }
 
@@ -243,17 +260,74 @@ export function SongSearchDrawer({
         return;
       }
     }
+    // Renaming an uploaded song keeps the file and its beat.
+    const keepUpload = Boolean(current?.audioAssetId);
     onChoose({
       title,
       artist: manual.artist.trim(),
       linkUrl,
       linkPlatform,
       catalogTrackKey: null,
-      durationMs: lengthMs,
+      durationMs: keepUpload ? (current?.durationMs ?? lengthMs) : lengthMs,
       notes: '',
       albumTitle: null,
       artworkUrl: null,
+      audioAssetId: keepUpload ? (current?.audioAssetId ?? null) : null,
+      beatGrid: keepUpload ? (current?.beatGrid ?? null) : null,
     });
+  }
+
+  async function uploadSong(file: File) {
+    stopPreview();
+    const name = file.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim().slice(0, 160) || 'Song';
+    setUpload({ kind: 'analysing', name });
+    try {
+      const analysis = await analyzeSongFile(file);
+      setUpload({ kind: 'uploading', name, pct: 0 });
+      const auth = await authorizeLocalUpload({
+        title: name,
+        filename: file.name,
+        contentType: file.type || 'application/octet-stream',
+        byteSize: file.size,
+        musicRightsConfirmed: true,
+        purpose: 'song',
+      });
+      await uploadAuthorizedFile({
+        auth,
+        file,
+        onProgress: (sent, total) =>
+          setUpload({ kind: 'uploading', name, pct: total > 0 ? Math.round((sent / total) * 100) : 0 }),
+      });
+      setUpload({ kind: 'idle' });
+      onChoose({
+        title: manual.title.trim() && manual.title.trim() !== (current?.title ?? '') ? manual.title.trim() : name,
+        artist: manual.artist.trim(),
+        linkUrl: null,
+        linkPlatform: null,
+        catalogTrackKey: null,
+        durationMs: analysis.durationMs,
+        notes: '',
+        albumTitle: null,
+        artworkUrl: null,
+        audioAssetId: auth.assetId,
+        beatGrid: analysis.beatGrid,
+      });
+    } catch (caught) {
+      const code = caught instanceof Error ? caught.message : '';
+      setUpload({
+        kind: 'failed',
+        message:
+          code === 'unreadable_audio' || code === 'no_audio_support'
+            ? t('creator.music.upload.unreadable')
+            : code === 'song_length'
+              ? t('creator.music.upload.tooLong')
+              : code === 'song_limit'
+                ? t('creator.music.upload.limit')
+                : code === 'authorize_413' || code === 'authorize_400'
+                  ? t('creator.music.upload.tooBig')
+                  : t('creator.music.upload.failed'),
+      });
+    }
   }
 
   function onKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {
@@ -465,6 +539,57 @@ export function SongSearchDrawer({
               </ul>
             </section>
           ) : null}
+
+          <section className="song-upload" aria-labelledby={`${titleId}-upload`}>
+            <h3 id={`${titleId}-upload`} className="song-upload-title">
+              {t('creator.music.upload.title')}
+            </h3>
+            <p className="song-upload-body">{t('creator.music.upload.body')}</p>
+            <label className="song-upload-declare">
+              <input
+                type="checkbox"
+                checked={declared}
+                onChange={(event) => setDeclared(event.target.checked)}
+                data-testid="song-upload-declare"
+              />
+              <span>{t('creator.music.upload.declare')}</span>
+            </label>
+            <input
+              ref={fileRef}
+              type="file"
+              accept="audio/mpeg,audio/mp4,audio/x-m4a,audio/aac,audio/wav,.mp3,.m4a,.aac,.wav"
+              className="sr-only"
+              tabIndex={-1}
+              onChange={(event) => {
+                const file = event.target.files?.[0];
+                event.target.value = '';
+                if (file) void uploadSong(file);
+              }}
+              data-testid="song-upload-input"
+            />
+            <button
+              type="button"
+              className="song-choose song-upload-button"
+              disabled={!declared || upload.kind === 'analysing' || upload.kind === 'uploading'}
+              onClick={() => fileRef.current?.click()}
+            >
+              {t('creator.music.upload.choose')}
+            </button>
+            <p className="song-upload-status" role="status" aria-live="polite">
+              {upload.kind === 'analysing'
+                ? t('creator.music.upload.analysing').replace('{name}', upload.name)
+                : upload.kind === 'uploading'
+                  ? t('creator.music.upload.uploading')
+                      .replace('{name}', upload.name)
+                      .replace('{pct}', String(upload.pct))
+                  : ''}
+            </p>
+            {upload.kind === 'failed' ? (
+              <p className="song-manual-error" role="alert">
+                {upload.message}
+              </p>
+            ) : null}
+          </section>
 
           <section className="song-manual">
             <button

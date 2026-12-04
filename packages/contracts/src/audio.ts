@@ -155,7 +155,8 @@ export const audioMixContractSchema = z
       }),
     beatAwareEditing: z
       .object({
-        available: z.literal(false),
+        /** True once the film was cut on the bars of uploaded songs. */
+        available: z.boolean(),
         reason: z.string().max(120).default('no_reliable_beat_analyser'),
       })
       .default({ available: false, reason: 'no_reliable_beat_analyser' }),
@@ -173,8 +174,12 @@ export const audioMixContractSchema = z
       trackIds.add(track.id);
       if (track.kind === 'music' && track.licensed !== true) {
         const rightsOk =
-          track.rights?.source === 'synthetic_rights_declared' &&
-          track.rights.syntheticOrRightsCleared === true;
+          (track.rights?.source === 'synthetic_rights_declared' &&
+            track.rights.syntheticOrRightsCleared === true) ||
+          // A song the family uploaded for their private film, with their declaration.
+          (track.rights?.source === 'user_uploaded_commercial' &&
+            track.rights.syntheticOrRightsCleared === true &&
+            track.rights.commercialUploadAllowed === true);
         if (!rightsOk) {
           ctx.addIssue({
             code: 'custom',

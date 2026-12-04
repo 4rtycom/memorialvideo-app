@@ -1375,3 +1375,69 @@ img, video, canvas {
     linear-gradient(-45deg, transparent 45%, #6b7a74 45% 55%, transparent 55%);
   cursor: pointer;
 }
+
+/* Music Director: uploaded songs and "music in the film" */
+.service-song-film {
+  justify-self: start;
+  margin-top: 4px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: #eef2ea;
+  color: #3d5a4a;
+  font-size: 12px;
+}
+.service-film {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px 24px;
+  margin-top: 14px;
+  padding: 18px 20px;
+  border-radius: 12px;
+  background: var(--cinema);
+  color: #eef1ec;
+}
+.service-film-text { flex: 1 1 320px; max-width: 62ch; }
+.service-film-title {
+  margin: 0 0 4px;
+  font-family: var(--font-cormorant), Georgia, serif;
+  font-size: 24px;
+  font-weight: 500;
+  color: #fbf8f2;
+}
+.service-film-body { margin: 0; font-size: 14px; line-height: 1.55; color: #b9c6c0; }
+.service-film-result { margin-top: 10px; font-size: 14px; line-height: 1.5; color: #f1e3cf; }
+.service-film-result p { margin: 0 0 4px; }
+.service-film-result.is-failed { color: #f0b9a6; }
+.service-film .btn-primary { background: #c9ab86; border-color: #c9ab86; color: var(--cinema); }
+.service-film .btn-primary:hover:not(:disabled) { background: #d8bd99; }
+
+.song-upload {
+  margin: 18px 10px 4px;
+  padding: 16px;
+  border-radius: 12px;
+  background: #17252c;
+  border: 1px solid #22323a;
+}
+.song-upload-title {
+  margin: 0 0 4px;
+  font-family: var(--font-cormorant), Georgia, serif;
+  font-size: 21px;
+  font-weight: 500;
+  color: #fbf8f2;
+}
+.song-upload-body { margin: 0 0 12px; font-size: 13.5px; line-height: 1.5; color: #a9b7b1; }
+.song-upload-declare {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  margin-bottom: 12px;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: #e3e8e4;
+}
+.song-upload-declare input { margin-top: 3px; accent-color: #c9ab86; }
+.song-upload-button:disabled { opacity: 0.45; cursor: not-allowed; }
+.song-upload-button:disabled:hover { background: transparent; color: #f1e3cf; }
+.song-upload-status { margin: 8px 0 0; font-size: 13px; color: #c9ab86; min-height: 1em; }

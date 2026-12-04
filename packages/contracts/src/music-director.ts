@@ -36,11 +36,22 @@ export const MUSIC_SOURCE_STATES = [
   'audio_available',
   'venue_playback',
   'embedded_audio_licensed',
+  /** The family uploaded the song file itself; it plays in the film. */
+  'family_upload',
 ] as const;
 export type MusicSourceState = (typeof MUSIC_SOURCE_STATES)[number];
 
 export const MUSIC_LINK_PLATFORMS = ['spotify', 'apple_music', 'youtube', 'other'] as const;
 export type MusicLinkPlatform = (typeof MUSIC_LINK_PLATFORMS)[number];
+
+/** Tempo and bar starts measured from an uploaded song (see domain beat-tracking). */
+export const songBeatGridSchema = z.object({
+  version: z.literal(1),
+  bpm: z.number().min(40).max(200),
+  barsMs: z.array(z.number().int().nonnegative().max(60 * 60_000)).min(1).max(1400),
+  confidence: z.number().min(0).max(1),
+});
+export type SongBeatGrid = z.infer<typeof songBeatGridSchema>;
 
 export const musicSongReferenceSchema = z.object({
   title: z.string().trim().max(160).default(''),
@@ -58,6 +69,14 @@ export const musicSongReferenceSchema = z.object({
   notes: z.string().trim().max(280).default(''),
   /** Album name from the song search, shown to the family and the funeral company. */
   albumTitle: z.string().trim().max(200).nullable().default(null),
+  /** Song file the family uploaded (private memory asset); plays in the film. */
+  audioAssetId: z
+    .string()
+    .regex(/^mem_[a-zA-Z0-9]{8,40}$/)
+    .nullable()
+    .default(null),
+  /** Measured tempo and bars of the uploaded file, used to cut photos on the beat. */
+  beatGrid: songBeatGridSchema.nullable().default(null),
   /** Cover art (https only) from the song search. Display only. */
   artworkUrl: z
     .string()
@@ -84,6 +103,8 @@ export const musicDirectorSlotSchema = z.object({
     notes: '',
     albumTitle: null,
     artworkUrl: null,
+    audioAssetId: null,
+    beatGrid: null,
   }),
 });
 export type MusicDirectorSlot = z.infer<typeof musicDirectorSlotSchema>;

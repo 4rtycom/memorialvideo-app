@@ -43,6 +43,7 @@ export type TimelineTributeInput = {
     originalFilenameHint?: string;
     source?: string;
     reviewState?: string;
+    purpose?: 'memory' | 'song';
   }>;
 };
 
@@ -131,7 +132,7 @@ export function buildTimelineFromTribute(tribute: TimelineTributeInput): Timelin
   ];
 
   for (const [index, memory] of ready.entries()) {
-    if ((memory.contentType ?? '').startsWith('audio/')) {
+    if ((memory.contentType ?? '').startsWith('audio/') || memory.purpose === 'song') {
       continue;
     }
     const caption = filmCaptionForMemory(memory);
@@ -290,7 +291,12 @@ export function withMemoryInFilm(
     const kept = timeline.scenes.filter((scene) => !isMedia(scene));
     return kept.length > 0 ? { ...timeline, scenes: kept } : timeline;
   }
-  if (present || memory.ingestStatus !== 'READY' || (memory.contentType ?? '').startsWith('audio/')) {
+  if (
+    present ||
+    memory.ingestStatus !== 'READY' ||
+    (memory.contentType ?? '').startsWith('audio/') ||
+    memory.purpose === 'song'
+  ) {
     return timeline;
   }
   const template = timeline.scenes.find((scene) => scene.type === 'image');

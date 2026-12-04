@@ -42,6 +42,8 @@ export function defaultMusicDirectorSlots(): MusicDirectorSlot[] {
       notes: '',
       albumTitle: null,
       artworkUrl: null,
+      audioAssetId: null,
+      beatGrid: null,
     },
   }));
 }
@@ -65,6 +67,8 @@ export function defaultMusicDirectorPlan(partial?: {
         notes: '',
         albumTitle: null,
         artworkUrl: null,
+        audioAssetId: null,
+        beatGrid: null,
       };
       memories.sourceState = inferSourceState(memories.song, {
         preferVenue: false,
@@ -116,6 +120,9 @@ export function inferSourceState(
     licensedEmbed?: boolean;
   },
 ): MusicSourceState {
+  if (song.audioAssetId) {
+    return 'family_upload';
+  }
   const hasTitle = Boolean(song.title.trim() || song.artist.trim());
   const hasLink = Boolean(song.linkUrl?.trim());
   const catalog =
@@ -263,6 +270,8 @@ export function ceremonyPlanToMusicDirector(input: {
       notes: '',
       albumTitle: null as string | null,
       artworkUrl: null as string | null,
+      audioAssetId: null,
+      beatGrid: null,
     };
     return {
       ...slot,
@@ -309,6 +318,8 @@ export function musicDirectorSlotSummary(slot: MusicDirectorSlot): string {
       return name ? `${name} · venue will play` : 'Venue will play';
     case 'embedded_audio_licensed':
       return name ? `${name} · licensed in the film` : 'Licensed in the film';
+    case 'family_upload':
+      return name ? `${name} · uploaded by the family, plays in the film` : 'Uploaded song';
     default:
       return name || 'Not chosen yet';
   }
