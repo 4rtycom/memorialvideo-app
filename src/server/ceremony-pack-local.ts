@@ -3,7 +3,7 @@ import { creatorT } from '@/lib/creator-ui-messages';
 import {
   buildCeremonyPackManifest,
   buildCeremonyRunningOrder,
-  musicDirectorServiceSongCount,
+  musicDirectorServiceSongOrder,
   canBuildCeremonyPack,
   ceremonyChecklistText,
   ceremonyCueSheetText,
@@ -100,7 +100,7 @@ function cueSheetChaptersFromTribute(tribute: Tribute): {
   const order = buildCeremonyRunningOrder({
     timeline,
     speechPauses: tribute.musicDirectorPlan?.speechPauses ?? [],
-    serviceSongCount: musicDirectorServiceSongCount(tribute.musicDirectorPlan) || undefined,
+    serviceSongOrder: musicDirectorServiceSongOrder(tribute.musicDirectorPlan),
   });
   if (order.length === 0) {
     return {

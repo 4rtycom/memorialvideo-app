@@ -14,21 +14,21 @@ export function CeremonyOperatorPlayer({
   timeline,
   origin,
   speechPauses = [],
-  serviceSongCount,
+  serviceSongOrder,
   locale = 'en',
 }: {
   locale?: LaunchLanguage;
   timeline: TimelineContract | null;
   origin: string;
   speechPauses?: readonly CeremonySpeechPause[] | null;
-  serviceSongCount?: number;
+  serviceSongOrder?: readonly string[];
 }) {
   return (
     <CeremonyPlayer
       timeline={timeline}
       origin={origin}
       speechPauses={speechPauses}
-      serviceSongCount={serviceSongCount}
+      serviceSongOrder={serviceSongOrder}
       compact
       locale={locale}
     />

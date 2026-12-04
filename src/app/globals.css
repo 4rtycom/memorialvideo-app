@@ -1441,3 +1441,43 @@ img, video, canvas {
 .song-upload-button:disabled { opacity: 0.45; cursor: not-allowed; }
 .song-upload-button:disabled:hover { background: transparent; color: #f1e3cf; }
 .song-upload-status { margin: 8px 0 0; font-size: 13px; color: #c9ab86; min-height: 1em; }
+
+/* Music Director: add, remove and move moments */
+.service-moment-cell { display: grid; gap: 4px; align-content: center; }
+.service-moment-tools { display: flex; gap: 2px; opacity: 0.55; transition: opacity 140ms ease; }
+.service-row:hover .service-moment-tools,
+.service-moment-tools:focus-within { opacity: 1; }
+@media (hover: none) { .service-moment-tools { opacity: 0.9; } }
+.service-tool {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+}
+.service-tool:hover:not(:disabled) { background: #f3ede3; color: var(--ink); }
+.service-tool:disabled { opacity: 0.3; cursor: default; }
+.service-tool-remove:hover:not(:disabled) { background: #f6e4de; color: #9a4a35; }
+.service-add-row { display: flex; align-items: center; gap: 12px; padding: 4px 0 10px 184px; }
+.service-add {
+  height: 38px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid #d9cfc2;
+  background: #fff;
+  color: var(--ink);
+  font-size: 14px;
+}
+.service-add:hover:not(:disabled) { border-color: var(--accent); background: #fbf8f3; }
+.service-add:disabled { opacity: 0.45; cursor: not-allowed; }
+.service-add-note { font-size: 13px; color: var(--muted); }
+@media (max-width: 640px) {
+  .service-moment-cell { grid-area: moment; grid-auto-flow: column; justify-content: start; align-items: center; gap: 8px; }
+  .service-add-row { padding-left: 0; }
+}
+@media (max-width: 640px) {
+  .service-moment-cell .service-moment { grid-area: auto; }
+}

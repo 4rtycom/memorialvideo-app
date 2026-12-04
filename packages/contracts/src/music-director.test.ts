@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { parseMusicDirectorPlan } from './music-director';
+import { isServiceSongSlot, nextServiceSongId, parseMusicDirectorPlan } from './music-director';
 
 describe('MusicDirectorPlan contract', () => {
   it('reads a plan saved with the earlier three moments and adds songs 2-4 in service order', () => {
@@ -84,5 +84,41 @@ describe('MusicDirectorPlan contract', () => {
     });
     expect(plan.slots).toHaveLength(6);
     expect(plan.speechPauses[0]?.afterSlot).toBe('song3');
+  });
+
+  it('keeps the moments a family chose once they added or removed songs', () => {
+    const plan = parseMusicDirectorPlan({
+      slotsCustomized: true,
+      slots: [
+        { id: 'farewell', label: 'Exit', order: 9 },
+        { id: 'song7', label: 'Song 7', order: 2 },
+        { id: 'memories', label: 'Song 1', order: 1 },
+      ],
+      speechPauses: [
+        { id: 'pause_song7', afterSlot: 'song7', label: 'Poem' },
+        { id: 'pause_gone', afterSlot: 'song3', label: 'Removed moment' },
+      ],
+    });
+    expect(plan.slots.map((slot) => slot.id)).toEqual(['memories', 'song7', 'farewell']);
+    expect(plan.slots.map((slot) => slot.order)).toEqual([0, 1, 2]);
+    expect(plan.speechPauses.map((pause) => pause.id)).toEqual(['pause_song7']);
+  });
+
+  it('allows a plan without any moments when the family removed them all', () => {
+    const plan = parseMusicDirectorPlan({ slotsCustomized: true, slots: [] });
+    expect(plan.slots).toEqual([]);
+  });
+
+  it('gives new songs the first free id', () => {
+    expect(nextServiceSongId(['opening', 'farewell'])).toBe('memories');
+    expect(nextServiceSongId(['memories', 'song2', 'song4'])).toBe('song3');
+    expect(isServiceSongSlot('song12')).toBe(true);
+    expect(isServiceSongSlot('farewell')).toBe(false);
+  });
+
+  it('rejects unknown moment ids', () => {
+    expect(() =>
+      parseMusicDirectorPlan({ slotsCustomized: true, slots: [{ id: 'encore', label: 'X', order: 0 }] }),
+    ).toThrow();
   });
 });

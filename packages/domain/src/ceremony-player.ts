@@ -9,13 +9,14 @@ import {
 
 import { resolveMomentFrameRanges, type MomentFrameRange } from './ceremony-music';
 
-/** Entrance and exit map onto the intro / outro; songs 1-4 share the body of the film. */
-const SERVICE_SONG_INDEX: Partial<Record<MusicDirectorSlotId, number>> = {
-  memories: 1,
-  song2: 2,
-  song3: 3,
-  song4: 4,
-};
+/** Position (1-based) of a service song: from the given order, else from its id. */
+function serviceSongPosition(afterSlot: string, order?: readonly string[]): number {
+  const index = order?.indexOf(afterSlot) ?? -1;
+  if (index >= 0) return index + 1;
+  if (afterSlot === 'memories') return 1;
+  const n = Number(afterSlot.replace(/^song/, ''));
+  return Number.isFinite(n) && n > 0 ? n : 1;
+}
 
 export type CeremonyCueKind = 'chapter' | 'speech_pause';
 
@@ -37,8 +38,8 @@ export type CeremonyRunningOrderItem = {
 export function resolveSpeechPauseFrame(
   timeline: TimelineContract,
   afterSlot: MusicDirectorSlotId | null,
-  /** How many of songs 1-4 were filled in (default 4). */
-  serviceSongCount?: number,
+  /** Filled-in service songs in order (entrance and exit excluded). */
+  serviceSongOrder?: readonly string[],
 ): number {
   const total = totalDurationFrames(timeline);
   if (!afterSlot) {
@@ -55,8 +56,8 @@ export function resolveSpeechPauseFrame(
     return range ? hold(range.endFrame) : Math.max(0, total - 1);
   }
   // Song N of the service: the body of the film is split over the songs that were filled in.
-  const songIndex = SERVICE_SONG_INDEX[afterSlot] ?? 1;
-  const filled = Math.max(songIndex, Math.min(4, Math.max(1, serviceSongCount ?? 4)));
+  const songIndex = serviceSongPosition(afterSlot, serviceSongOrder);
+  const filled = Math.max(songIndex, serviceSongOrder?.length || 4);
   const body = ranges.tribute ?? { startFrame: 0, endFrame: total };
   const span = Math.max(0, body.endFrame - body.startFrame);
   // Hold on the last frame of that part so the still is stable for the operator.
@@ -66,8 +67,8 @@ export function resolveSpeechPauseFrame(
 export function buildCeremonyRunningOrder(input: {
   timeline: TimelineContract;
   speechPauses?: readonly CeremonySpeechPause[] | null;
-  /** How many of songs 1-4 were filled in, to place pauses between them. */
-  serviceSongCount?: number;
+  /** Filled-in service songs in order, to place pauses between them. */
+  serviceSongOrder?: readonly string[];
 }): CeremonyRunningOrderItem[] {
   const { timeline } = input;
   const items: CeremonyRunningOrderItem[] = [];
@@ -87,7 +88,7 @@ export function buildCeremonyRunningOrder(input: {
 
   const pauses = (input.speechPauses ?? []).filter((pause) => pause.enabled);
   for (const pause of pauses) {
-    const startFrame = resolveSpeechPauseFrame(timeline, pause.afterSlot, input.serviceSongCount);
+    const startFrame = resolveSpeechPauseFrame(timeline, pause.afterSlot, input.serviceSongOrder);
     items.push({
       id: pause.id,
       kind: 'speech_pause',

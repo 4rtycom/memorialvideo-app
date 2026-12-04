@@ -1,7 +1,7 @@
 import {
-  MUSIC_DIRECTOR_SERVICE_SONG_SLOTS,
   MUSIC_DIRECTOR_SLOT_LABELS,
   MUSIC_DIRECTOR_SLOTS,
+  isServiceSongSlot,
   parseMusicDirectorPlan,
   type CeremonyMusicPlan,
   type MusicDirectorPlan,
@@ -17,7 +17,10 @@ import { catalogTrackById, type CatalogTrackMeta } from './music-catalog';
 const SLOT_LABELS = MUSIC_DIRECTOR_SLOT_LABELS;
 
 /** Map family Music Director slots onto the existing CeremonyMusicPlan moments. */
-const SLOT_TO_CEREMONY: Record<MusicDirectorSlotId, 'opening' | 'tribute' | 'reflection' | 'closing'> = {
+const SLOT_TO_CEREMONY: Record<
+  (typeof MUSIC_DIRECTOR_SLOTS)[number],
+  'opening' | 'tribute' | 'reflection' | 'closing'
+> = {
   opening: 'opening',
   memories: 'tribute',
   song2: 'tribute',
@@ -168,9 +171,10 @@ export function musicDirectorToCeremonyPlan(plan: MusicDirectorPlan): CeremonyMu
       ? slot.song.catalogTrackKey
       : null;
   // Songs 1-4: the first playable one carries the tribute, the next one the reflection.
-  const serviceKeys = MUSIC_DIRECTOR_SERVICE_SONG_SLOTS.map((id) => playable(byId.get(id))).filter(
-    (key): key is string => Boolean(key),
-  );
+  const serviceKeys = plan.slots
+    .filter((slot) => isServiceSongSlot(slot.id))
+    .map((slot) => playable(slot))
+    .filter((key): key is string => Boolean(key));
 
   const openingKey =
     opening &&
@@ -243,8 +247,8 @@ export function ceremonyPlanToMusicDirector(input: {
   }
 
   const slots = base.slots.map((slot) => {
-    // Legacy plans only carry opening / tribute / closing; songs 2-4 start empty.
-    if (slot.id === 'song2' || slot.id === 'song3' || slot.id === 'song4') {
+    // Legacy plans only carry opening / tribute / closing; later songs start empty.
+    if (slot.id !== 'opening' && slot.id !== 'memories' && slot.id !== 'farewell') {
       return slot;
     }
     const ceremonyKey = SLOT_TO_CEREMONY[slot.id];
@@ -327,12 +331,17 @@ export function musicDirectorSlotSummary(slot: MusicDirectorSlot): string {
 
 export { SLOT_LABELS, SLOT_TO_CEREMONY };
 
-/** How many of songs 1-4 (between entrance and exit) the family filled in. */
+/** Filled-in songs during the service (between entrance and exit), in order. */
+export function musicDirectorServiceSongOrder(
+  plan: MusicDirectorPlan | null | undefined,
+): MusicDirectorSlotId[] {
+  if (!plan) return [];
+  return plan.slots
+    .filter((slot) => isServiceSongSlot(slot.id) && slot.sourceState !== 'empty')
+    .map((slot) => slot.id);
+}
+
+/** How many songs during the service the family filled in. */
 export function musicDirectorServiceSongCount(plan: MusicDirectorPlan | null | undefined): number {
-  if (!plan) return 0;
-  return plan.slots.filter(
-    (slot) =>
-      (MUSIC_DIRECTOR_SERVICE_SONG_SLOTS as readonly string[]).includes(slot.id) &&
-      slot.sourceState !== 'empty',
-  ).length;
+  return musicDirectorServiceSongOrder(plan).length;
 }

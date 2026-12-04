@@ -1,5 +1,5 @@
 import { AppShell } from '@/components/AppShell';
-import { musicDirectorServiceSongCount } from '@memorialvideo/domain';
+import { musicDirectorServiceSongOrder } from '@memorialvideo/domain';
 import { CeremonyOperatorPlayer } from '@/components/CeremonyOperatorPlayer';
 import { FilmFamilyActions } from '@/components/FilmFamilyActions';
 import { RemotionCinemaPlayer } from '@/components/RemotionCinemaPlayer';
@@ -24,7 +24,7 @@ export default async function FilmPage() {
   const shell = shellProject(tribute, locale);
   const timeline = tribute?.timeline ? parseTimelineContract(tribute.timeline) : null;
   const speechPauses = tribute?.musicDirectorPlan?.speechPauses ?? [];
-  const serviceSongCount = musicDirectorServiceSongCount(tribute?.musicDirectorPlan) || undefined;
+  const serviceSongOrder = musicDirectorServiceSongOrder(tribute?.musicDirectorPlan);
   const chapters = timeline ? chapterLabels(timeline) : [];
   const clock = timeline ? timelineClock(timeline) : null;
   const heroName = tribute
@@ -88,7 +88,7 @@ export default async function FilmPage() {
           timeline={timeline}
           origin={origin}
           speechPauses={speechPauses}
-          serviceSongCount={serviceSongCount}
+          serviceSongOrder={serviceSongOrder}
           locale={locale}
         />
       </div>

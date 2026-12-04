@@ -2,12 +2,16 @@
 
 import { Fragment, useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import type {
-  LaunchLanguage,
-  MusicDirectorPlan,
-  MusicDirectorSlot,
-  MusicDirectorSlotId,
-  MusicSourceState,
+import {
+  MAX_SERVICE_SONGS,
+  defaultMusicDirectorSlotLabel,
+  isServiceSongSlot,
+  nextServiceSongId,
+  type LaunchLanguage,
+  type MusicDirectorPlan,
+  type MusicDirectorSlot,
+  type MusicDirectorSlotId,
+  type MusicSourceState,
 } from '@memorialvideo/contracts';
 import {
   PACK_FILM_MINUTE_CAPS,
@@ -162,8 +166,69 @@ export function MusicDirectorPanel({
     loadAll();
   }, []);
 
+  /** Entrance and exit by name; service songs counted in their current order. */
   function slotLabel(slotId: MusicDirectorSlotId): string {
-    return t(`creator.music.slot.${slotId}` as CreatorUiKey);
+    if (slotId === 'opening') return t('creator.music.slot.opening');
+    if (slotId === 'farewell') return t('creator.music.slot.farewell');
+    const songs = (plan?.slots ?? []).filter((slot) => isServiceSongSlot(slot.id));
+    const position = songs.findIndex((slot) => slot.id === slotId) + 1;
+    return t('creator.music.slot.song').replace('{n}', String(position || 1));
+  }
+
+  /** Add a song before the exit, or the entrance / exit itself. */
+  function addMoment(kind: 'song' | 'opening' | 'farewell') {
+    changePlan((prev) => {
+      const ids = prev.slots.map((slot) => slot.id);
+      const id = kind === 'song' ? nextServiceSongId(ids) : kind;
+      if (!id || ids.includes(id)) return prev;
+      const fresh: MusicDirectorSlot = {
+        id,
+        label: defaultMusicDirectorSlotLabel(id),
+        order: 0,
+        sourceState: 'empty',
+        song: emptySong(),
+      };
+      const slots = [...prev.slots];
+      if (kind === 'opening') slots.unshift(fresh);
+      else if (kind === 'farewell') slots.push(fresh);
+      else {
+        const exit = slots.findIndex((slot) => slot.id === 'farewell');
+        slots.splice(exit >= 0 ? exit : slots.length, 0, fresh);
+      }
+      return {
+        ...prev,
+        slotsCustomized: true,
+        slots: slots.map((slot, order) => ({ ...slot, order })),
+      };
+    });
+  }
+
+  function removeMoment(slotId: MusicDirectorSlotId) {
+    changePlan((prev) => ({
+      ...prev,
+      slotsCustomized: true,
+      slots: prev.slots
+        .filter((slot) => slot.id !== slotId)
+        .map((slot, order) => ({ ...slot, order })),
+      speechPauses: prev.speechPauses.filter((pause) => pause.afterSlot !== slotId),
+    }));
+  }
+
+  /** Move a service song one place up or down among the songs. */
+  function moveSong(slotId: MusicDirectorSlotId, direction: -1 | 1) {
+    changePlan((prev) => {
+      const slots = [...prev.slots];
+      const from = slots.findIndex((slot) => slot.id === slotId);
+      const to = from + direction;
+      if (from < 0 || to < 0 || to >= slots.length) return prev;
+      if (!isServiceSongSlot(slots[to]!.id)) return prev;
+      [slots[from], slots[to]] = [slots[to]!, slots[from]!];
+      return {
+        ...prev,
+        slotsCustomized: true,
+        slots: slots.map((slot, order) => ({ ...slot, order })),
+      };
+    });
   }
 
   function changePlan(update: (prev: MusicDirectorPlan) => MusicDirectorPlan) {
@@ -435,6 +500,26 @@ export function MusicDirectorPanel({
     ));
   }
 
+  const serviceSongTotal = plan.slots.filter((slot) => isServiceSongSlot(slot.id)).length;
+  const addSongRow = (
+    <li className="service-add-row">
+      <button
+        type="button"
+        className="service-add"
+        onClick={() => addMoment('song')}
+        disabled={serviceSongTotal >= MAX_SERVICE_SONGS}
+        data-testid="music-add-song"
+      >
+        + {t('creator.music.order.addSong')}
+      </button>
+      {serviceSongTotal >= MAX_SERVICE_SONGS ? (
+        <span className="service-add-note">
+          {t('creator.music.order.maxSongs').replace('{max}', String(MAX_SERVICE_SONGS))}
+        </span>
+      ) : null}
+    </li>
+  );
+
   const saveText =
     saveState === 'saving'
       ? t('creator.music.order.saving')
@@ -517,8 +602,18 @@ export function MusicDirectorPanel({
 
         <ol className="service-list">
           {pauseRows(null)}
-          {order.map((row) => {
+          {!plan.slots.some((slot) => slot.id === 'opening') ? (
+            <li className="service-add-row">
+              <button type="button" className="service-add" onClick={() => addMoment('opening')}>
+                + {t('creator.music.order.addEntrance')}
+              </button>
+            </li>
+          ) : null}
+          {serviceSongTotal === 0 && !plan.slots.some((slot) => slot.id === 'opening') ? addSongRow : null}
+          {order.map((row, index) => {
             const { slot } = row;
+            const isLastSong =
+              isServiceSongSlot(slot.id) && !isServiceSongSlot(plan.slots[index + 1]?.id ?? '');
             const song = slot.song;
             const platform = song.linkPlatform ? PLATFORM_NAMES[song.linkPlatform] : null;
             return (
@@ -530,7 +625,56 @@ export function MusicDirectorPanel({
                   <span className="service-time">
                     {row.filled ? formatSongLength(row.startMs) || '0:00' : ''}
                   </span>
-                  <span className="service-moment">{slotLabel(slot.id)}</span>
+                  <div className="service-moment-cell">
+                    <span className="service-moment">{slotLabel(slot.id)}</span>
+                    <span className="service-moment-tools">
+                      {isServiceSongSlot(slot.id) ? (
+                        <>
+                          <button
+                            type="button"
+                            className="service-tool"
+                            disabled={!isServiceSongSlot(plan.slots[index - 1]?.id ?? '')}
+                            onClick={() => moveSong(slot.id, -1)}
+                            aria-label={t('creator.music.order.moveUp').replace('{slot}', slotLabel(slot.id))}
+                            title={t('creator.music.order.moveUp').replace('{slot}', slotLabel(slot.id))}
+                          >
+                            <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+                              <path d="M8 3 3 9h10z" fill="currentColor" />
+                            </svg>
+                          </button>
+                          <button
+                            type="button"
+                            className="service-tool"
+                            disabled={!isServiceSongSlot(plan.slots[index + 1]?.id ?? '')}
+                            onClick={() => moveSong(slot.id, 1)}
+                            aria-label={t('creator.music.order.moveDown').replace('{slot}', slotLabel(slot.id))}
+                            title={t('creator.music.order.moveDown').replace('{slot}', slotLabel(slot.id))}
+                          >
+                            <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+                              <path d="M8 13 3 7h10z" fill="currentColor" />
+                            </svg>
+                          </button>
+                        </>
+                      ) : null}
+                      <button
+                        type="button"
+                        className="service-tool service-tool-remove"
+                        onClick={() => removeMoment(slot.id)}
+                        aria-label={t('creator.music.order.remove').replace('{slot}', slotLabel(slot.id))}
+                        title={t('creator.music.order.remove').replace('{slot}', slotLabel(slot.id))}
+                        data-testid={`music-remove-${slot.id}`}
+                      >
+                        <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+                          <path
+                            d="M4 4l8 8M12 4l-8 8"
+                            stroke="currentColor"
+                            strokeWidth="1.8"
+                            strokeLinecap="round"
+                          />
+                        </svg>
+                      </button>
+                    </span>
+                  </div>
                   {row.filled ? (
                     <div className="service-song">
                       <SongCover src={song.artworkUrl} size={56} />
@@ -608,9 +752,17 @@ export function MusicDirectorPanel({
                     {t('creator.music.addPauseAfter').replace('{slot}', slotLabel(slot.id))}
                   </button>
                 </li>
+                {isLastSong || (slot.id === 'opening' && serviceSongTotal === 0) ? addSongRow : null}
               </Fragment>
             );
           })}
+          {!plan.slots.some((slot) => slot.id === 'farewell') ? (
+            <li className="service-add-row">
+              <button type="button" className="service-add" onClick={() => addMoment('farewell')}>
+                + {t('creator.music.order.addExit')}
+              </button>
+            </li>
+          ) : null}
         </ol>
 
         <section className="service-film" aria-labelledby="service-film-title">
