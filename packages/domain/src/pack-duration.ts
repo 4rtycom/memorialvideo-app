@@ -13,6 +13,8 @@ export const PACK_FILM_MINUTE_CAPS = {
 
 export type PackDurationUpgradeReason = 'within_allowance' | 'over_allowance';
 
+export type PackCheckoutBlock = null | 'film_too_long';
+
 export type PackDurationRecommendation = {
   /** Always the single product. */
   requiredPlanId: ProposedPlanId;
@@ -28,10 +30,11 @@ export type PackDurationRecommendation = {
   /** True when the projected film runs past the included 20 minutes. */
   exceedsTopTierAllowance: boolean;
   /**
-   * Duration rules never invent a charge block.
+   * `film_too_long`: the projected film runs past the 20 minutes included, so it
+   * cannot be bought until it is shortened (owner decision 2026-12-04).
    * Missing Stripe secrets are reported by the checkout route as stripe_not_configured.
    */
-  checkoutBlock: null;
+  checkoutBlock: PackCheckoutBlock;
 };
 
 function singlePlan(): ProposedPlan {
@@ -68,7 +71,7 @@ export function nextConsumerPack(_planId: ProposedPlanId): ProposedPlanId | null
   return null;
 }
 
-/** Resolve the product for a film. Never charges and never blocks; flags films over 20:00. */
+/** Resolve the product for a film. Never charges; blocks purchase of a film over 20:00. */
 export function resolvePackForFilmDuration(input: {
   filmDurationSeconds: number;
   /** Ignored: kept so older callers and stored selections keep working. */
@@ -90,7 +93,7 @@ export function resolvePackForFilmDuration(input: {
     autoUpgraded: false,
     previousPlanId: null,
     exceedsTopTierAllowance: reason === 'over_allowance',
-    checkoutBlock: null,
+    checkoutBlock: reason === 'over_allowance' ? 'film_too_long' : null,
   };
 }
 

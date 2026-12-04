@@ -88,7 +88,7 @@ describe('pack-duration-local', () => {
     expect(synced?.tribute.selectedConsumerPackId).toBe('life-story');
   });
 
-  it('flags a film over 20 minutes without moving it to another price', async () => {
+  it('blocks a film over 20 minutes from purchase, locally and via Stripe checkout', async () => {
     const store = await import('./store');
     const pack = await import('./pack-duration-local');
     const created = await store.createTribute({ displayName: 'Long Film Person' });
@@ -101,7 +101,53 @@ describe('pack-duration-local', () => {
     expect(synced?.view.recommendation.selectedPlanId).toBe('life-story');
     expect(synced?.view.recommendation.reason).toBe('over_allowance');
     expect(synced?.view.recommendation.exceedsTopTierAllowance).toBe(true);
+    expect(synced?.view.recommendation.checkoutBlock).toBe('film_too_long');
     expect(synced?.tribute.selectedConsumerPackId).toBe('life-story');
+
+    const localFulfill = await import('../app/api/checkout/local-fulfill/route');
+    const blocked = await localFulfill.POST(
+      new Request('http://127.0.0.1:3002/api/checkout/local-fulfill', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ projectPublicId: created.publicId }),
+      }),
+    );
+    expect(blocked.status).toBe(409);
+    expect(((await blocked.json()) as { error?: string }).error).toBe('film_too_long');
+    expect((await store.getTribute(created.publicId))?.entitlement).toBeNull();
+
+    // Stripe path: configured, but the long film is refused before any session is made.
+    process.env.STRIPE_SECRET_KEY = 'sk_test_mock_long_film_key';
+    process.env.STRIPE_WEBHOOK_SECRET = 'whsec_mock_long_film_secret';
+    process.env.STRIPE_PRICE_ID = 'price_mock_single_product';
+    process.env.APP_ENV = 'preview';
+    const fetchSpy = vi.spyOn(globalThis, 'fetch');
+    try {
+      vi.resetModules();
+      const checkout = await import('../app/api/checkout/route');
+      const response = await checkout.POST(
+        new Request('https://example.com/api/checkout', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({
+            orderId: 'ord_long_film_0001',
+            packageKey: 'ceremony',
+            projectPublicId: created.publicId,
+            successUrl: 'https://example.com/share?checkout=success',
+            cancelUrl: 'https://example.com/share?checkout=cancel',
+          }),
+        }),
+      );
+      expect(response.status).toBe(409);
+      expect(((await response.json()) as { error?: string }).error).toBe('film_too_long');
+      expect(fetchSpy).not.toHaveBeenCalled();
+    } finally {
+      fetchSpy.mockRestore();
+      delete process.env.STRIPE_SECRET_KEY;
+      delete process.env.STRIPE_WEBHOOK_SECRET;
+      delete process.env.STRIPE_PRICE_ID;
+      process.env.APP_ENV = 'local';
+    }
   });
 
   it('projects length from three favourite songs while keeping the single product', async () => {

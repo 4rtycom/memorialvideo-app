@@ -25,11 +25,11 @@ describe('single €49 product and film length', () => {
       expect(result.selectedPlan.amountEur).toBe(49);
       expect(result.autoUpgraded).toBe(false);
       expect(result.previousPlanId).toBeNull();
-      expect(result.checkoutBlock).toBeNull();
+      expect(result.checkoutBlock).toBe(seconds > 20 * 60 ? 'film_too_long' : null);
     }
   });
 
-  it('flags films past 20:00 without blocking or moving to another price', () => {
+  it('blocks purchase of a film past 20:00 without moving it to another price', () => {
     expect(upgradeReasonForDurationSeconds(20 * 60)).toBe('within_allowance');
     expect(upgradeReasonForDurationSeconds(20 * 60 + 1)).toBe('over_allowance');
     expect(filmExceedsPackAllowance(20 * 60)).toBe(false);
@@ -38,6 +38,8 @@ describe('single €49 product and film length', () => {
     expect(long.exceedsTopTierAllowance).toBe(true);
     expect(long.reason).toBe('over_allowance');
     expect(long.selectedPlanId).toBe('life-story');
+    expect(long.checkoutBlock).toBe('film_too_long');
+    expect(resolvePackForFilmDuration({ filmDurationSeconds: 20 * 60 }).checkoutBlock).toBeNull();
   });
 
   it('ignores a legacy selection from the earlier three-pack line-up', () => {

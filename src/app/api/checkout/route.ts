@@ -120,6 +120,18 @@ export async function POST(request: Request) {
     if (!synced) {
       return noStore({ error: 'project_required', mode, retryable: false }, 400);
     }
+    if (synced.view.recommendation.checkoutBlock === 'film_too_long') {
+      return noStore(
+        {
+          error: 'film_too_long',
+          mode,
+          retryable: false,
+          filmDurationSeconds: synced.view.recommendation.filmDurationSeconds,
+          maxFilmMinutes: synced.view.recommendation.selectedPlan.filmMinutes,
+        },
+        409,
+      );
+    }
     const consumerPackId = SINGLE_CONSUMER_PLAN_ID;
 
     const started = await startStripeMemorialPackCheckout({

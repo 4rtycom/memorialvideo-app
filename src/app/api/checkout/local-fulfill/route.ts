@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { canFulfillLocalFakeCheckout } from '@memorialvideo/domain';
 import { z } from 'zod';
 import { creatorEnv } from '@/server/env';
+import { syncConsumerPackForFilmDuration } from '@/server/pack-duration-local';
 import { loadActiveTribute, setActiveTributeId } from '@/server/session';
 import { entitlementView, fulfillLocalMemorialPack } from '@/server/store';
 
@@ -39,6 +40,12 @@ export async function POST(request: Request) {
   }
   if (!publicId) {
     return NextResponse.json({ error: 'no_active_tribute' }, { status: 404 });
+  }
+
+  // Same rule as the paid path: a film over the 20 minutes included cannot be bought.
+  const synced = await syncConsumerPackForFilmDuration(publicId);
+  if (synced?.view.recommendation.checkoutBlock === 'film_too_long') {
+    return NextResponse.json({ error: 'film_too_long' }, { status: 409 });
   }
 
   const result = await fulfillLocalMemorialPack(publicId);

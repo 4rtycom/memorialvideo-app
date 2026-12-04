@@ -22,7 +22,7 @@ export type PackRecommendationView = {
   filmDurationSeconds: number;
   filmClock: string;
   exceedsTopTierAllowance: boolean;
-  checkoutBlock: null | 'stripe_not_configured';
+  checkoutBlock: null | 'film_too_long' | 'stripe_not_configured';
   /** What drives the projected length shown before purchase. */
   drivingSource?: 'visual' | 'music' | 'equal' | 'none';
   songCount?: number;
@@ -81,6 +81,7 @@ export function MemorialPackPanel({
   const explanation = packRecommendation ? overAllowanceNotice(locale, packRecommendation) : null;
   // There is one product; the server always resolves the same id.
   const selectedPlan = packRecommendation?.plans[0];
+  const filmTooLong = packRecommendation?.checkoutBlock === 'film_too_long';
 
   function fulfillLocal() {
     setError(null);
@@ -92,6 +93,13 @@ export function MemorialPackPanel({
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify(projectPublicId ? { projectPublicId } : {}),
       });
+      if (response.status === 409) {
+        const failed = (await response.json().catch(() => ({}))) as { error?: string };
+        if (failed.error === 'film_too_long') {
+          router.refresh();
+          return;
+        }
+      }
       if (!response.ok) {
         setError(creatorT(locale, 'creator.pack.checkoutFailed'));
         return;
@@ -127,6 +135,11 @@ export function MemorialPackPanel({
       };
       if (response.status === 503 || body.error === 'stripe_not_configured') {
         setUnavailable(true);
+        return;
+      }
+      if (body.error === 'film_too_long') {
+        // The film grew past 20 minutes since this page loaded: show the notice.
+        router.refresh();
         return;
       }
       if (!response.ok) {
@@ -199,7 +212,11 @@ export function MemorialPackPanel({
               : ''}
           </p>
           {explanation ? (
-            <p className="text-[14px] m-0 mb-3" role="status" data-testid="pack-upgrade-explanation">
+            <p
+              className={`text-[14px] m-0 mb-3 ${filmTooLong ? 'font-medium' : ''}`}
+              role="status"
+              data-testid="pack-upgrade-explanation"
+            >
               {explanation}
             </p>
           ) : null}
@@ -223,7 +240,7 @@ export function MemorialPackPanel({
         </div>
       ) : null}
 
-      {mode === 'stripe' ? (
+      {mode === 'stripe' && !filmTooLong ? (
         <Button
           onClick={startStripeCheckout}
           variant="secondary"
@@ -235,7 +252,7 @@ export function MemorialPackPanel({
         </Button>
       ) : null}
 
-      {mode === 'local_fake' ? (
+      {mode === 'local_fake' && !filmTooLong ? (
         <Button
           onClick={fulfillLocal}
           variant="secondary"

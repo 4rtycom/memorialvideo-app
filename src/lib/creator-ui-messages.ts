@@ -313,14 +313,14 @@ const enCore = {
   'creator.pack.upgradeOver10':
     'Your film is longer than 10 minutes, so we moved you to the next pack (Life Story).',
   'creator.pack.upgradeOver20':
-    'Your film is longer than the 20 minutes included. You can still buy it, but a shorter film usually works better at a service: leave out a few memories or a song.',
+    'Your film is longer than the 20 minutes included. Shorten it first, for example by leaving out a few memories, then you can buy it.',
   'creator.pack.upgradeSongsOver10':
     'Your three favourite songs run longer than 10 minutes together, so Life Story is required before purchase.',
   'creator.pack.upgradeSongsOver20':
-    'Your favourite songs run longer than 20 minutes together. You can still buy the film, but a shorter film usually works better at a service: consider leaving out a song.',
+    'Your favourite songs run longer than 20 minutes together. Leave out a song or choose shorter songs, then you can buy the film.',
   'creator.music.projectedLength': 'Projected film length with these songs: {clock}',
   'creator.music.projectedUpgrade':
-    'This is longer than the {minutes} minutes included. You can still buy the film; songs stay full length.',
+    'This is longer than the {minutes} minutes included. Leave out a song or choose shorter songs before you buy the film.',
   'creator.music.projectedOk': 'This fits within the 20 minutes included.',
   'creator.music.opening': 'Opening words',
   'creator.music.openingHint': 'Shown at the start of the film.',
