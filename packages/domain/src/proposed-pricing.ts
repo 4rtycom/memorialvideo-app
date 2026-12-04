@@ -1,5 +1,5 @@
 /**
- * Public consumer offer: ONE product, €49 (owner decision, replaces the earlier
+ * Public consumer offer: ONE product, €49, film up to 30 minutes (owner decision, replaces the earlier
  * three-pack line-up of €29 / €49 / €79 signed off on 2026-10-27).
  * The product keeps the internal id `life-story` so stored selections, order
  * metadata and Stripe webhooks from earlier test data still resolve.
@@ -27,7 +27,7 @@ export type ProposedPlan = {
   id: ProposedPlanId;
   amountEur: 49;
   /** Film length included in the price (minutes). */
-  filmMinutes: 20;
+  filmMinutes: 30;
   displayName: string;
   recommended: boolean;
   /** Code path supports purchase; live charge still needs Stripe env (XB-005). */
@@ -38,7 +38,7 @@ export const PROPOSED_CONSUMER_PLANS: readonly ProposedPlan[] = [
   {
     id: 'life-story',
     amountEur: 49,
-    filmMinutes: 20,
+    filmMinutes: 30,
     displayName: 'Memorialvideo',
     recommended: true,
     purchasable: true,

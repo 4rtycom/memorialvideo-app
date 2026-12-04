@@ -88,14 +88,31 @@ describe('pack-duration-local', () => {
     expect(synced?.tribute.selectedConsumerPackId).toBe('life-story');
   });
 
-  it('blocks a film over 20 minutes from purchase, locally and via Stripe checkout', async () => {
+  it('blocks a film over 30 minutes from purchase, locally and via Stripe checkout', async () => {
     const store = await import('./store');
     const pack = await import('./pack-duration-local');
+    const { defaultMusicDirectorPlan } = await import('@memorialvideo/domain');
     const created = await store.createTribute({ displayName: 'Long Film Person' });
-    const saved = await store.saveTimeline(created.publicId, timelineForSeconds(20 * 60 + 5), {
+    // The photo film itself is capped at 30 minutes by the timeline contract;
+    // songs played in full can still push the service past it.
+    const saved = await store.saveTimeline(created.publicId, timelineForSeconds(10 * 60), {
       expectedVersion: 0,
     });
     expect(saved.ok).toBe(true);
+    const plan = defaultMusicDirectorPlan();
+    for (const slot of plan.slots) {
+      slot.song = {
+        title: `${slot.label} song`,
+        artist: 'Family',
+        linkUrl: null,
+        linkPlatform: null,
+        catalogTrackKey: null,
+        durationMs: 5 * 60_000 + 30_000,
+        notes: '',
+      };
+      slot.sourceState = 'song_identified';
+    }
+    await store.updateTribute(created.publicId, { musicDirectorPlan: plan });
 
     const synced = await pack.syncConsumerPackForFilmDuration(created.publicId);
     expect(synced?.view.recommendation.selectedPlanId).toBe('life-story');
@@ -150,13 +167,13 @@ describe('pack-duration-local', () => {
     }
   });
 
-  it('projects length from three favourite songs while keeping the single product', async () => {
+  it('projects length from the six service songs while keeping the single product', async () => {
     const store = await import('./store');
     const pack = await import('./pack-duration-local');
     const { defaultMusicDirectorPlan, withInferredSourceStates } = await import(
       '@memorialvideo/domain'
     );
-    const created = await store.createTribute({ displayName: 'Three Songs Person' });
+    const created = await store.createTribute({ displayName: 'Six Songs Person' });
     const saved = await store.saveTimeline(created.publicId, timelineForSeconds(3 * 60), {
       expectedVersion: 0,
     });
@@ -179,8 +196,8 @@ describe('pack-duration-local', () => {
 
     const synced = await pack.syncConsumerPackForFilmDuration(created.publicId);
     expect(synced?.view.projection.drivingSource).toBe('music');
-    expect(synced?.view.projection.songCount).toBe(3);
-    expect(synced?.view.projection.projectedDurationSeconds).toBeGreaterThan(10 * 60);
+    expect(synced?.view.projection.songCount).toBe(6);
+    expect(synced?.view.projection.projectedDurationSeconds).toBeGreaterThan(20 * 60);
     expect(synced?.view.recommendation.selectedPlanId).toBe('life-story');
     expect(synced?.view.recommendation.reason).toBe('within_allowance');
     expect(synced?.tribute.selectedConsumerPackId).toBe('life-story');

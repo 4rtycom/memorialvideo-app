@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { parseMusicDirectorPlan } from './music-director';
 
 describe('MusicDirectorPlan contract', () => {
-  it('accepts Opening / Memories / Farewell with speech pauses', () => {
+  it('reads a plan saved with the earlier three moments and adds songs 2-4 in service order', () => {
     const plan = parseMusicDirectorPlan({
       schemaVersion: 1,
       rightsConfirmed: true,
@@ -54,7 +54,35 @@ describe('MusicDirectorPlan contract', () => {
         },
       ],
     });
-    expect(plan.slots).toHaveLength(3);
+    expect(plan.slots.map((slot) => slot.id)).toEqual([
+      'opening',
+      'memories',
+      'song2',
+      'song3',
+      'song4',
+      'farewell',
+    ]);
+    expect(plan.slots.map((slot) => slot.label)).toEqual([
+      'Entrance',
+      'Song 1',
+      'Song 2',
+      'Song 3',
+      'Song 4',
+      'Exit',
+    ]);
+    expect(plan.slots.map((slot) => slot.order)).toEqual([0, 1, 2, 3, 4, 5]);
+    expect(plan.slots[1]?.song.title).toBe('Amazing Grace');
+    expect(plan.slots[5]?.song.title).toBe('Gentle Rise');
+    expect(plan.slots[2]?.sourceState).toBe('empty');
     expect(plan.speechPauses[0]?.afterSlot).toBe('memories');
+  });
+
+  it('accepts a speech pause after any of the six moments', () => {
+    const plan = parseMusicDirectorPlan({
+      slots: [{ id: 'song3', label: 'Song 3', order: 3 }],
+      speechPauses: [{ id: 'pause_song3', afterSlot: 'song3', label: 'Poem' }],
+    });
+    expect(plan.slots).toHaveLength(6);
+    expect(plan.speechPauses[0]?.afterSlot).toBe('song3');
   });
 });

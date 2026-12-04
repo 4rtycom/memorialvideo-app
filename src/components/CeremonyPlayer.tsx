@@ -34,6 +34,7 @@ export function CeremonyPlayer({
   timeline,
   origin,
   speechPauses = [],
+  serviceSongCount,
   compact = false,
   locale = 'en',
 }: {
@@ -41,6 +42,8 @@ export function CeremonyPlayer({
   timeline: TimelineContract | null;
   origin: string;
   speechPauses?: readonly CeremonySpeechPause[] | null;
+  /** How many of songs 1-4 were filled in, to place pauses between them. */
+  serviceSongCount?: number;
   /** Embed on /share without the full dual-column layout. */
   compact?: boolean;
 }) {
@@ -64,8 +67,8 @@ export function CeremonyPlayer({
 
   const order = useMemo(() => {
     if (!timeline) return [] as CeremonyRunningOrderItem[];
-    return buildCeremonyRunningOrder({ timeline, speechPauses });
-  }, [timeline, speechPauses]);
+    return buildCeremonyRunningOrder({ timeline, speechPauses, serviceSongCount });
+  }, [timeline, speechPauses, serviceSongCount]);
 
   const speechCues = useMemo(
     () => order.filter((item) => item.kind === 'speech_pause'),

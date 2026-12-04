@@ -16,7 +16,7 @@ import {
   filmExceedsPackAllowance,
 } from '@memorialvideo/domain/client';
 import { Button, Card, ErrorState } from '@/components/ui';
-import { creatorT } from '@/lib/creator-ui-messages';
+import { creatorT, type CreatorUiKey } from '@/lib/creator-ui-messages';
 
 type CatalogTrack = {
   trackId: string;
@@ -42,12 +42,12 @@ type LoadBody = {
   error?: string;
 };
 
-const SOURCE_LABELS: Record<MusicSourceState, string> = {
-  empty: 'Not chosen yet',
-  song_identified: 'Song noted — venue can play',
-  audio_available: 'Preview available',
-  venue_playback: 'Venue will play this',
-  embedded_audio_licensed: 'Licensed in the film',
+const SOURCE_LABEL_KEYS: Record<MusicSourceState, CreatorUiKey> = {
+  empty: 'creator.music.source.empty',
+  song_identified: 'creator.music.source.song_identified',
+  audio_available: 'creator.music.source.audio_available',
+  venue_playback: 'creator.music.source.venue_playback',
+  embedded_audio_licensed: 'creator.music.source.embedded_audio_licensed',
 };
 
 function emptySong() {
@@ -111,7 +111,7 @@ export function MusicDirectorPanel({
   const [plan, setPlan] = useState<MusicDirectorPlan | null>(null);
   const [tracks, setTracks] = useState<CatalogTrack[]>([]);
   const [search, setSearch] = useState('');
-  const [activeSlot, setActiveSlot] = useState<MusicDirectorSlotId>('memories');
+  const [activeSlot, setActiveSlot] = useState<MusicDirectorSlotId>('opening');
   const [openingTitle, setOpeningTitle] = useState(openingTitleProp || displayName);
   const [hasTimeline, setHasTimeline] = useState(false);
   const [applied, setApplied] = useState(false);
@@ -183,6 +183,10 @@ export function MusicDirectorPanel({
   useEffect(() => {
     loadAll();
   }, []);
+
+  function slotLabel(slotId: MusicDirectorSlotId): string {
+    return creatorT(locale, `creator.music.slot.${slotId}` as CreatorUiKey);
+  }
 
   function updateSlot(slotId: MusicDirectorSlotId, patch: Partial<MusicDirectorSlot>) {
     setPlan((prev) => {
@@ -430,7 +434,7 @@ export function MusicDirectorPanel({
         ) : null}
 
         <div
-          className="grid gap-3 mb-5 sm:grid-cols-3"
+          className="grid gap-3 mb-5 grid-cols-2 sm:grid-cols-3"
           role="tablist"
           aria-label={creatorT(locale, 'creator.music.songMomentsLabel')}
           onKeyDown={(event) => {
@@ -464,18 +468,20 @@ export function MusicDirectorPanel({
                 aria-selected={selected}
                 aria-controls={`music-panel-${slot.id}`}
                 tabIndex={selected ? 0 : -1}
-                className={`rounded-[9px] min-h-[96px] px-4 py-3 text-left border-0 ${
+                className={`rounded-[9px] min-h-[84px] px-4 py-3 text-left border-0 ${
                   selected ? 'bg-[color:var(--cinema-soft)]' : 'bg-[color:var(--bg)]'
                 }`}
                 onClick={() => setActiveSlot(slot.id)}
               >
-                <div className="font-medium text-[18px]">{slot.label}</div>
+                <div className="font-medium text-[18px]">{slotLabel(slot.id)}</div>
                 <div className="text-[14px] text-[color:var(--muted)] mt-1">
-                  {slot.song.title || SOURCE_LABELS[slot.sourceState]}
+                  {slot.song.title || creatorT(locale, SOURCE_LABEL_KEYS[slot.sourceState])}
                 </div>
-                <div className="text-[12px] mt-2 text-[color:var(--primary)]">
-                  {SOURCE_LABELS[slot.sourceState]}
-                </div>
+                {slot.song.title ? (
+                  <div className="text-[12px] mt-2 text-[color:var(--primary)]">
+                    {creatorT(locale, SOURCE_LABEL_KEYS[slot.sourceState])}
+                  </div>
+                ) : null}
               </button>
             );
           })}
@@ -555,21 +561,6 @@ export function MusicDirectorPanel({
 
             <div className="flex flex-wrap gap-3">
               <Button
-                variant={active.sourceState === 'venue_playback' ? 'primary' : 'secondary'}
-                disabled={pending}
-                onClick={() =>
-                  updateSlot(active.id, {
-                    sourceState:
-                      active.sourceState === 'venue_playback' ? inferSlotState({
-                        ...active,
-                        sourceState: 'empty',
-                      }) : 'venue_playback',
-                  })
-                }
-              >
-                {creatorT(locale, 'creator.music.markVenue')}
-              </Button>
-              <Button
                 variant="ghost"
                 disabled={pending}
                 onClick={() =>
@@ -585,6 +576,9 @@ export function MusicDirectorPanel({
           </div>
         ) : null}
 
+        {/* The song catalog is only for development; families type their songs. */}
+        {tracks.length > 0 ? (
+          <>
         <label className="text-[14px] text-[color:var(--muted)] block mb-3">
           {creatorT(locale, 'creator.music.search')}
           <input
@@ -638,6 +632,8 @@ export function MusicDirectorPanel({
             </p>
           ) : null}
         </div>
+          </>
+        ) : null}
 
         <section className="mb-5" aria-labelledby="speech-pauses-heading">
           <h3 id="speech-pauses-heading" className="serif text-[24px] m-0 mb-2">
@@ -654,7 +650,7 @@ export function MusicDirectorPanel({
                 disabled={pending}
                 onClick={() => addSpeechPause(slot.id)}
               >
-                {creatorT(locale, 'creator.music.addPauseAfter').replace('{slot}', slot.label)}
+                {creatorT(locale, 'creator.music.addPauseAfter').replace('{slot}', slotLabel(slot.id))}
               </Button>
             ))}
           </div>
@@ -675,7 +671,7 @@ export function MusicDirectorPanel({
                       {pause.afterSlot
                         ? creatorT(locale, 'creator.music.pauseAfter').replace(
                             '{slot}',
-                            plan.slots.find((s) => s.id === pause.afterSlot)?.label ?? pause.afterSlot,
+                            slotLabel(pause.afterSlot),
                           )
                         : creatorT(locale, 'creator.music.pauseBefore')}
                       {pause.waitingNote ? ` · ${pause.waitingNote}` : ''}

@@ -37,7 +37,7 @@ export type PackRecommendationView = {
   }>;
 };
 
-/** Notice when the projected film runs past the 20 minutes included. Never blocks purchase. */
+/** Notice when the projected film runs past the 30 minutes included (purchase is then blocked). */
 function overAllowanceNotice(
   locale: LaunchLanguage,
   recommendation: PackRecommendationView,
@@ -138,7 +138,7 @@ export function MemorialPackPanel({
         return;
       }
       if (body.error === 'film_too_long') {
-        // The film grew past 20 minutes since this page loaded: show the notice.
+        // The film grew past 30 minutes since this page loaded: show the notice.
         router.refresh();
         return;
       }

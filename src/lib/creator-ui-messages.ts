@@ -145,6 +145,17 @@ export const CREATOR_UI_KEYS = [
   'creator.music.noSearchHits',
   'creator.music.pausesTitle',
   'creator.music.pausesIntro',
+  'creator.music.source.empty',
+  'creator.music.source.song_identified',
+  'creator.music.source.audio_available',
+  'creator.music.source.venue_playback',
+  'creator.music.source.embedded_audio_licensed',
+  'creator.music.slot.opening',
+  'creator.music.slot.memories',
+  'creator.music.slot.song2',
+  'creator.music.slot.song3',
+  'creator.music.slot.song4',
+  'creator.music.slot.farewell',
   'creator.music.addPauseAfter',
   'creator.music.noPauses',
   'creator.music.pauseAfter',
@@ -304,7 +315,7 @@ const enCore = {
   'creator.pack.projectedFromSongs':
     'Based on your {count} favourite songs playing in full — we never shorten a cherished song to fit a shorter pack.',
   'creator.pack.projectedEstimateNote':
-    'Song lengths are estimated at about 3½ minutes each until you set an exact length.',
+    'Song lengths are estimated at about 3½ minutes each.',
   'creator.pack.noSilentShorten':
     'Songs are never trimmed quietly at checkout.',
   'creator.pack.tooShortForFilm': 'Too short for this film',
@@ -313,18 +324,18 @@ const enCore = {
   'creator.pack.upgradeOver10':
     'Your film is longer than 10 minutes, so we moved you to the next pack (Life Story).',
   'creator.pack.upgradeOver20':
-    'Your film is longer than the 20 minutes included. Shorten it first, for example by leaving out a few memories, then you can buy it.',
+    'Your film is longer than the 30 minutes included. Shorten it first, for example by leaving out a few memories, then you can buy it.',
   'creator.pack.upgradeSongsOver10':
-    'Your three favourite songs run longer than 10 minutes together, so Life Story is required before purchase.',
+    'Your songs run longer than 30 minutes together. Leave out a song or choose shorter songs, then you can buy the film.',
   'creator.pack.upgradeSongsOver20':
-    'Your favourite songs run longer than 20 minutes together. Leave out a song or choose shorter songs, then you can buy the film.',
+    'Your favourite songs run longer than 30 minutes together. Leave out a song or choose shorter songs, then you can buy the film.',
   'creator.music.projectedLength': 'Projected film length with these songs: {clock}',
   'creator.music.projectedUpgrade':
     'This is longer than the {minutes} minutes included. Leave out a song or choose shorter songs before you buy the film.',
-  'creator.music.projectedOk': 'This fits within the 20 minutes included.',
+  'creator.music.projectedOk': 'This fits within the 30 minutes included.',
   'creator.music.opening': 'Opening words',
   'creator.music.openingHint': 'Shown at the start of the film.',
-  'creator.music.soundtrack': 'Your three songs',
+  'creator.music.soundtrack': 'The songs',
   'creator.music.devOnly': 'Gentle preview catalog for private ceremony planning.',
   'creator.music.rights':
     'I confirm these songs are cleared for a private ceremony screening.',
@@ -332,13 +343,13 @@ const enCore = {
   'creator.music.preview': 'Preview',
   'creator.music.applyMix': 'Add music to your film',
   'creator.music.applyHint':
-    'Save your three songs, then add any available music to the film when you are ready.',
+    'Save your songs, then add any available music to the film when you are ready.',
   'creator.music.xb002':
     'Commercial uploads stay off until licensed masters are cleared.',
   'creator.music.voiceBlocked': 'Voice cloning / deepfakes are unavailable.',
   'creator.music.directorTitle': 'Music Director',
   'creator.music.directorIntro':
-    'Choose three favourite songs — Opening, Memories, and Farewell. Search, type a title, or paste a Spotify / Apple Music / YouTube link as a reference for the venue.',
+    'Fill in the songs for the service: entrance, songs 1 to 4, and exit. Type the title and artist, or paste a Spotify / Apple Music / YouTube link, so the funeral company knows what to play. Leave a moment empty if you do not need it.',
   'creator.music.directorLoading': 'Loading Music Director…',
   'creator.music.directorLoadFailed': 'Could not load Music Director.',
   'creator.music.directorSaveFailed': 'Could not save your music choices.',
@@ -362,6 +373,17 @@ const enCore = {
   'creator.music.pausesTitle': 'Speech pauses',
   'creator.music.pausesIntro':
     'Add a waiting moment for a live speech. In the ceremony, the operator resumes when ready.',
+  'creator.music.source.empty': 'Not filled in yet',
+  'creator.music.source.song_identified': 'Filled in for the funeral company',
+  'creator.music.source.audio_available': 'Preview available',
+  'creator.music.source.venue_playback': 'The funeral company plays this',
+  'creator.music.source.embedded_audio_licensed': 'Licensed in the film',
+  'creator.music.slot.opening': 'Entrance',
+  'creator.music.slot.memories': 'Song 1',
+  'creator.music.slot.song2': 'Song 2',
+  'creator.music.slot.song3': 'Song 3',
+  'creator.music.slot.song4': 'Song 4',
+  'creator.music.slot.farewell': 'Exit',
   'creator.music.addPauseAfter': 'Pause after {slot}',
   'creator.music.noPauses': 'No speech pauses yet.',
   'creator.music.pauseAfter': 'After {slot}',

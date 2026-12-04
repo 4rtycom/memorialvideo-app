@@ -9,11 +9,12 @@ import {
 
 import { resolveMomentFrameRanges, type MomentFrameRange } from './ceremony-music';
 
-/** Map Music Director slots onto ceremony music moment ranges. */
-const SLOT_TO_MOMENT: Record<MusicDirectorSlotId, keyof ReturnType<typeof resolveMomentFrameRanges>> = {
-  opening: 'opening',
-  memories: 'tribute',
-  farewell: 'closing',
+/** Entrance and exit map onto the intro / outro; songs 1-4 share the body of the film. */
+const SERVICE_SONG_INDEX: Partial<Record<MusicDirectorSlotId, number>> = {
+  memories: 1,
+  song2: 2,
+  song3: 3,
+  song4: 4,
 };
 
 export type CeremonyCueKind = 'chapter' | 'speech_pause';
@@ -36,24 +37,37 @@ export type CeremonyRunningOrderItem = {
 export function resolveSpeechPauseFrame(
   timeline: TimelineContract,
   afterSlot: MusicDirectorSlotId | null,
+  /** How many of songs 1-4 were filled in (default 4). */
+  serviceSongCount?: number,
 ): number {
   const total = totalDurationFrames(timeline);
   if (!afterSlot) {
     return 0;
   }
   const ranges = resolveMomentFrameRanges(timeline);
-  const moment = SLOT_TO_MOMENT[afterSlot];
-  const range: MomentFrameRange | null = ranges[moment] ?? null;
-  if (!range) {
-    return Math.max(0, total - 1);
+  const hold = (frame: number) => Math.max(0, Math.min(total - 1, frame - 1));
+  if (afterSlot === 'opening') {
+    const range: MomentFrameRange | null = ranges.opening ?? null;
+    return range ? hold(range.endFrame) : 0;
   }
-  // Hold on the last frame of the moment so the still is stable for the operator.
-  return Math.max(0, Math.min(total - 1, range.endFrame - 1));
+  if (afterSlot === 'farewell') {
+    const range: MomentFrameRange | null = ranges.closing ?? null;
+    return range ? hold(range.endFrame) : Math.max(0, total - 1);
+  }
+  // Song N of the service: the body of the film is split over the songs that were filled in.
+  const songIndex = SERVICE_SONG_INDEX[afterSlot] ?? 1;
+  const filled = Math.max(songIndex, Math.min(4, Math.max(1, serviceSongCount ?? 4)));
+  const body = ranges.tribute ?? { startFrame: 0, endFrame: total };
+  const span = Math.max(0, body.endFrame - body.startFrame);
+  // Hold on the last frame of that part so the still is stable for the operator.
+  return hold(body.startFrame + Math.round((span * songIndex) / filled));
 }
 
 export function buildCeremonyRunningOrder(input: {
   timeline: TimelineContract;
   speechPauses?: readonly CeremonySpeechPause[] | null;
+  /** How many of songs 1-4 were filled in, to place pauses between them. */
+  serviceSongCount?: number;
 }): CeremonyRunningOrderItem[] {
   const { timeline } = input;
   const items: CeremonyRunningOrderItem[] = [];
@@ -73,7 +87,7 @@ export function buildCeremonyRunningOrder(input: {
 
   const pauses = (input.speechPauses ?? []).filter((pause) => pause.enabled);
   for (const pause of pauses) {
-    const startFrame = resolveSpeechPauseFrame(timeline, pause.afterSlot);
+    const startFrame = resolveSpeechPauseFrame(timeline, pause.afterSlot, input.serviceSongCount);
     items.push({
       id: pause.id,
       kind: 'speech_pause',

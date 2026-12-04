@@ -1,4 +1,6 @@
 import {
+  MUSIC_DIRECTOR_SERVICE_SONG_SLOTS,
+  MUSIC_DIRECTOR_SLOT_LABELS,
   MUSIC_DIRECTOR_SLOTS,
   parseMusicDirectorPlan,
   type CeremonyMusicPlan,
@@ -12,16 +14,15 @@ import {
 
 import { catalogTrackById, type CatalogTrackMeta } from './music-catalog';
 
-const SLOT_LABELS: Record<MusicDirectorSlotId, string> = {
-  opening: 'Opening',
-  memories: 'Memories',
-  farewell: 'Farewell',
-};
+const SLOT_LABELS = MUSIC_DIRECTOR_SLOT_LABELS;
 
 /** Map family Music Director slots onto the existing CeremonyMusicPlan moments. */
-const SLOT_TO_CEREMONY: Record<MusicDirectorSlotId, 'opening' | 'tribute' | 'closing'> = {
+const SLOT_TO_CEREMONY: Record<MusicDirectorSlotId, 'opening' | 'tribute' | 'reflection' | 'closing'> = {
   opening: 'opening',
   memories: 'tribute',
+  song2: 'tribute',
+  song3: 'reflection',
+  song4: 'reflection',
   farewell: 'closing',
 };
 
@@ -149,8 +150,16 @@ export function withInferredSourceStates(plan: MusicDirectorPlan): MusicDirector
 export function musicDirectorToCeremonyPlan(plan: MusicDirectorPlan): CeremonyMusicPlan {
   const byId = new Map(plan.slots.map((slot) => [slot.id, slot]));
   const opening = byId.get('opening');
-  const memories = byId.get('memories');
   const farewell = byId.get('farewell');
+  const playable = (slot: MusicDirectorSlot | undefined) =>
+    slot &&
+    (slot.sourceState === 'audio_available' || slot.sourceState === 'embedded_audio_licensed')
+      ? slot.song.catalogTrackKey
+      : null;
+  // Songs 1-4: the first playable one carries the tribute, the next one the reflection.
+  const serviceKeys = MUSIC_DIRECTOR_SERVICE_SONG_SLOTS.map((id) => playable(byId.get(id))).filter(
+    (key): key is string => Boolean(key),
+  );
 
   const openingKey =
     opening &&
@@ -158,12 +167,8 @@ export function musicDirectorToCeremonyPlan(plan: MusicDirectorPlan): CeremonyMu
       opening.sourceState === 'embedded_audio_licensed')
       ? opening.song.catalogTrackKey
       : null;
-  const memoriesKey =
-    memories &&
-    (memories.sourceState === 'audio_available' ||
-      memories.sourceState === 'embedded_audio_licensed')
-      ? memories.song.catalogTrackKey
-      : null;
+  const memoriesKey = serviceKeys[0] ?? null;
+  const reflectionKey = serviceKeys[1] ?? null;
   const farewellKey =
     farewell &&
     (farewell.sourceState === 'audio_available' ||
@@ -179,6 +184,7 @@ export function musicDirectorToCeremonyPlan(plan: MusicDirectorPlan): CeremonyMu
     (openingKey && memoriesKey) ||
       (openingKey && farewellKey) ||
       (memoriesKey && farewellKey) ||
+      reflectionKey ||
       openingKey ||
       farewellKey,
   );
@@ -193,7 +199,7 @@ export function musicDirectorToCeremonyPlan(plan: MusicDirectorPlan): CeremonyMu
       tribute: {
         trackKey: memoriesKey,
       },
-      reflection: { trackKey: null },
+      reflection: { trackKey: reflectionKey },
       closing: {
         trackKey: farewellKey,
       },
@@ -226,6 +232,10 @@ export function ceremonyPlanToMusicDirector(input: {
   }
 
   const slots = base.slots.map((slot) => {
+    // Legacy plans only carry opening / tribute / closing; songs 2-4 start empty.
+    if (slot.id === 'song2' || slot.id === 'song3' || slot.id === 'song4') {
+      return slot;
+    }
     const ceremonyKey = SLOT_TO_CEREMONY[slot.id];
     const ceremonySlot = input.plan!.slots[ceremonyKey];
     const trackKey = ceremonySlot.trackKey;
@@ -299,3 +309,13 @@ export function musicDirectorSlotSummary(slot: MusicDirectorSlot): string {
 }
 
 export { SLOT_LABELS, SLOT_TO_CEREMONY };
+
+/** How many of songs 1-4 (between entrance and exit) the family filled in. */
+export function musicDirectorServiceSongCount(plan: MusicDirectorPlan | null | undefined): number {
+  if (!plan) return 0;
+  return plan.slots.filter(
+    (slot) =>
+      (MUSIC_DIRECTOR_SERVICE_SONG_SLOTS as readonly string[]).includes(slot.id) &&
+      slot.sourceState !== 'empty',
+  ).length;
+}

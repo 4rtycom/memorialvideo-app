@@ -8,8 +8,8 @@ import {
 
 /** Film length included in the single €49 product (minutes, inclusive). */
 export const PACK_FILM_MINUTE_CAPS = {
-  'life-story': 20,
-} as const satisfies Record<ProposedPlanId, 20>;
+  'life-story': 30,
+} as const satisfies Record<ProposedPlanId, 30>;
 
 export type PackDurationUpgradeReason = 'within_allowance' | 'over_allowance';
 
@@ -27,10 +27,10 @@ export type PackDurationRecommendation = {
   /** There is no higher tier to move to: always false. Kept for callers. */
   autoUpgraded: false;
   previousPlanId: null;
-  /** True when the projected film runs past the included 20 minutes. */
+  /** True when the projected film runs past the included 30 minutes. */
   exceedsTopTierAllowance: boolean;
   /**
-   * `film_too_long`: the projected film runs past the 20 minutes included, so it
+   * `film_too_long`: the projected film runs past the 30 minutes included, so it
    * cannot be bought until it is shortened (owner decision 2026-12-04).
    * Missing Stripe secrets are reported by the checkout route as stripe_not_configured.
    */
@@ -71,7 +71,7 @@ export function nextConsumerPack(_planId: ProposedPlanId): ProposedPlanId | null
   return null;
 }
 
-/** Resolve the product for a film. Never charges; blocks purchase of a film over 20:00. */
+/** Resolve the product for a film. Never charges; blocks purchase of a film over 30:00. */
 export function resolvePackForFilmDuration(input: {
   filmDurationSeconds: number;
   /** Ignored: kept so older callers and stored selections keep working. */

@@ -42,7 +42,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'no_active_tribute' }, { status: 404 });
   }
 
-  // Same rule as the paid path: a film over the 20 minutes included cannot be bought.
+  // Same rule as the paid path: a film over the 30 minutes included cannot be bought.
   const synced = await syncConsumerPackForFilmDuration(publicId);
   if (synced?.view.recommendation.checkoutBlock === 'film_too_long') {
     return NextResponse.json({ error: 'film_too_long' }, { status: 409 });

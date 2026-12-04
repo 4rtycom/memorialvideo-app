@@ -1,4 +1,5 @@
 import { DEFAULT_FPS, formatTimelineClock, secondsToFrames } from '@memorialvideo/contracts';
+import { musicDirectorServiceSongCount } from '@memorialvideo/domain';
 import { AppShell } from '@/components/AppShell';
 import { CeremonyChecklistPanel } from '@/components/CeremonyChecklistPanel';
 import { CeremonyOperatorPlayer } from '@/components/CeremonyOperatorPlayer';
@@ -46,6 +47,7 @@ export default async function SharePage() {
     : 'Create a tribute to share a private screening';
   const timeline = tribute?.timeline ? parseTimelineContract(tribute.timeline) : null;
   const speechPauses = tribute?.musicDirectorPlan?.speechPauses ?? [];
+  const serviceSongCount = musicDirectorServiceSongCount(tribute?.musicDirectorPlan) || undefined;
   const origin = creatorEnv().NEXT_PUBLIC_APP_URL;
   const packRecommendation: PackRecommendationView | null = synced
     ? {
@@ -112,6 +114,7 @@ export default async function SharePage() {
             timeline={timeline}
             origin={origin}
             speechPauses={speechPauses}
+          serviceSongCount={serviceSongCount}
             locale={locale}
           />
           <div className="mb-5">

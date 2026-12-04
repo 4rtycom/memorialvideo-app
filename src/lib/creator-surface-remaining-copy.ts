@@ -131,7 +131,7 @@ const remainingEnglish: RemainingCatalog = {
   'creator.edit.eyebrow': 'MAKE THE FILM FEEL LIKE THEM',
   'creator.edit.hero': 'Make a little change. Keep the magic.',
   'creator.edit.lede':
-    'Choose a story moment below. Music uses the same Music Director as the Music page — three songs and speech pauses, without technical mix jargon.',
+    'Choose a story moment below. Music uses the same Music Director as the Music page — the songs for the service and speech pauses, without technical mix jargon.',
   'creator.edit.footerTitle': 'No complicated timeline needed.',
   'creator.edit.emptyLabel': 'EMPTY WORKSPACE',
   'creator.edit.emptyTitle': 'No tribute open yet',
@@ -224,7 +224,7 @@ const nl: RemainingCatalog = {
   'creator.edit.eyebrow': 'LAAT DE FILM NAAR HEN VOELEN',
   'creator.edit.hero': 'Een kleine wijziging. De magie blijft.',
   'creator.edit.lede':
-    'Kies hieronder een verhaalmoment. Muziek gebruikt dezelfde Music Director als de Muziekpagina — drie liedjes en spreekpauzes, zonder technische mixjargon.',
+    'Kies hieronder een verhaalmoment. Muziek gebruikt dezelfde Music Director als de Muziekpagina — de liedjes voor de dienst en spreekpauzes, zonder technische mixjargon.',
   'creator.edit.footerTitle': 'Geen ingewikkelde tijdlijn nodig.',
   'creator.edit.emptyLabel': 'LEGE WERKRUIMTE',
   'creator.edit.emptyTitle': 'Nog geen eerbetoon open',

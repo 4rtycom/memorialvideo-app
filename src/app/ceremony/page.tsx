@@ -1,4 +1,5 @@
 import { AppShell } from '@/components/AppShell';
+import { musicDirectorServiceSongCount } from '@memorialvideo/domain';
 import { CeremonyPlayer } from '@/components/CeremonyPlayer';
 import { Button, Eyebrow, Hero, Lede } from '@/components/ui';
 import { creatorT } from '@/lib/creator-ui-messages';
@@ -22,6 +23,7 @@ export default async function CeremonyPage() {
   const timeline = tribute?.timeline ? parseTimelineContract(tribute.timeline) : null;
   const origin = creatorEnv().NEXT_PUBLIC_APP_URL;
   const speechPauses = tribute?.musicDirectorPlan?.speechPauses ?? [];
+  const serviceSongCount = musicDirectorServiceSongCount(tribute?.musicDirectorPlan) || undefined;
 
   return (
     <AppShell
@@ -41,6 +43,7 @@ export default async function CeremonyPage() {
         timeline={timeline}
         origin={origin}
         speechPauses={speechPauses}
+          serviceSongCount={serviceSongCount}
         locale={locale}
       />
 

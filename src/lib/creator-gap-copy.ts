@@ -37,7 +37,7 @@ export const gapDrafts: Partial<Record<LaunchLanguage, Record<string, string>>> 
     'creator.pack.projectedFromSongs':
       'Gebaseerd op je {count} lievelingsliedjes die helemaal worden afgespeeld. We korten nooit een dierbaar lied in om in een korter pakket te passen.',
     'creator.pack.projectedEstimateNote':
-      'Liedlengtes zijn geschat op ongeveer 3½ minuut per lied, tot je een exacte lengte instelt.',
+      'Liedlengtes zijn geschat op ongeveer 3½ minuut per lied.',
     'creator.pack.noSilentShorten':
       'Liedjes worden bij het afrekenen nooit stilletjes ingekort.',
     'creator.pack.tooShortForFilm': 'Te kort voor deze film',
@@ -46,21 +46,21 @@ export const gapDrafts: Partial<Record<LaunchLanguage, Record<string, string>>> 
     'creator.pack.upgradeOver10':
       'Je film duurt langer dan 10 minuten, daarom hebben we je naar het volgende pakket gezet (Life Story).',
     'creator.pack.upgradeOver20':
-      'Je film duurt langer dan de 20 minuten die bij de prijs horen. Maak hem eerst korter, bijvoorbeeld door een paar herinneringen weg te laten. Daarna kun je hem kopen.',
+      'Je film duurt langer dan de 30 minuten die bij de prijs horen. Maak hem eerst korter, bijvoorbeeld door een paar herinneringen weg te laten. Daarna kun je hem kopen.',
     'creator.pack.upgradeSongsOver10':
-      'Je drie lievelingsliedjes duren samen langer dan 10 minuten, dus je hebt Life Story nodig voordat je kunt kopen.',
+      'Je liedjes duren samen langer dan 30 minuten. Laat een lied weg of kies kortere liedjes. Daarna kun je de film kopen.',
     'creator.pack.upgradeSongsOver20':
-      'Je lievelingsliedjes duren samen langer dan 20 minuten. Laat een lied weg of kies kortere liedjes. Daarna kun je de film kopen.',
+      'Je lievelingsliedjes duren samen langer dan 30 minuten. Laat een lied weg of kies kortere liedjes. Daarna kun je de film kopen.',
     'creator.music.projectedLength': 'Verwachte lengte van de film met deze liedjes: {clock}',
     'creator.music.projectedUpgrade':
       'Dit is langer dan de {minutes} minuten die bij de prijs horen. Laat een lied weg of kies kortere liedjes voordat je de film koopt.',
-    'creator.music.projectedOk': 'Dit past binnen de 20 minuten die bij de prijs horen.',
+    'creator.music.projectedOk': 'Dit past binnen de 30 minuten die bij de prijs horen.',
     'creator.music.applyMix': 'Voeg muziek toe aan je film',
     'creator.music.applyHint':
-      'Bewaar je drie liedjes en voeg daarna de beschikbare muziek toe aan de film wanneer je er klaar voor bent.',
+      'Bewaar je liedjes en voeg daarna de beschikbare muziek toe aan de film wanneer je er klaar voor bent.',
     'creator.music.directorTitle': 'Muziekregie',
     'creator.music.directorIntro':
-      'Kies drie lievelingsliedjes: openingslied, herinneringen en afscheid. Zoek, typ een titel of plak een link van Spotify, Apple Music of YouTube als verwijzing voor de zaal.',
+      'Vul de liedjes voor de dienst in: binnenkomst, lied 1 tot en met 4 en afscheid. Typ de titel en artiest, of plak een link van Spotify, Apple Music of YouTube, zodat de uitvaartonderneming weet wat er gespeeld wordt. Laat een moment leeg als je het niet nodig hebt.',
     'creator.music.directorLoading': 'Muziekregie laden…',
     'creator.music.directorLoadFailed': 'Muziekregie kon niet worden geladen.',
     'creator.music.directorSaveFailed': 'Je muziekkeuzes konden niet worden bewaard.',
@@ -84,6 +84,17 @@ export const gapDrafts: Partial<Record<LaunchLanguage, Record<string, string>>> 
     'creator.music.pausesTitle': 'Pauzes voor toespraken',
     'creator.music.pausesIntro':
       'Voeg een wachtmoment toe voor een toespraak. Tijdens de dienst hervat de bediener wanneer het kan.',
+    'creator.music.source.empty': 'Nog niet ingevuld',
+    'creator.music.source.song_identified': 'Ingevuld voor de uitvaartonderneming',
+    'creator.music.source.audio_available': 'Voorbeeld beschikbaar',
+    'creator.music.source.venue_playback': 'De uitvaartonderneming speelt dit af',
+    'creator.music.source.embedded_audio_licensed': 'Met licentie in de film',
+    'creator.music.slot.opening': 'Binnenkomst',
+    'creator.music.slot.memories': 'Lied 1',
+    'creator.music.slot.song2': 'Lied 2',
+    'creator.music.slot.song3': 'Lied 3',
+    'creator.music.slot.song4': 'Lied 4',
+    'creator.music.slot.farewell': 'Afscheid',
     'creator.music.addPauseAfter': 'Pauze na {slot}',
     'creator.music.noPauses': 'Nog geen pauzes voor toespraken.',
     'creator.music.pauseAfter': 'Na {slot}',

@@ -11,11 +11,11 @@ import {
 } from './proposed-pricing';
 
 describe('approved consumer offer', () => {
-  it('sells exactly one product at €49 with 20 minutes of film', () => {
+  it('sells exactly one product at €49 with 30 minutes of film', () => {
     expect(PRICING_OWNER_SIGNOFF.status).toBe('approved');
     expect(PROPOSED_CONSUMER_PLANS).toHaveLength(1);
     const [plan] = PROPOSED_CONSUMER_PLANS;
-    expect(plan).toMatchObject({ id: 'life-story', amountEur: 49, filmMinutes: 20, purchasable: true });
+    expect(plan).toMatchObject({ id: 'life-story', amountEur: 49, filmMinutes: 30, purchasable: true });
     expect(PACKAGE_KEYS).not.toContain(plan!.id);
     expect(approvedPackCheckoutBlock(plan!.id)).toBeNull();
     expect(proposedPlansPurchasable()).toBe(true);

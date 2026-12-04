@@ -1,8 +1,26 @@
 import { z } from 'zod';
 
-/** Family-facing ceremony song moments (MV-AUD-003). */
-export const MUSIC_DIRECTOR_SLOTS = ['opening', 'memories', 'farewell'] as const;
+/**
+ * Family-facing ceremony song moments, in service order:
+ * entrance, song 1 to 4, exit (owner decision 2026-12-04).
+ * Ids keep their earlier names where they existed so stored plans stay valid:
+ * `opening` = entrance, `memories` = song 1, `farewell` = exit.
+ */
+export const MUSIC_DIRECTOR_SLOTS = ['opening', 'memories', 'song2', 'song3', 'song4', 'farewell'] as const;
 export type MusicDirectorSlotId = (typeof MUSIC_DIRECTOR_SLOTS)[number];
+
+/** Default (English) labels stored on new slots; the UI shows a translated label. */
+export const MUSIC_DIRECTOR_SLOT_LABELS: Record<MusicDirectorSlotId, string> = {
+  opening: 'Entrance',
+  memories: 'Song 1',
+  song2: 'Song 2',
+  song3: 'Song 3',
+  song4: 'Song 4',
+  farewell: 'Exit',
+};
+
+/** The four songs during the service itself (between entrance and exit). */
+export const MUSIC_DIRECTOR_SERVICE_SONG_SLOTS = ['memories', 'song2', 'song3', 'song4'] as const;
 
 /**
  * Honest audio source state — never claim embedded playback when only a reference exists.
@@ -70,13 +88,37 @@ export const ceremonySpeechPauseSchema = z.object({
 });
 export type CeremonySpeechPause = z.infer<typeof ceremonySpeechPauseSchema>;
 
-export const musicDirectorPlanSchema = z.object({
-  schemaVersion: z.literal(1).default(1),
-  slots: z.array(musicDirectorSlotSchema).min(1).max(8),
-  speechPauses: z.array(ceremonySpeechPauseSchema).max(12).default([]),
-  rightsConfirmed: z.boolean().default(false),
-  updatedAt: z.string().min(10).max(40).nullable().default(null),
-});
+function emptyMusicDirectorSlot(id: MusicDirectorSlotId): z.input<typeof musicDirectorSlotSchema> {
+  return { id, label: MUSIC_DIRECTOR_SLOT_LABELS[id], order: MUSIC_DIRECTOR_SLOTS.indexOf(id) };
+}
+
+/** Old three-moment labels, replaced by the new names on read. */
+const LEGACY_SLOT_LABELS: Record<string, string> = {
+  Opening: 'Entrance',
+  Memories: 'Song 1',
+  Farewell: 'Exit',
+};
+
+export const musicDirectorPlanSchema = z
+  .object({
+    schemaVersion: z.literal(1).default(1),
+    slots: z.array(musicDirectorSlotSchema).min(1).max(8),
+    speechPauses: z.array(ceremonySpeechPauseSchema).max(12).default([]),
+    rightsConfirmed: z.boolean().default(false),
+    updatedAt: z.string().min(10).max(40).nullable().default(null),
+  })
+  .transform((plan) => {
+    // Plans saved with the earlier three moments gain the new empty slots, in service order.
+    const byId = new Map(plan.slots.map((slot) => [slot.id, slot]));
+    const slots = MUSIC_DIRECTOR_SLOTS.map((id, order) => {
+      const existing = byId.get(id);
+      if (!existing) {
+        return musicDirectorSlotSchema.parse(emptyMusicDirectorSlot(id));
+      }
+      return { ...existing, order, label: LEGACY_SLOT_LABELS[existing.label] ?? existing.label };
+    });
+    return { ...plan, slots };
+  });
 export type MusicDirectorPlan = z.infer<typeof musicDirectorPlanSchema>;
 
 export function parseMusicDirectorPlan(input: unknown): MusicDirectorPlan {

@@ -4,11 +4,11 @@ Owner decision: Memorialvideo.app sells **one product**.
 
 | Product | Amount | Film included | Env Price ID |
 | --- | --- | --- | --- |
-| Memorialvideo | €49, one-off | up to 20 minutes | `STRIPE_PRICE_ID` |
+| Memorialvideo | €49, one-off | up to 30 minutes | `STRIPE_PRICE_ID` |
 
 This replaces the earlier three-pack line-up (€29 / €49 / €79). Internally the product keeps the id `life-story`; stored selections and Stripe metadata with the old ids (`memorial-tribute`, `forever-legacy`) are read and mapped onto it.
 
-A film longer than 20 minutes cannot be bought until it is shortened (owner decision 2026-12-04). The buy button is hidden and the family is asked to leave out memories or a song; `POST /api/checkout` and the local fulfil route answer `409 film_too_long`. Nothing is trimmed automatically.
+A film longer than 30 minutes cannot be bought until it is shortened (owner decision 2026-12-04). The buy button is hidden and the family is asked to leave out memories or a song; `POST /api/checkout` and the local fulfil route answer `409 film_too_long`. Nothing is trimmed automatically.
 
 ## Required environment
 
@@ -47,4 +47,4 @@ Without these secrets the app stays honest:
 - [ ] Webhook grants entitlement; replay is idempotent
 - [ ] Cancel / expire leaves entitlement inactive
 - [ ] Production host without secrets returns `stripe_not_configured` (no fake paid COMPLETE)
-- [ ] Film over 20:00 shows the shorten notice, has no buy button, and `POST /api/checkout` returns `409 film_too_long`
+- [ ] Film over 30:00 shows the shorten notice, has no buy button, and `POST /api/checkout` returns `409 film_too_long`
