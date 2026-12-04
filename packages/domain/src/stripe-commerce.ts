@@ -5,7 +5,7 @@
 
 import type { PackageKey } from '@memorialvideo/contracts';
 
-import type { ProposedPlanId } from './proposed-pricing';
+import { normalizeConsumerPackId, type ProposedPlanId } from './proposed-pricing';
 import type { CommerceEventType } from './refund';
 
 export type StripeCheckoutSessionPlan = {
@@ -65,14 +65,7 @@ export type ParsedStripeCommerceEvent =
   | { ok: false; reason: 'invalid' | 'ignored' };
 
 function parseConsumerPackId(value: unknown): ProposedPlanId | null {
-  if (
-    value === 'memorial-tribute' ||
-    value === 'life-story' ||
-    value === 'forever-legacy'
-  ) {
-    return value;
-  }
-  return null;
+  return normalizeConsumerPackId(value);
 }
 
 /** Map Stripe event JSON → commerce domain event (no signature check here). */
@@ -207,19 +200,11 @@ export function stripeCheckoutConfigured(input: {
   );
 }
 
-/** Consumer packs require secret + webhook + all three Price IDs. */
+/** The single €49 product requires secret + webhook + its one Price ID. */
 export function stripeConsumerPackCheckoutConfigured(input: {
   secretKey: string | undefined;
   webhookSecret: string | undefined;
-  priceIds: Partial<Record<ProposedPlanId, string | undefined>>;
+  priceId: string | undefined;
 }): boolean {
-  return Boolean(
-    input.secretKey &&
-      input.secretKey.length >= 10 &&
-      input.webhookSecret &&
-      input.webhookSecret.length >= 10 &&
-      isValidStripePriceId(input.priceIds['memorial-tribute']) &&
-      isValidStripePriceId(input.priceIds['life-story']) &&
-      isValidStripePriceId(input.priceIds['forever-legacy']),
-  );
+  return stripeCheckoutConfigured(input);
 }

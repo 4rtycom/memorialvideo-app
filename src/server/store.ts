@@ -35,7 +35,13 @@ import {
   type PeopleConsent,
   type TimelineContract,
 } from '@memorialvideo/contracts';
-import { peopleProcessingAllowed, resolveCreatorThemeKey } from '@memorialvideo/domain';
+import {
+  LEGACY_CONSUMER_PACK_IDS,
+  peopleProcessingAllowed,
+  resolveCreatorThemeKey,
+  SINGLE_CONSUMER_PLAN_ID,
+  type ProposedPlanId,
+} from '@memorialvideo/domain';
 import { z } from 'zod';
 import { withStoreLock } from './store-lock';
 import { creatorEnv } from './env';
@@ -57,6 +63,13 @@ const assetStatusSchema = z.enum(ASSET_STATUS);
 
 /** Hard cap per tribute; guests may fill only up to the guest cap so the family always keeps room. */
 export const MAX_MEMORIES_PER_TRIBUTE = 200;
+
+/** Stored product id: legacy pack ids map onto the single €49 product. */
+const consumerPackIdSchema = z
+  .enum(LEGACY_CONSUMER_PACK_IDS)
+  .nullable()
+  .default(null)
+  .transform((value): ProposedPlanId | null => (value === null ? null : SINGLE_CONSUMER_PLAN_ID));
 export const MAX_GUEST_FILLED_MEMORIES = 170;
 
 export const memoryAssetSchema = z.object({
@@ -405,13 +418,10 @@ export const tributeSchema = z.object({
   timelinePrevious: z.unknown().nullable().default(null),
   finalRendersUsed: z.number().int().nonnegative().default(0),
   /**
-   * Approved commercial pack selection (Memorial Tribute / Life Story / Forever Legacy).
-   * Auto-moved when finished film duration crosses 10:00 or 20:00 — not a PackageKey entitlement.
+   * Selected product. There is one (€49); ids from the earlier three-pack line-up
+   * are read and mapped onto it. Not a PackageKey entitlement.
    */
-  selectedConsumerPackId: z
-    .enum(['memorial-tribute', 'life-story', 'forever-legacy'])
-    .nullable()
-    .default(null),
+  selectedConsumerPackId: consumerPackIdSchema,
   entitlement: z
     .object({
       packageKey: z.literal(MEMORIAL_PACK_PACKAGE_KEY),
@@ -440,10 +450,7 @@ export const checkoutOrderSchema = z.object({
   orderId: z.string().min(8).max(80),
   projectPublicId: z.string().regex(/^mv_[a-f0-9]{16}$/i),
   packageKey: z.literal(MEMORIAL_PACK_PACKAGE_KEY),
-  consumerPackId: z
-    .enum(['memorial-tribute', 'life-story', 'forever-legacy'])
-    .nullable()
-    .default(null),
+  consumerPackId: consumerPackIdSchema,
   status: z.enum(['PENDING', 'PAID', 'FAILED', 'EXPIRED', 'REFUNDED', 'DISPUTED', 'PARTIALLY_REFUNDED']),
   providerCheckoutId: z.string().max(120).nullable().default(null),
   createdAt: z.string().min(10).max(40),
@@ -1854,7 +1861,7 @@ async function fulfillLocalMemorialPackUnlocked(publicId: string): Promise<
 async function createPendingCheckoutOrderUnlocked(input: {
   orderId: string;
   projectPublicId: string;
-  consumerPackId?: 'memorial-tribute' | 'life-story' | 'forever-legacy' | null;
+  consumerPackId?: ProposedPlanId | null;
 }): Promise<
   | { ok: true; order: CheckoutOrder; alreadyPaid: boolean }
   | { ok: false; reason: 'not_found' | 'invalid_package' }
@@ -1912,7 +1919,7 @@ async function applyStripeCheckoutCommerceUnlocked(input: {
   orderId: string;
   projectPublicId?: string | null;
   providerCheckoutId?: string | null;
-  consumerPackId?: 'memorial-tribute' | 'life-story' | 'forever-legacy' | null;
+  consumerPackId?: ProposedPlanId | null;
 }): Promise<
   | { ok: true; orderStatus: string; duplicate?: boolean }
   | { ok: false; reason: 'not_found' | 'persist_failed' }

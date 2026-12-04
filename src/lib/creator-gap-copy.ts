@@ -27,10 +27,10 @@ export const gapDrafts: Partial<Record<LaunchLanguage, Record<string, string>>> 
       'Verzameling gesloten: uploads van gasten staan op pauze tot je weer opent.',
     'creator.collection.statusNotStarted': 'Nog niet gestart: maak een uitnodiging om de verzameling te openen.',
     'creator.collection.error': 'De verzameling bijwerken is niet gelukt.',
-    'creator.pack.buyStripe': 'Pakket kopen',
+    'creator.pack.buyStripe': 'Kopen',
     'creator.pack.retry': 'Probeer opnieuw',
     'creator.pack.checkoutFailed': 'De betaling kon niet starten. Probeer het opnieuw.',
-    'creator.pack.chooseTitle': 'Kies je herdenkingspakket',
+    'creator.pack.chooseTitle': 'Je herdenkingsfilm',
     'creator.pack.filmLength': 'Lengte van de afgewerkte film',
     'creator.pack.projectedLength': 'Verwachte lengte van de film',
     'creator.pack.projectedFromFilm': 'Gebaseerd op je huidige filmindeling.',
@@ -39,22 +39,22 @@ export const gapDrafts: Partial<Record<LaunchLanguage, Record<string, string>>> 
     'creator.pack.projectedEstimateNote':
       'Liedlengtes zijn geschat op ongeveer 3½ minuut per lied, tot je een exacte lengte instelt.',
     'creator.pack.noSilentShorten':
-      'Kies een pakket dat de volledige lengte dekt. Liedjes worden bij het afrekenen nooit stilletjes ingekort.',
+      'Liedjes worden bij het afrekenen nooit stilletjes ingekort.',
     'creator.pack.tooShortForFilm': 'Te kort voor deze film',
-    'creator.pack.allowance': 'Ruimte in het pakket',
+    'creator.pack.allowance': 'Inbegrepen',
     'creator.pack.upToMinutes': 'Tot {minutes} minuten',
     'creator.pack.upgradeOver10':
       'Je film duurt langer dan 10 minuten, daarom hebben we je naar het volgende pakket gezet (Life Story).',
     'creator.pack.upgradeOver20':
-      'Je film duurt langer dan 20 minuten, daarom hebben we je naar Forever Legacy gezet.',
+      'Je film duurt langer dan de 20 minuten die bij de prijs horen. Je kunt hem nog steeds kopen, maar bij een dienst werkt een kortere film meestal beter: laat een paar herinneringen of een lied weg.',
     'creator.pack.upgradeSongsOver10':
       'Je drie lievelingsliedjes duren samen langer dan 10 minuten, dus je hebt Life Story nodig voordat je kunt kopen.',
     'creator.pack.upgradeSongsOver20':
-      'Je lievelingsliedjes duren samen langer dan 20 minuten, dus je hebt Forever Legacy nodig voordat je kunt kopen.',
+      'Je lievelingsliedjes duren samen langer dan 20 minuten. Je kunt de film nog steeds kopen, maar bij een dienst werkt een kortere film meestal beter: overweeg een lied weg te laten.',
     'creator.music.projectedLength': 'Verwachte lengte van de film met deze liedjes: {clock}',
     'creator.music.projectedUpgrade':
-      'Hiervoor heb je het pakket {pack} nodig (tot {minutes} minuten). Je bevestigt de upgrade vóór de aankoop. De liedjes blijven op volle lengte.',
-    'creator.music.projectedOk': 'Dit past in het pakket Memorial Tribute (tot 10 minuten).',
+      'Dit is langer dan de {minutes} minuten die bij de prijs horen. Je kunt de film nog steeds kopen; de liedjes blijven op volle lengte.',
+    'creator.music.projectedOk': 'Dit past binnen de 20 minuten die bij de prijs horen.',
     'creator.music.applyMix': 'Voeg muziek toe aan je film',
     'creator.music.applyHint':
       'Bewaar je drie liedjes en voeg daarna de beschikbare muziek toe aan de film wanneer je er klaar voor bent.',

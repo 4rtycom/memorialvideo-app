@@ -5,8 +5,7 @@ import {
   MEMORIAL_PACK_PACKAGE_KEY,
   parseCheckoutRequest,
   planCheckoutStart,
-  proposedPlanById,
-  type ProposedPlanId,
+  SINGLE_CONSUMER_PLAN_ID,
 } from '@memorialvideo/domain';
 
 import { creatorEnv } from '@/server/env';
@@ -18,7 +17,6 @@ import {
   startStripeMemorialPackCheckout,
   STRIPE_REQUIRED_ENV,
 } from '@/server/stripe-checkout';
-import { resolvePackForFilmDuration } from '@memorialvideo/domain';
 
 export const runtime = 'nodejs';
 
@@ -26,21 +24,9 @@ function noStore(body: unknown, status = 200) {
   return NextResponse.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
 }
 
-function resolveConsumerPackId(
-  raw: string | undefined,
-  selectedFromTribute: ProposedPlanId | null | undefined,
-): ProposedPlanId {
-  if (raw && proposedPlanById(raw)) {
-    return raw as ProposedPlanId;
-  }
-  if (selectedFromTribute && proposedPlanById(selectedFromTribute)) {
-    return selectedFromTribute;
-  }
-  return 'memorial-tribute';
-}
-
 /**
- * Memorial Pack checkout start (consumer packs: Tribute / Life Story / Forever Legacy).
+ * Memorial Pack checkout start (one product, €49).
+ * A `consumerPackId` in the request is ignored: there is nothing else to buy.
  * - Stripe configured → Checkout Session URL (entitlement only via webhook).
  * - Local without Stripe → local_fake hint (use /api/checkout/local-fulfill).
  * - Otherwise → stripe_not_configured (XB-005), never fake paid COMPLETE.
@@ -129,20 +115,12 @@ export async function POST(request: Request) {
       return noStore({ error: 'project_required', mode, retryable: false }, 400);
     }
 
-    // Re-resolve projected film length before charge — never under-sell a song-driven film.
+    // Keep the stored product selection in step before charging.
     const synced = await syncConsumerPackForFilmDuration(projectPublicId);
     if (!synced) {
       return noStore({ error: 'project_required', mode, retryable: false }, 400);
     }
-    const requested = resolveConsumerPackId(
-      typeof payload.consumerPackId === 'string' ? payload.consumerPackId : undefined,
-      synced.tribute.selectedConsumerPackId,
-    );
-    const floored = resolvePackForFilmDuration({
-      filmDurationSeconds: synced.view.recommendation.filmDurationSeconds,
-      selectedPlanId: requested,
-    });
-    const consumerPackId = floored.selectedPlanId;
+    const consumerPackId = SINGLE_CONSUMER_PLAN_ID;
 
     const started = await startStripeMemorialPackCheckout({
       orderId: checkout.orderId,

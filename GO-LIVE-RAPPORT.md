@@ -112,3 +112,12 @@ Testscriptfouten, zoals te strikte verwachtingen of timing, heb ik niet als appf
 - `qa-evidence/shots/`: screenshots en videoframes; `health-prod.json`, `health-local.json`, `text-scan.txt`.
 
 Geheimen en tokens zijn uit het bewijs verwijderd (uitnodigings- en kijktokens vervangen door `[verwijderd]`). De testaccounts gebruiken `example.test`-adressen.
+
+## Wijziging na dit rapport (4 december 2026): één product van €49
+
+Op besluit van de eigenaar verkoopt de app nu één product: Memorialvideo, €49 eenmalig, met film tot 20 minuten. De drie pakketten (€29/€49/€79) zijn verwijderd uit de domeinlogica, de afrekenroute, het betaalpaneel op `/share` en de muziekpagina.
+
+- Vercel heeft nu één prijsinstelling nodig: `STRIPE_PRICE_ID` (`STRIPE_PRICE_LIFE_STORY` werkt nog als reserve). `STRIPE_PRICE_MEMORIAL_TRIBUTE` en `STRIPE_PRICE_FOREVER_LEGACY` zijn vervallen.
+- Een film langer dan 20 minuten blijft te koop voor €49; de familie ziet een melding dat een kortere film bij een dienst meestal beter werkt.
+- Oude pakket-ID's in opgeslagen gegevens en Stripe-metadata worden ingelezen als het ene product.
+- Unit- en integratietests: 202 geslaagd, 7 overgeslagen (59 bestanden); typecheck en lint schoon. De hosted hertest (fase 9 van het stappenplan) moet dit nog bevestigen met een echte Stripe-testbetaling.

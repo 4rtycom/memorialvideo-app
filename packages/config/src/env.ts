@@ -14,16 +14,10 @@ export const serverEnvSchema = publicEnvSchema.extend({
   DATABASE_URL: z.string().min(10).optional(),
   STRIPE_SECRET_KEY: z.string().min(10).optional(),
   STRIPE_WEBHOOK_SECRET: z.string().min(10).optional(),
-  /**
-   * @deprecated Prefer STRIPE_PRICE_MEMORIAL_TRIBUTE. Kept as Tribute fallback.
-   */
-  STRIPE_MEMORIAL_PACK_PRICE_ID: z.string().min(8).optional(),
-  /** Stripe Price id — Memorial Tribute €29 / 10 min / 120 uploads */
-  STRIPE_PRICE_MEMORIAL_TRIBUTE: z.string().min(8).optional(),
-  /** Stripe Price id — Life Story €49 / 20 min / 250 uploads */
+  /** Stripe Price id of the single product (€49, one-off). */
+  STRIPE_PRICE_ID: z.string().min(8).optional(),
+  /** @deprecated Former Life Story price; used only when STRIPE_PRICE_ID is unset. */
   STRIPE_PRICE_LIFE_STORY: z.string().min(8).optional(),
-  /** Stripe Price id — Forever Legacy €79 / 40 min / 500 uploads */
-  STRIPE_PRICE_FOREVER_LEGACY: z.string().min(8).optional(),
   EMAIL_PROVIDER_API_KEY: z.string().min(8).optional(),
   // Plain address or "Name <address>" (the form Resend and Postmark accept).
   EMAIL_FROM: z
@@ -76,10 +70,8 @@ export function parseServerEnv(input: NodeJS.ProcessEnv = process.env): ServerEn
     DATABASE_URL: input.DATABASE_URL,
     STRIPE_SECRET_KEY: input.STRIPE_SECRET_KEY,
     STRIPE_WEBHOOK_SECRET: input.STRIPE_WEBHOOK_SECRET,
-    STRIPE_MEMORIAL_PACK_PRICE_ID: input.STRIPE_MEMORIAL_PACK_PRICE_ID,
-    STRIPE_PRICE_MEMORIAL_TRIBUTE: input.STRIPE_PRICE_MEMORIAL_TRIBUTE,
+    STRIPE_PRICE_ID: input.STRIPE_PRICE_ID,
     STRIPE_PRICE_LIFE_STORY: input.STRIPE_PRICE_LIFE_STORY,
-    STRIPE_PRICE_FOREVER_LEGACY: input.STRIPE_PRICE_FOREVER_LEGACY,
     EMAIL_PROVIDER_API_KEY: input.EMAIL_PROVIDER_API_KEY,
     EMAIL_FROM: input.EMAIL_FROM,
     MUSIC_CATALOG_ENABLED: input.MUSIC_CATALOG_ENABLED,

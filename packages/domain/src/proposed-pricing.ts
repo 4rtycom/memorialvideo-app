@@ -1,27 +1,33 @@
 /**
- * Public consumer packs. Glenn corrected these figures on 2026-10-27
- * (10 / 20 / 40 minutes; 120 / 250 / 500 uploads). Earlier 2026-10-25
- * sign-off used 8 / 150–700 and is superseded.
- * They are not PackageKey entitlements — paid checkout grants the Memorial Pack
- * (`ceremony`) entitlement and records the selected consumer pack tier.
- * Runtime still requires Stripe secrets + per-pack Price IDs (honest XB-005).
+ * Public consumer offer: ONE product, €49 (owner decision, replaces the earlier
+ * three-pack line-up of €29 / €49 / €79 signed off on 2026-10-27).
+ * The product keeps the internal id `life-story` so stored selections, order
+ * metadata and Stripe webhooks from earlier test data still resolve.
+ * It is not a PackageKey entitlement — paid checkout grants the Memorial Pack
+ * (`ceremony`) entitlement. Runtime still requires Stripe secrets + one Price ID.
  */
 export const PRICING_OWNER_SIGNOFF = {
-  date: '2026-10-27',
+  date: '2026-12-04',
   owner: 'Glenn',
   status: 'approved',
 } as const;
 
 export const PRICING_PROPOSAL_STATUS = 'owner-approved' as const;
 
-export type ProposedPlanId = 'memorial-tribute' | 'life-story' | 'forever-legacy';
+/** The single sellable product. */
+export type ProposedPlanId = 'life-story';
+
+/** Ids written by the earlier three-pack line-up (stored tributes, Stripe metadata). */
+export const LEGACY_CONSUMER_PACK_IDS = ['memorial-tribute', 'life-story', 'forever-legacy'] as const;
+export type LegacyConsumerPackId = (typeof LEGACY_CONSUMER_PACK_IDS)[number];
+
+export const SINGLE_CONSUMER_PLAN_ID: ProposedPlanId = 'life-story';
 
 export type ProposedPlan = {
   id: ProposedPlanId;
-  amountEur: 29 | 49 | 79;
-  /** Inclusive film-length allowance for this pack (minutes). */
-  filmMinutes: 10 | 20 | 40;
-  uploadCap: 120 | 250 | 500;
+  amountEur: 49;
+  /** Film length included in the price (minutes). */
+  filmMinutes: 20;
   displayName: string;
   recommended: boolean;
   /** Code path supports purchase; live charge still needs Stripe env (XB-005). */
@@ -30,39 +36,27 @@ export type ProposedPlan = {
 
 export const PROPOSED_CONSUMER_PLANS: readonly ProposedPlan[] = [
   {
-    id: 'memorial-tribute',
-    amountEur: 29,
-    filmMinutes: 10,
-    uploadCap: 120,
-    displayName: 'Memorial Tribute',
-    recommended: false,
-    purchasable: true,
-  },
-  {
     id: 'life-story',
     amountEur: 49,
     filmMinutes: 20,
-    uploadCap: 250,
-    displayName: 'Life Story',
+    displayName: 'Memorialvideo',
     recommended: true,
     purchasable: true,
   },
-  {
-    id: 'forever-legacy',
-    amountEur: 79,
-    filmMinutes: 40,
-    uploadCap: 500,
-    displayName: 'Forever Legacy',
-    recommended: false,
-    purchasable: true,
-  },
 ];
+
+/** Map any current or legacy pack id to the single product; null for anything else. */
+export function normalizeConsumerPackId(value: unknown): ProposedPlanId | null {
+  return typeof value === 'string' && (LEGACY_CONSUMER_PACK_IDS as readonly string[]).includes(value)
+    ? SINGLE_CONSUMER_PLAN_ID
+    : null;
+}
 
 export function proposedPlanById(id: string): ProposedPlan | undefined {
   return PROPOSED_CONSUMER_PLANS.find((plan) => plan.id === id);
 }
 
-/** True when pack SKUs are modeled as purchasable in domain (runtime Stripe env separate). */
+/** True when the product is modeled as purchasable in domain (runtime Stripe env separate). */
 export function proposedPlansPurchasable(): boolean {
   return PROPOSED_CONSUMER_PLANS.some((plan) => plan.purchasable);
 }

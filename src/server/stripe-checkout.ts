@@ -18,14 +18,11 @@ import {
   getTribute,
 } from './store';
 
-export function consumerPackPriceIds(
+/** Price ID of the single €49 product (STRIPE_PRICE_ID; old Life Story name as fallback). */
+export function consumerPackPriceId(
   env: ReturnType<typeof creatorEnv> = creatorEnv(),
-): Record<ProposedPlanId, string | undefined> {
-  return {
-    'memorial-tribute': env.STRIPE_PRICE_MEMORIAL_TRIBUTE ?? env.STRIPE_MEMORIAL_PACK_PRICE_ID,
-    'life-story': env.STRIPE_PRICE_LIFE_STORY,
-    'forever-legacy': env.STRIPE_PRICE_FOREVER_LEGACY,
-  };
+): string | undefined {
+  return env.STRIPE_PRICE_ID ?? env.STRIPE_PRICE_LIFE_STORY;
 }
 
 export function isStripeMemorialPackConfigured(
@@ -34,23 +31,21 @@ export function isStripeMemorialPackConfigured(
   return stripeConsumerPackCheckoutConfigured({
     secretKey: env.STRIPE_SECRET_KEY,
     webhookSecret: env.STRIPE_WEBHOOK_SECRET,
-    priceIds: consumerPackPriceIds(env),
+    priceId: consumerPackPriceId(env),
   });
 }
 
 export function stripePriceIdForConsumerPack(
-  planId: ProposedPlanId,
+  _planId: ProposedPlanId,
   env: ReturnType<typeof creatorEnv> = creatorEnv(),
 ): string | undefined {
-  return consumerPackPriceIds(env)[planId];
+  return consumerPackPriceId(env);
 }
 
 export const STRIPE_REQUIRED_ENV = [
   'STRIPE_SECRET_KEY',
   'STRIPE_WEBHOOK_SECRET',
-  'STRIPE_PRICE_MEMORIAL_TRIBUTE',
-  'STRIPE_PRICE_LIFE_STORY',
-  'STRIPE_PRICE_FOREVER_LEGACY',
+  'STRIPE_PRICE_ID',
 ] as const;
 
 /**

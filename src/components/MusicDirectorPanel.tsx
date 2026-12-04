@@ -13,7 +13,7 @@ import { DEFAULT_FPS, formatTimelineClock, secondsToFrames } from '@memorialvide
 import {
   PACK_FILM_MINUTE_CAPS,
   projectFilmDurationSeconds,
-  requiredConsumerPackForDurationSeconds,
+  filmExceedsPackAllowance,
 } from '@memorialvideo/domain/client';
 import { Button, Card, ErrorState } from '@/components/ui';
 import { creatorT } from '@/lib/creator-ui-messages';
@@ -338,16 +338,10 @@ export function MusicDirectorPanel({
         DEFAULT_FPS,
       )
     : null;
-  const requiredPackId = projection
-    ? requiredConsumerPackForDurationSeconds(projection.projectedDurationSeconds)
-    : 'memorial-tribute';
-  const requiredPackMinutes = PACK_FILM_MINUTE_CAPS[requiredPackId];
-  const requiredPackLabel =
-    requiredPackId === 'life-story'
-      ? 'Life Story'
-      : requiredPackId === 'forever-legacy'
-        ? 'Forever Legacy'
-        : 'Memorial Tribute';
+  const includedMinutes = PACK_FILM_MINUTE_CAPS['life-story'];
+  const overIncluded = projection
+    ? filmExceedsPackAllowance(projection.projectedDurationSeconds)
+    : false;
 
   if (loadState === 'loading' && !plan) {
     return (
@@ -422,11 +416,12 @@ export function MusicDirectorPanel({
               {creatorT(locale, 'creator.music.projectedLength').replace('{clock}', projectionClock)}
             </p>
             <p className="text-[14px] text-[color:var(--muted)] m-0">
-              {requiredPackId === 'memorial-tribute'
-                ? creatorT(locale, 'creator.music.projectedOk')
-                : creatorT(locale, 'creator.music.projectedUpgrade')
-                    .replace('{pack}', requiredPackLabel)
-                    .replace('{minutes}', String(requiredPackMinutes))}
+              {overIncluded
+                ? creatorT(locale, 'creator.music.projectedUpgrade').replace(
+                    '{minutes}',
+                    String(includedMinutes),
+                  )
+                : creatorT(locale, 'creator.music.projectedOk')}
               {projection.usedSongDurationEstimate
                 ? ` ${creatorT(locale, 'creator.pack.projectedEstimateNote')}`
                 : ''}

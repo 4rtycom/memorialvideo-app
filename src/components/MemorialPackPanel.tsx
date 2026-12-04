@@ -16,7 +16,7 @@ type PanelMode = 'local_fake' | 'stripe' | 'unavailable';
 export type PackRecommendationView = {
   selectedPlanId: ProposedPlanId;
   requiredPlanId: ProposedPlanId;
-  reason: 'within_allowance' | 'over_ten_minutes' | 'over_twenty_minutes';
+  reason: 'within_allowance' | 'over_allowance';
   autoUpgraded: boolean;
   previousPlanId: ProposedPlanId | null;
   filmDurationSeconds: number;
@@ -37,34 +37,18 @@ export type PackRecommendationView = {
   }>;
 };
 
-function upgradeExplanation(
+/** Notice when the projected film runs past the 20 minutes included. Never blocks purchase. */
+function overAllowanceNotice(
   locale: LaunchLanguage,
   recommendation: PackRecommendationView,
 ): string | null {
-  if (!recommendation.autoUpgraded) {
+  if (!recommendation.exceedsTopTierAllowance) {
     return null;
   }
-  if (
-    recommendation.drivingSource === 'music' &&
-    (recommendation.songCount ?? 0) >= 2 &&
-    recommendation.reason === 'over_ten_minutes'
-  ) {
-    return creatorT(locale, 'creator.pack.upgradeSongsOver10');
-  }
-  if (
-    recommendation.drivingSource === 'music' &&
-    (recommendation.songCount ?? 0) >= 2 &&
-    recommendation.reason === 'over_twenty_minutes'
-  ) {
+  if (recommendation.drivingSource === 'music' && (recommendation.songCount ?? 0) >= 2) {
     return creatorT(locale, 'creator.pack.upgradeSongsOver20');
   }
-  if (recommendation.reason === 'over_twenty_minutes') {
-    return creatorT(locale, 'creator.pack.upgradeOver20');
-  }
-  if (recommendation.reason === 'over_ten_minutes') {
-    return creatorT(locale, 'creator.pack.upgradeOver10');
-  }
-  return null;
+  return creatorT(locale, 'creator.pack.upgradeOver20');
 }
 
 export function MemorialPackPanel({
@@ -87,9 +71,6 @@ export function MemorialPackPanel({
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [unavailable, setUnavailable] = useState(false);
-  const [selectedPlanId, setSelectedPlanId] = useState<ProposedPlanId>(
-    packRecommendation?.selectedPlanId ?? 'memorial-tribute',
-  );
 
   const mode: PanelMode = stripeConfigured
     ? 'stripe'
@@ -97,10 +78,9 @@ export function MemorialPackPanel({
       ? 'local_fake'
       : 'unavailable';
 
-  const explanation = packRecommendation ? upgradeExplanation(locale, packRecommendation) : null;
-  const selectedPlan =
-    packRecommendation?.plans.find((plan) => plan.id === selectedPlanId) ??
-    packRecommendation?.plans.find((plan) => plan.id === packRecommendation.selectedPlanId);
+  const explanation = packRecommendation ? overAllowanceNotice(locale, packRecommendation) : null;
+  // There is one product; the server always resolves the same id.
+  const selectedPlan = packRecommendation?.plans[0];
 
   function fulfillLocal() {
     setError(null);
@@ -121,32 +101,6 @@ export function MemorialPackPanel({
     });
   }
 
-  function selectPlan(planId: ProposedPlanId) {
-    setError(null);
-    setMessage(null);
-    startTransition(async () => {
-      const response = await fetch('/api/checkout/select-pack', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ planId, projectPublicId }),
-      });
-      const body = (await response.json().catch(() => ({}))) as {
-        error?: string;
-        recommendation?: { selectedPlanId?: ProposedPlanId };
-      };
-      if (!response.ok) {
-        setError(creatorT(locale, 'creator.pack.checkoutFailed'));
-        return;
-      }
-      if (body.recommendation?.selectedPlanId) {
-        setSelectedPlanId(body.recommendation.selectedPlanId);
-      } else {
-        setSelectedPlanId(planId);
-      }
-      router.refresh();
-    });
-  }
-
   function startStripeCheckout() {
     setError(null);
     setMessage(null);
@@ -159,7 +113,6 @@ export function MemorialPackPanel({
         body: JSON.stringify({
           orderId: newOrderId(),
           packageKey: MEMORIAL_PACK_PACKAGE_KEY,
-          consumerPackId: selectedPlanId,
           projectPublicId,
           successUrl: `${origin}/share?checkout=success`,
           cancelUrl: `${origin}/share?checkout=cancel`,
@@ -253,66 +206,20 @@ export function MemorialPackPanel({
           <p className="text-[14px] text-[color:var(--muted)] m-0 mb-3">
             {creatorT(locale, 'creator.pack.noSilentShorten')}
           </p>
-          <div
-            className="grid gap-2"
-            role="radiogroup"
-            aria-label={creatorT(locale, 'creator.pack.chooseTitle')}
-            onKeyDown={(event) => {
-              if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp' && event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') {
-                return;
-              }
-              const required = packRecommendation.requiredPlanId;
-              const requiredIndex = packRecommendation.plans.findIndex((p) => p.id === required);
-              const enabled = packRecommendation.plans.filter(
-                (plan) => packRecommendation.plans.findIndex((p) => p.id === plan.id) >= requiredIndex,
-              );
-              if (enabled.length === 0) return;
-              const index = Math.max(
-                0,
-                enabled.findIndex((plan) => plan.id === selectedPlanId),
-              );
-              const delta = event.key === 'ArrowDown' || event.key === 'ArrowRight' ? 1 : -1;
-              const next = enabled[(index + delta + enabled.length) % enabled.length];
-              if (!next) return;
-              event.preventDefault();
-              selectPlan(next.id);
-              document.getElementById(`pack-plan-${next.id}`)?.focus();
-            }}
-          >
-            {packRecommendation.plans.map((plan) => {
-              const required = packRecommendation.requiredPlanId;
-              const requiredIndex = packRecommendation.plans.findIndex((p) => p.id === required);
-              const planIndex = packRecommendation.plans.findIndex((p) => p.id === plan.id);
-              const tooLow = planIndex < requiredIndex;
-              const selected = selectedPlanId === plan.id;
-              return (
-                <button
-                  key={plan.id}
-                  id={`pack-plan-${plan.id}`}
-                  type="button"
-                  role="radio"
-                  aria-checked={selected}
-                  tabIndex={selected ? 0 : -1}
-                  disabled={pending || tooLow}
-                  onClick={() => selectPlan(plan.id)}
-                  className={`text-left rounded-[10px] border px-4 py-3 transition ${
-                    selected
-                      ? 'border-[color:var(--accent)] bg-[color:var(--cinema-panel)]'
-                      : 'border-[color:var(--border)] bg-transparent'
-                  } ${tooLow ? 'opacity-45' : ''}`}
-                >
-                  <div className="flex items-baseline justify-between gap-3">
-                    <span className="serif text-[18px]">{plan.displayName}</span>
-                    <span className="text-[14px]">€{plan.amountEur}</span>
-                  </div>
-                  <p className="text-[14px] text-[color:var(--muted)] m-0 mt-1">
-                    {creatorT(locale, 'creator.pack.upToMinutes').replace('{minutes}', String(plan.filmMinutes))}
-                    {tooLow ? ` · ${creatorT(locale, 'creator.pack.tooShortForFilm')}` : ''}
-                  </p>
-                </button>
-              );
-            })}
-          </div>
+          {selectedPlan ? (
+            <div
+              className="rounded-[10px] border border-[color:var(--accent)] bg-[color:var(--cinema-panel)] px-4 py-3"
+              data-testid="pack-product"
+            >
+              <div className="flex items-baseline justify-between gap-3">
+                <span className="serif text-[18px]">{selectedPlan.displayName}</span>
+                <span className="text-[14px]">€{selectedPlan.amountEur}</span>
+              </div>
+              <p className="text-[14px] text-[color:var(--muted)] m-0 mt-1">
+                {creatorT(locale, 'creator.pack.upToMinutes').replace('{minutes}', String(selectedPlan.filmMinutes))}
+              </p>
+            </div>
+          ) : null}
         </div>
       ) : null}
 

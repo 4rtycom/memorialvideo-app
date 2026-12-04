@@ -68,12 +68,12 @@ describe('pack-duration-local', () => {
     vi.resetModules();
   });
 
-  it('auto-moves selected pack to Life Story when film exceeds 10 minutes', async () => {
+  it('keeps the single product for a film over 10 minutes and maps a legacy selection onto it', async () => {
     const store = await import('./store');
     const pack = await import('./pack-duration-local');
     const created = await store.createTribute({ displayName: 'Duration Person' });
     await store.updateTribute(created.publicId, {
-      selectedConsumerPackId: 'memorial-tribute',
+      selectedConsumerPackId: 'memorial-tribute' as never,
     });
     const saved = await store.saveTimeline(created.publicId, timelineForSeconds(10 * 60 + 15), {
       expectedVersion: 0,
@@ -82,39 +82,35 @@ describe('pack-duration-local', () => {
 
     const synced = await pack.syncConsumerPackForFilmDuration(created.publicId);
     expect(synced?.view.recommendation.selectedPlanId).toBe('life-story');
-    expect(synced?.view.recommendation.reason).toBe('over_ten_minutes');
-    expect(synced?.view.recommendation.autoUpgraded).toBe(true);
+    expect(synced?.view.recommendation.reason).toBe('within_allowance');
+    expect(synced?.view.recommendation.autoUpgraded).toBe(false);
+    expect(synced?.view.plans).toHaveLength(1);
     expect(synced?.tribute.selectedConsumerPackId).toBe('life-story');
   });
 
-  it('auto-moves to Forever Legacy when film exceeds 20 minutes', async () => {
+  it('flags a film over 20 minutes without moving it to another price', async () => {
     const store = await import('./store');
     const pack = await import('./pack-duration-local');
     const created = await store.createTribute({ displayName: 'Long Film Person' });
-    await store.updateTribute(created.publicId, {
-      selectedConsumerPackId: 'life-story',
-    });
     const saved = await store.saveTimeline(created.publicId, timelineForSeconds(20 * 60 + 5), {
       expectedVersion: 0,
     });
     expect(saved.ok).toBe(true);
 
     const synced = await pack.syncConsumerPackForFilmDuration(created.publicId);
-    expect(synced?.view.recommendation.selectedPlanId).toBe('forever-legacy');
-    expect(synced?.view.recommendation.reason).toBe('over_twenty_minutes');
-    expect(synced?.tribute.selectedConsumerPackId).toBe('forever-legacy');
+    expect(synced?.view.recommendation.selectedPlanId).toBe('life-story');
+    expect(synced?.view.recommendation.reason).toBe('over_allowance');
+    expect(synced?.view.recommendation.exceedsTopTierAllowance).toBe(true);
+    expect(synced?.tribute.selectedConsumerPackId).toBe('life-story');
   });
 
-  it('upgrades from three favourite songs before purchase even when the photo film is short', async () => {
+  it('projects length from three favourite songs while keeping the single product', async () => {
     const store = await import('./store');
     const pack = await import('./pack-duration-local');
     const { defaultMusicDirectorPlan, withInferredSourceStates } = await import(
       '@memorialvideo/domain'
     );
     const created = await store.createTribute({ displayName: 'Three Songs Person' });
-    await store.updateTribute(created.publicId, {
-      selectedConsumerPackId: 'memorial-tribute',
-    });
     const saved = await store.saveTimeline(created.publicId, timelineForSeconds(3 * 60), {
       expectedVersion: 0,
     });
@@ -138,8 +134,9 @@ describe('pack-duration-local', () => {
     const synced = await pack.syncConsumerPackForFilmDuration(created.publicId);
     expect(synced?.view.projection.drivingSource).toBe('music');
     expect(synced?.view.projection.songCount).toBe(3);
+    expect(synced?.view.projection.projectedDurationSeconds).toBeGreaterThan(10 * 60);
     expect(synced?.view.recommendation.selectedPlanId).toBe('life-story');
-    expect(synced?.view.recommendation.reason).toBe('over_ten_minutes');
+    expect(synced?.view.recommendation.reason).toBe('within_allowance');
     expect(synced?.tribute.selectedConsumerPackId).toBe('life-story');
   });
 });

@@ -4,7 +4,7 @@ import { catalogTrackById, type CatalogTrackMeta } from './music-catalog';
 
 /**
  * Assumed length for a cherished song when duration is unknown (3m30s).
- * Three such songs (~10m30s) correctly step Memorial Tribute → Life Story.
+ * Three such songs come to ~10m30s, well within the 20 minutes included.
  */
 export const DEFAULT_CHERISHED_SONG_DURATION_MS = 3 * 60_000 + 30_000;
 

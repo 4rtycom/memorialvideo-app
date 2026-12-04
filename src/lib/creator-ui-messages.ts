@@ -290,14 +290,14 @@ const enCore = {
   'creator.pack.active': 'Memorial Pack is active · private playback · ceremony download',
   'creator.pack.missing': 'Unlock ceremony-ready download and private sharing for this tribute.',
   'creator.pack.activateLocal': 'Activate Memorial Pack (local)',
-  'creator.pack.buyStripe': 'Purchase pack',
+  'creator.pack.buyStripe': 'Buy',
   'creator.pack.stripeUnavailable': 'Buying a Memorial Pack is not available right now.',
   'creator.pack.stripeUnavailableBody': 'Nothing has been charged. Please come back later.',
   'creator.pack.retry': 'Try again',
   'creator.pack.checkoutFailed': 'Memorial Pack checkout could not start. Please try again.',
   'creator.pack.localOnlyNote':
     'Local fake fulfill only — not live paid COMPLETE. Configure Stripe (XB-005) for Checkout Session + webhook.',
-  'creator.pack.chooseTitle': 'Choose your memorial pack',
+  'creator.pack.chooseTitle': 'Your memorial film',
   'creator.pack.filmLength': 'Finished film length',
   'creator.pack.projectedLength': 'Projected film length',
   'creator.pack.projectedFromFilm': 'Based on your current film arrangement.',
@@ -306,22 +306,22 @@ const enCore = {
   'creator.pack.projectedEstimateNote':
     'Song lengths are estimated at about 3½ minutes each until you set an exact length.',
   'creator.pack.noSilentShorten':
-    'Choose a pack that covers the full length. Songs are never trimmed quietly at checkout.',
+    'Songs are never trimmed quietly at checkout.',
   'creator.pack.tooShortForFilm': 'Too short for this film',
-  'creator.pack.allowance': 'Pack allowance',
+  'creator.pack.allowance': 'Included',
   'creator.pack.upToMinutes': 'Up to {minutes} minutes',
   'creator.pack.upgradeOver10':
     'Your film is longer than 10 minutes, so we moved you to the next pack (Life Story).',
   'creator.pack.upgradeOver20':
-    'Your film is longer than 20 minutes, so we moved you to Forever Legacy.',
+    'Your film is longer than the 20 minutes included. You can still buy it, but a shorter film usually works better at a service: leave out a few memories or a song.',
   'creator.pack.upgradeSongsOver10':
     'Your three favourite songs run longer than 10 minutes together, so Life Story is required before purchase.',
   'creator.pack.upgradeSongsOver20':
-    'Your favourite songs run longer than 20 minutes together, so Forever Legacy is required before purchase.',
+    'Your favourite songs run longer than 20 minutes together. You can still buy the film, but a shorter film usually works better at a service: consider leaving out a song.',
   'creator.music.projectedLength': 'Projected film length with these songs: {clock}',
   'creator.music.projectedUpgrade':
-    'This needs the {pack} pack (up to {minutes} minutes). You’ll confirm the upgrade before purchase — songs stay full length.',
-  'creator.music.projectedOk': 'This fits the Memorial Tribute pack (up to 10 minutes).',
+    'This is longer than the {minutes} minutes included. You can still buy the film; songs stay full length.',
+  'creator.music.projectedOk': 'This fits within the 20 minutes included.',
   'creator.music.opening': 'Opening words',
   'creator.music.openingHint': 'Shown at the start of the film.',
   'creator.music.soundtrack': 'Your three songs',
@@ -464,7 +464,7 @@ const drafts: Record<Exclude<LaunchLanguage, 'en'>, Partial<Catalog>> = {
     'creator.share.ceremonyPackDownload': 'Locatiepakket downloaden',
     'creator.share.metadataExport': 'Projectdetails-ZIP downloaden',
     'creator.pack.active': 'Herdenkingspakket actief · privé-afspelen · ceremoniedownload',
-    'creator.pack.missing': 'Ontgrendel ceremoniedownload en privéd gedeelte voor dit eerbetoon.',
+    'creator.pack.missing': 'Ontgrendel de download voor de dienst en privé delen voor dit eerbetoon.',
     'creator.pack.activateLocal': 'Herdenkingspakket activeren (lokaal)',
     'creator.music.opening': 'Openingswoorden',
     'creator.music.openingHint': 'Getoond aan het begin van de film.',
