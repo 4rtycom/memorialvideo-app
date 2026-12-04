@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState, useTransition } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import type {
   LaunchLanguage,
@@ -9,12 +9,13 @@ import type {
   MusicDirectorSlotId,
   MusicSourceState,
 } from '@memorialvideo/contracts';
-import { DEFAULT_FPS, formatTimelineClock, secondsToFrames } from '@memorialvideo/contracts';
 import {
   PACK_FILM_MINUTE_CAPS,
   projectFilmDurationSeconds,
   filmExceedsPackAllowance,
+  resolveCherishedSongDurationMs,
 } from '@memorialvideo/domain/client';
+import { SongCover, SongSearchDrawer, formatSongLength } from '@/components/SongSearchDrawer';
 import { Button, Card, ErrorState } from '@/components/ui';
 import { creatorT, type CreatorUiKey } from '@/lib/creator-ui-messages';
 
@@ -42,39 +43,28 @@ type LoadBody = {
   error?: string;
 };
 
-const SOURCE_LABEL_KEYS: Record<MusicSourceState, CreatorUiKey> = {
-  empty: 'creator.music.source.empty',
-  song_identified: 'creator.music.source.song_identified',
-  audio_available: 'creator.music.source.audio_available',
-  venue_playback: 'creator.music.source.venue_playback',
-  embedded_audio_licensed: 'creator.music.source.embedded_audio_licensed',
-};
 
-function emptySong() {
+function emptySong(): MusicDirectorSlot['song'] {
   return {
     title: '',
     artist: '',
-    linkUrl: null as string | null,
-    linkPlatform: null as MusicDirectorSlot['song']['linkPlatform'],
-    catalogTrackKey: null as string | null,
-    durationMs: null as number | null,
+    linkUrl: null,
+    linkPlatform: null,
+    catalogTrackKey: null,
+    durationMs: null,
     notes: '',
+    albumTitle: null,
+    artworkUrl: null,
   };
 }
 
-function detectPlatform(url: string): MusicDirectorSlot['song']['linkPlatform'] {
-  const trimmed = url.trim().toLowerCase();
-  if (!trimmed) return null;
-  if (trimmed.includes('spotify.')) return 'spotify';
-  if (trimmed.includes('music.apple.') || trimmed.includes('itunes.apple.')) return 'apple_music';
-  if (trimmed.includes('youtube.') || trimmed.includes('youtu.be')) return 'youtube';
-  try {
-    new URL(url.trim());
-    return 'other';
-  } catch {
-    return null;
-  }
-}
+type SaveState = 'idle' | 'saving' | 'saved' | 'failed';
+
+const PLATFORM_NAMES: Record<string, string> = {
+  spotify: 'Spotify',
+  apple_music: 'Apple Music',
+  youtube: 'YouTube',
+};
 
 function inferSlotState(slot: MusicDirectorSlot): MusicSourceState {
   if (slot.sourceState === 'venue_playback') return 'venue_playback';
@@ -108,28 +98,21 @@ export function MusicDirectorPanel({
   displayName?: string;
 }) {
   const router = useRouter();
+  const t = (key: CreatorUiKey) => creatorT(locale, key);
   const [plan, setPlan] = useState<MusicDirectorPlan | null>(null);
   const [tracks, setTracks] = useState<CatalogTrack[]>([]);
-  const [search, setSearch] = useState('');
-  const [activeSlot, setActiveSlot] = useState<MusicDirectorSlotId>('opening');
+  const [drawerSlot, setDrawerSlot] = useState<MusicDirectorSlotId | null>(null);
   const [openingTitle, setOpeningTitle] = useState(openingTitleProp || displayName);
+  const [openingSaved, setOpeningSaved] = useState(false);
   const [hasTimeline, setHasTimeline] = useState(false);
   const [applied, setApplied] = useState(false);
   const [clipCount, setClipCount] = useState(0);
-  const [status, setStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loadState, setLoadState] = useState<'loading' | 'ready' | 'failed' | 'off'>('loading');
+  const [saveState, setSaveState] = useState<SaveState>('idle');
   const [pending, startTransition] = useTransition();
-  const [previewNote, setPreviewNote] = useState<string | null>(null);
-
-  const filteredTracks = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    if (!q) return tracks;
-    return tracks.filter((track) => {
-      const hay = `${track.title} ${track.artistDisplay ?? ''} ${track.mood}`.toLowerCase();
-      return hay.includes(q);
-    });
-  }, [tracks, search]);
+  const dirtyRef = useRef(false);
+  const saveSeqRef = useRef(0);
 
   function loadAll() {
     setLoadState('loading');
@@ -153,6 +136,7 @@ export function MusicDirectorPanel({
           return;
         }
         if (director.plan) {
+          dirtyRef.current = false;
           setPlan(withInferred(director.plan));
         }
         setHasTimeline(Boolean(director.hasTimeline));
@@ -165,132 +149,79 @@ export function MusicDirectorPanel({
         setLoadState('ready');
       })
       .catch(() => {
-        setError(creatorT(locale, 'creator.music.directorLoadFailed'));
+        setError(t('creator.music.directorLoadFailed'));
         setLoadState('failed');
       });
   }
-
-  const previewAudioRef = useRef<HTMLAudioElement | null>(null);
-  const [previewingId, setPreviewingId] = useState<string | null>(null);
-
-  useEffect(() => {
-    return () => {
-      previewAudioRef.current?.pause();
-      previewAudioRef.current = null;
-    };
-  }, []);
 
   useEffect(() => {
     loadAll();
   }, []);
 
   function slotLabel(slotId: MusicDirectorSlotId): string {
-    return creatorT(locale, `creator.music.slot.${slotId}` as CreatorUiKey);
+    return t(`creator.music.slot.${slotId}` as CreatorUiKey);
   }
 
-  function updateSlot(slotId: MusicDirectorSlotId, patch: Partial<MusicDirectorSlot>) {
-    setPlan((prev) => {
-      if (!prev) return prev;
-      return withInferred({
-        ...prev,
-        slots: prev.slots.map((slot) => (slot.id === slotId ? { ...slot, ...patch } : slot)),
-      });
-    });
+  function changePlan(update: (prev: MusicDirectorPlan) => MusicDirectorPlan) {
+    dirtyRef.current = true;
+    setPlan((prev) => (prev ? withInferred(update(prev)) : prev));
     setApplied(false);
-    setStatus(null);
   }
 
-  function chooseCatalogTrack(track: CatalogTrack) {
-    updateSlot(activeSlot, {
-      song: {
-        title: track.title,
-        artist: track.artistDisplay ?? '',
-        linkUrl: null,
-        linkPlatform: null,
-        catalogTrackKey: track.trackId,
-        durationMs: track.durationMs ?? null,
-        notes: '',
-      },
-      sourceState: 'audio_available',
-    });
+  function setSlotSong(slotId: MusicDirectorSlotId, song: MusicDirectorSlot['song']) {
+    changePlan((prev) => ({
+      ...prev,
+      slots: prev.slots.map((slot) =>
+        slot.id === slotId ? { ...slot, song, sourceState: 'empty' } : slot,
+      ),
+    }));
   }
 
-  function previewTrack(track: CatalogTrack) {
-    setPreviewNote(null);
-    if (!track.previewUrl) return;
-    const current = previewAudioRef.current;
-    if (current) {
-      current.pause();
-      previewAudioRef.current = null;
-      if (previewingId === track.trackId) {
-        setPreviewingId(null);
-        return;
-      }
-    }
-    const audio = new Audio(track.previewUrl);
-    previewAudioRef.current = audio;
-    setPreviewingId(track.trackId);
-    audio.addEventListener('ended', () => {
-      if (previewAudioRef.current === audio) {
-        previewAudioRef.current = null;
-        setPreviewingId(null);
-      }
-    });
-    void audio.play().catch(() => {
-      previewAudioRef.current = null;
-      setPreviewingId(null);
-      setPreviewNote(creatorT(locale, 'creator.music.previewUnavailable'));
-    });
+  function addSpeechPause(afterSlot: MusicDirectorSlotId | null) {
+    changePlan((prev) => ({
+      ...prev,
+      speechPauses: [
+        ...prev.speechPauses,
+        {
+          id: `pause_${afterSlot ?? 'start'}_${Date.now().toString(36)}`,
+          afterSlot,
+          label: t('creator.music.pauseDefaultLabel'),
+          waitingNote: t('creator.music.pauseDefaultNote'),
+          enabled: true,
+        },
+      ],
+    }));
   }
 
-  function addSpeechPause(afterSlot: MusicDirectorSlotId) {
-    setPlan((prev) => {
-      if (!prev) return prev;
-      const id = `pause_${afterSlot}_${Date.now().toString(36)}`;
-      return {
-        ...prev,
-        speechPauses: [
-          ...prev.speechPauses,
-          {
-            id,
-            afterSlot,
-            label: creatorT(locale, 'creator.music.pauseDefaultLabel'),
-            waitingNote: creatorT(locale, 'creator.music.pauseDefaultNote'),
-            enabled: true,
-          },
-        ],
-      };
-    });
+  function renameSpeechPause(id: string, label: string) {
+    changePlan((prev) => ({
+      ...prev,
+      speechPauses: prev.speechPauses.map((pause) =>
+        pause.id === id ? { ...pause, label } : pause,
+      ),
+    }));
   }
 
   function removeSpeechPause(id: string) {
-    setPlan((prev) => {
-      if (!prev) return prev;
-      return { ...prev, speechPauses: prev.speechPauses.filter((pause) => pause.id !== id) };
-    });
+    changePlan((prev) => ({
+      ...prev,
+      speechPauses: prev.speechPauses.filter((pause) => pause.id !== id),
+    }));
   }
 
-  function saveOpeningTitle() {
-    startTransition(async () => {
-      await fetch('/api/tributes/active', {
-        method: 'PATCH',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ openingTitle: openingTitle.trim() }),
-      });
-      router.refresh();
-    });
-  }
-
-  function run(action: 'save' | 'apply') {
-    if (!plan) return;
+  async function persist(current: MusicDirectorPlan, action: 'save' | 'apply' = 'save') {
+    const seq = ++saveSeqRef.current;
+    setSaveState('saving');
     setError(null);
-    setStatus(null);
     const payload = withInferred({
-      ...plan,
-      rightsConfirmed: plan.rightsConfirmed,
+      ...current,
+      speechPauses: current.speechPauses.map((pause) => ({
+        ...pause,
+        label: pause.label.trim() || t('creator.music.pauseDefaultLabel'),
+      })),
       updatedAt: new Date().toISOString(),
     });
-    startTransition(async () => {
+    try {
       const response = await fetch('/api/music-director', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
@@ -299,34 +230,53 @@ export function MusicDirectorPanel({
       const body = (await response.json().catch(() => ({}))) as {
         error?: string;
         message?: string;
-        plan?: MusicDirectorPlan;
         clipCount?: number;
         applied?: boolean;
       };
+      if (seq !== saveSeqRef.current) return;
       if (!response.ok) {
-        setError(
-          body.message ??
-            (body.error === 'needs_timeline'
-              ? creatorT(locale, 'creator.music.needFilm')
-              : creatorT(locale, 'creator.music.directorSaveFailed')),
-        );
+        setSaveState('failed');
+        if (action === 'apply') {
+          setError(
+            body.message ??
+              (body.error === 'needs_timeline'
+                ? t('creator.music.needFilm')
+                : t('creator.music.directorSaveFailed')),
+          );
+        }
         return;
       }
-      if (body.plan) setPlan(withInferred(body.plan));
       if (typeof body.clipCount === 'number') setClipCount(body.clipCount);
       if (typeof body.applied === 'boolean') setApplied(body.applied);
       if (action === 'apply' && body.applied) setHasTimeline(true);
-      setStatus(
-        body.message ??
-          (action === 'apply'
-            ? creatorT(locale, 'creator.music.directorApplied')
-            : creatorT(locale, 'creator.music.directorSaved')),
-      );
+      setSaveState('saved');
+      router.refresh();
+    } catch {
+      if (seq === saveSeqRef.current) setSaveState('failed');
+    }
+  }
+
+  // Autosave: one second after the last change.
+  useEffect(() => {
+    if (!plan || !dirtyRef.current) return;
+    const timer = window.setTimeout(() => {
+      dirtyRef.current = false;
+      void persist(plan);
+    }, 1000);
+    return () => window.clearTimeout(timer);
+  }, [plan]);
+
+  function saveOpeningTitle() {
+    startTransition(async () => {
+      const response = await fetch('/api/tributes/active', {
+        method: 'PATCH',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ openingTitle: openingTitle.trim() }),
+      });
+      setOpeningSaved(response.ok);
       router.refresh();
     });
   }
-
-  const active = plan?.slots.find((slot) => slot.id === activeSlot) ?? null;
 
   const projection = useMemo(() => {
     if (!plan) return null;
@@ -336,22 +286,39 @@ export function MusicDirectorPanel({
     });
   }, [plan]);
 
-  const projectionClock = projection
-    ? formatTimelineClock(
-        secondsToFrames(projection.projectedDurationSeconds, DEFAULT_FPS),
-        DEFAULT_FPS,
-      )
-    : null;
+  /** Start time of each moment and each song's length, in service order. */
+  const order = useMemo(() => {
+    if (!plan) return [];
+    let cursor = 0;
+    return plan.slots.map((slot) => {
+      const filled = slot.sourceState !== 'empty';
+      const resolved = filled ? resolveCherishedSongDurationMs({ song: slot.song }) : null;
+      const startMs = cursor;
+      if (resolved) cursor += resolved.durationMs;
+      return {
+        slot,
+        filled,
+        startMs,
+        durationMs: resolved?.durationMs ?? 0,
+        estimated: resolved?.estimated ?? false,
+      };
+    });
+  }, [plan]);
+
   const includedMinutes = PACK_FILM_MINUTE_CAPS['life-story'];
+  const includedMs = includedMinutes * 60_000;
+  const totalMs = order.reduce((sum, row) => sum + row.durationMs, 0);
   const overIncluded = projection
     ? filmExceedsPackAllowance(projection.projectedDurationSeconds)
     : false;
+  const anyEstimated = order.some((row) => row.filled && row.estimated);
+  const filledCount = order.filter((row) => row.filled).length;
 
   if (loadState === 'loading' && !plan) {
     return (
       <Card className="!p-7" data-testid="music-director-panel">
         <p className="text-[14px] text-[color:var(--muted)] m-0" role="status">
-          {creatorT(locale, 'creator.music.directorLoading')}
+          {t('creator.music.directorLoading')}
         </p>
       </Card>
     );
@@ -373,11 +340,11 @@ export function MusicDirectorPanel({
     return (
       <Card className="!p-7" data-testid="music-director-panel">
         <ErrorState
-          title={error ?? creatorT(locale, 'creator.music.directorLoadFailed')}
-          body={creatorT(locale, 'creator.music.safe')}
+          title={error ?? t('creator.music.directorLoadFailed')}
+          body={t('creator.music.safe')}
           action={
             <Button variant="secondary" onClick={loadAll}>
-              {creatorT(locale, 'creator.music.retry')}
+              {t('creator.music.retry')}
             </Button>
           }
         />
@@ -387,356 +354,270 @@ export function MusicDirectorPanel({
 
   if (!plan) return null;
 
+  const drawerCurrent = drawerSlot
+    ? (plan.slots.find((slot) => slot.id === drawerSlot)?.song ?? null)
+    : null;
+
+  const pausesAfter = (slotId: MusicDirectorSlotId | null) =>
+    plan.speechPauses.filter((pause) => pause.afterSlot === slotId);
+
+  function pauseRows(slotId: MusicDirectorSlotId | null) {
+    return pausesAfter(slotId).map((pause) => (
+      <li key={pause.id} className="service-pause" data-testid="service-pause">
+        <span className="service-pause-mark" aria-hidden="true" />
+        <label className="service-pause-label">
+          <span className="sr-only">{t('creator.music.order.pauseName')}</span>
+          <input
+            value={pause.label}
+            maxLength={120}
+            onChange={(event) => renameSpeechPause(pause.id, event.target.value)}
+          />
+        </label>
+        <span className="service-pause-note">{t('creator.music.order.pauseNote')}</span>
+        <button
+          type="button"
+          className="service-link"
+          onClick={() => removeSpeechPause(pause.id)}
+        >
+          {t('creator.music.removePause')}
+        </button>
+      </li>
+    ));
+  }
+
+  const saveText =
+    saveState === 'saving'
+      ? t('creator.music.order.saving')
+      : saveState === 'saved'
+        ? t('creator.music.order.saved')
+        : saveState === 'failed'
+          ? t('creator.music.order.saveFailed')
+          : '';
+
   return (
     <div className="grid gap-5" data-testid="music-director-panel">
       {!compact ? (
         <Card className="!p-7">
-          <h2 className="serif text-[33px] m-0 mb-2">{creatorT(locale, 'creator.music.opening')}</h2>
-          <p className="text-[color:var(--muted)] mb-4">{creatorT(locale, 'creator.music.openingHint')}</p>
-          <input
-            className="field mb-4"
-            value={openingTitle}
-            onChange={(e) => setOpeningTitle(e.target.value)}
-            maxLength={180}
-            aria-label={creatorT(locale, 'creator.music.opening')}
-          />
-          <Button disabled={pending} onClick={saveOpeningTitle}>
-            {creatorT(locale, 'creator.music.saveOpening')}
-          </Button>
+          <h2 className="serif text-[30px] m-0 mb-1">{t('creator.music.opening')}</h2>
+          <p className="text-[color:var(--muted)] mt-0 mb-4">{t('creator.music.openingHint')}</p>
+          <div className="flex flex-wrap gap-3 items-center">
+            <input
+              className="field flex-1 min-w-[220px] !mb-0"
+              value={openingTitle}
+              onChange={(e) => {
+                setOpeningTitle(e.target.value);
+                setOpeningSaved(false);
+              }}
+              maxLength={180}
+              aria-label={t('creator.music.opening')}
+            />
+            <Button variant="secondary" disabled={pending} onClick={saveOpeningTitle}>
+              {openingSaved ? t('creator.music.order.saved') : t('creator.music.saveOpening')}
+            </Button>
+          </div>
         </Card>
       ) : null}
 
-      <Card className="!p-7">
-        <h2 className="serif text-[33px] m-0 mb-2">{creatorT(locale, 'creator.music.directorTitle')}</h2>
-        <p className="text-[color:var(--muted)] mb-4">{creatorT(locale, 'creator.music.directorIntro')}</p>
-
-        {projection && projection.songCount > 0 && projectionClock ? (
+      <section className="service-card" aria-labelledby="service-order-title">
+        <header className="service-head">
+          <div>
+            <h2 id="service-order-title" className="service-title">
+              {t('creator.music.order.title')}
+            </h2>
+            <p className="service-intro">{t('creator.music.directorIntro')}</p>
+          </div>
           <div
-            className="mb-5 rounded-[9px] bg-[color:var(--cinema-soft)] px-4 py-3"
+            className={`service-total ${overIncluded ? 'is-over' : ''}`}
             data-testid="music-projected-length"
             role="status"
           >
-            <p className="text-[15px] m-0 mb-1">
-              {creatorT(locale, 'creator.music.projectedLength').replace('{clock}', projectionClock)}
-            </p>
-            <p className="text-[14px] text-[color:var(--muted)] m-0">
-              {overIncluded
-                ? creatorT(locale, 'creator.music.projectedUpgrade').replace(
-                    '{minutes}',
-                    String(includedMinutes),
-                  )
-                : creatorT(locale, 'creator.music.projectedOk')}
-              {projection.usedSongDurationEstimate
-                ? ` ${creatorT(locale, 'creator.pack.projectedEstimateNote')}`
-                : ''}
-            </p>
+            <span className="service-total-clock">
+              {anyEstimated ? '≈ ' : ''}
+              {formatSongLength(totalMs) || '0:00'}
+            </span>
+            <span className="service-total-max">
+              {t('creator.music.order.ofMax').replace('{max}', `${includedMinutes}:00`)}
+            </span>
           </div>
-        ) : null}
+        </header>
 
         <div
-          className="grid gap-3 mb-5 grid-cols-2 sm:grid-cols-3"
-          role="tablist"
-          aria-label={creatorT(locale, 'creator.music.songMomentsLabel')}
-          onKeyDown={(event) => {
-            if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft' && event.key !== 'Home' && event.key !== 'End') {
-              return;
-            }
-            event.preventDefault();
-            const ids = plan.slots.map((slot) => slot.id);
-            const index = ids.indexOf(activeSlot);
-            let next = index;
-            if (event.key === 'ArrowRight') next = (index + 1) % ids.length;
-            if (event.key === 'ArrowLeft') next = (index - 1 + ids.length) % ids.length;
-            if (event.key === 'Home') next = 0;
-            if (event.key === 'End') next = ids.length - 1;
-            const nextId = ids[next];
-            if (nextId) {
-              setActiveSlot(nextId);
-              const tab = document.getElementById(`music-tab-${nextId}`);
-              tab?.focus();
-            }
-          }}
+          className={`service-ribbon ${overIncluded ? 'is-over' : ''}`}
+          aria-hidden="true"
         >
-          {plan.slots.map((slot) => {
-            const selected = slot.id === activeSlot;
-            return (
-              <button
-                key={slot.id}
-                id={`music-tab-${slot.id}`}
-                type="button"
-                role="tab"
-                aria-selected={selected}
-                aria-controls={`music-panel-${slot.id}`}
-                tabIndex={selected ? 0 : -1}
-                className={`rounded-[9px] min-h-[84px] px-4 py-3 text-left border-0 ${
-                  selected ? 'bg-[color:var(--cinema-soft)]' : 'bg-[color:var(--bg)]'
-                }`}
-                onClick={() => setActiveSlot(slot.id)}
-              >
-                <div className="font-medium text-[18px]">{slotLabel(slot.id)}</div>
-                <div className="text-[14px] text-[color:var(--muted)] mt-1">
-                  {slot.song.title || creatorT(locale, SOURCE_LABEL_KEYS[slot.sourceState])}
-                </div>
-                {slot.song.title ? (
-                  <div className="text-[12px] mt-2 text-[color:var(--primary)]">
-                    {creatorT(locale, SOURCE_LABEL_KEYS[slot.sourceState])}
-                  </div>
-                ) : null}
-              </button>
-            );
-          })}
-        </div>
-
-        {active ? (
-          <div
-            className="grid gap-4 mb-5"
-            role="tabpanel"
-            id={`music-panel-${active.id}`}
-            aria-labelledby={`music-tab-${active.id}`}
-            data-testid={`music-slot-${active.id}`}
-          >
-            <div className="grid gap-3 md:grid-cols-2">
-              <label className="text-[14px] text-[color:var(--muted)]">
-                {creatorT(locale, 'creator.music.songTitle')}
-                <input
-                  className="field mt-1"
-                  value={active.song.title}
-                  onChange={(e) =>
-                    updateSlot(active.id, {
-                      song: {
-                        ...active.song,
-                        title: e.target.value,
-                        catalogTrackKey: null,
-                        durationMs: null,
-                      },
-                    })
-                  }
-                  maxLength={160}
-                />
-              </label>
-              <label className="text-[14px] text-[color:var(--muted)]">
-                {creatorT(locale, 'creator.music.songArtist')}
-                <input
-                  className="field mt-1"
-                  value={active.song.artist}
-                  onChange={(e) =>
-                    updateSlot(active.id, {
-                      song: {
-                        ...active.song,
-                        artist: e.target.value,
-                        catalogTrackKey: null,
-                        durationMs: null,
-                      },
-                    })
-                  }
-                  maxLength={160}
-                />
-              </label>
-            </div>
-
-            <label className="text-[14px] text-[color:var(--muted)]">
-              {creatorT(locale, 'creator.music.songLink')}
-              <input
-                className="field mt-1"
-                value={active.song.linkUrl ?? ''}
-                placeholder="https://open.spotify.com/… or Apple Music / YouTube"
-                onChange={(e) => {
-                  const linkUrl = e.target.value.trim() || null;
-                  updateSlot(active.id, {
-                    song: {
-                      ...active.song,
-                      linkUrl,
-                      linkPlatform: linkUrl ? detectPlatform(linkUrl) : null,
-                      catalogTrackKey: null,
-                      durationMs: null,
-                    },
-                  });
-                }}
-                maxLength={500}
+          {order
+            .filter((row) => row.filled)
+            .map((row) => (
+              <span
+                key={row.slot.id}
+                className={`service-ribbon-part ${row.estimated ? 'is-estimate' : ''}`}
+                style={{ width: `${Math.min(100, (row.durationMs / includedMs) * 100)}%` }}
+                title={`${slotLabel(row.slot.id)} ${formatSongLength(row.durationMs)}`}
               />
-              <span className="block text-[12px] mt-1">
-                {creatorT(locale, 'creator.music.songLinkHint')}
-              </span>
-            </label>
+            ))}
+        </div>
+        <p className="service-ribbon-note">
+          {overIncluded
+            ? t('creator.music.projectedUpgrade').replace('{minutes}', String(includedMinutes))
+            : filledCount === 0
+              ? t('creator.music.order.startHint')
+              : t('creator.music.projectedOk')}
+          {anyEstimated ? ` ${t('creator.pack.projectedEstimateNote')}` : ''}
+        </p>
 
-            <div className="flex flex-wrap gap-3">
-              <Button
-                variant="ghost"
-                disabled={pending}
-                onClick={() =>
-                  updateSlot(active.id, {
-                    sourceState: 'empty',
-                    song: emptySong(),
-                  })
-                }
-              >
-                {creatorT(locale, 'creator.music.clearSlot')}
-              </Button>
-            </div>
-          </div>
-        ) : null}
-
-        {/* The song catalog is only for development; families type their songs. */}
-        {tracks.length > 0 ? (
-          <>
-        <label className="text-[14px] text-[color:var(--muted)] block mb-3">
-          {creatorT(locale, 'creator.music.search')}
-          <input
-            className="field mt-1"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder={creatorT(locale, 'creator.music.searchPlaceholder')}
-          />
-        </label>
-
-        <div className="grid gap-3 mb-5 max-h-[320px] overflow-auto">
-          {filteredTracks.map((track) => {
-            const selected = active?.song.catalogTrackKey === track.trackId;
+        <ol className="service-list">
+          {pauseRows(null)}
+          {order.map((row) => {
+            const { slot } = row;
+            const song = slot.song;
+            const platform = song.linkPlatform ? PLATFORM_NAMES[song.linkPlatform] : null;
             return (
-              <div
-                key={track.trackId}
-                className={`catalog-track rounded-[9px] min-h-[72px] px-4 py-3 ${
-                  selected ? 'bg-[color:var(--cinema-soft)]' : 'bg-[color:var(--bg)]'
-                }`}
-              >
-                <button
-                  type="button"
-                  className="catalog-track-preview text-[23px] bg-transparent border-0 p-0"
-                  aria-label={creatorT(locale, 'creator.music.preview')}
-                  aria-pressed={previewingId === track.trackId}
-                  onClick={() => previewTrack(track)}
+              <Fragment key={slot.id}>
+                <li
+                  className={`service-row ${row.filled ? 'is-filled' : 'is-empty'}`}
+                  data-testid={`music-slot-${slot.id}`}
                 >
-                  {previewingId === track.trackId ? '■' : '▷'}
-                </button>
-                <button
-                  type="button"
-                  disabled={pending}
-                  className="catalog-track-title text-left bg-transparent border-0 p-0"
-                  onClick={() => chooseCatalogTrack(track)}
-                >
-                  <div className="font-medium text-[17px]">{track.title}</div>
-                  <div className="text-[14px] text-[color:var(--muted)]">
-                    {track.artistDisplay ?? track.mood}
-                    {track.momentTags?.length ? ` · ${track.momentTags.join(', ')}` : ''}
-                  </div>
-                </button>
-                <span className="catalog-track-status text-[12px] text-[color:var(--muted)]">
-                  {selected ? creatorT(locale, 'creator.music.selected') : creatorT(locale, 'creator.music.useSong')}
-                </span>
-              </div>
+                  <span className="service-time">
+                    {row.filled ? formatSongLength(row.startMs) || '0:00' : ''}
+                  </span>
+                  <span className="service-moment">{slotLabel(slot.id)}</span>
+                  {row.filled ? (
+                    <div className="service-song">
+                      <SongCover src={song.artworkUrl} size={56} />
+                      <div className="service-song-text">
+                        <span className="service-song-title">{song.title || song.linkUrl}</span>
+                        <span className="service-song-meta">
+                          {[song.artist, song.albumTitle].filter(Boolean).join(', ')}
+                        </span>
+                        <span className="service-song-actions">
+                          <button
+                            type="button"
+                            className="service-link"
+                            onClick={() => setDrawerSlot(slot.id)}
+                          >
+                            {t('creator.music.order.change')}
+                          </button>
+                          <button
+                            type="button"
+                            className="service-link"
+                            onClick={() => setSlotSong(slot.id, emptySong())}
+                          >
+                            {t('creator.music.order.clear')}
+                          </button>
+                          {song.linkUrl && platform ? (
+                            <a
+                              className="service-link"
+                              href={song.linkUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                            >
+                              {platform}
+                            </a>
+                          ) : null}
+                        </span>
+                      </div>
+                      <span className="service-song-length">
+                        {row.estimated ? '≈ ' : ''}
+                        {formatSongLength(row.durationMs)}
+                      </span>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      className="service-choose"
+                      onClick={() => setDrawerSlot(slot.id)}
+                      data-testid={`music-choose-${slot.id}`}
+                    >
+                      <span className="service-choose-plus" aria-hidden="true">
+                        +
+                      </span>
+                      <span>
+                        {t('creator.music.order.choose')}
+                        <span className="sr-only">: {slotLabel(slot.id)}</span>
+                      </span>
+                    </button>
+                  )}
+                </li>
+                {pauseRows(slot.id)}
+                <li className="service-gap">
+                  <button
+                    type="button"
+                    className="service-add-pause"
+                    onClick={() => addSpeechPause(slot.id)}
+                  >
+                    {t('creator.music.addPauseAfter').replace('{slot}', slotLabel(slot.id))}
+                  </button>
+                </li>
+              </Fragment>
             );
           })}
-          {filteredTracks.length === 0 ? (
-            <p className="text-[14px] text-[color:var(--muted)] m-0">
-              {creatorT(locale, 'creator.music.noSearchHits')}
-            </p>
+        </ol>
+
+        <footer className="service-foot">
+          <span className="service-save" role="status" data-testid="music-director-status">
+            {saveText}
+          </span>
+          {saveState === 'failed' ? (
+            <button type="button" className="service-link" onClick={() => void persist(plan)}>
+              {t('creator.music.retry')}
+            </button>
           ) : null}
-        </div>
-          </>
-        ) : null}
+          <span className="service-foot-note">{t('creator.music.order.funeralNote')}</span>
+        </footer>
 
-        <section className="mb-5" aria-labelledby="speech-pauses-heading">
-          <h3 id="speech-pauses-heading" className="serif text-[24px] m-0 mb-2">
-            {creatorT(locale, 'creator.music.pausesTitle')}
-          </h3>
-          <p className="text-[color:var(--muted)] text-[14px] mb-3">
-            {creatorT(locale, 'creator.music.pausesIntro')}
-          </p>
-          <div className="flex flex-wrap gap-2 mb-3">
-            {plan.slots.map((slot) => (
-              <Button
-                key={`pause-${slot.id}`}
-                variant="secondary"
-                disabled={pending}
-                onClick={() => addSpeechPause(slot.id)}
-              >
-                {creatorT(locale, 'creator.music.addPauseAfter').replace('{slot}', slotLabel(slot.id))}
-              </Button>
-            ))}
-          </div>
-          {plan.speechPauses.length === 0 ? (
-            <p className="text-[14px] text-[color:var(--muted)] m-0">
-              {creatorT(locale, 'creator.music.noPauses')}
+        {tracks.length > 0 ? (
+          <div className="service-dev">
+            <label className="flex items-start gap-3 text-[14px]">
+              <input
+                type="checkbox"
+                checked={plan.rightsConfirmed}
+                onChange={(e) =>
+                  changePlan((prev) => ({ ...prev, rightsConfirmed: e.target.checked }))
+                }
+              />
+              <span>{t('creator.music.rights')}</span>
+            </label>
+            <Button
+              variant="secondary"
+              disabled={saveState === 'saving' || !plan.rightsConfirmed}
+              onClick={() => void persist(plan, 'apply')}
+            >
+              {t('creator.music.addToFilm')}
+            </Button>
+            <p className="text-[13px] text-[color:var(--muted)] m-0">
+              {applied
+                ? t('creator.music.filmHasMusic').replace('{count}', String(clipCount))
+                : hasTimeline
+                  ? t('creator.music.applyHintFamily')
+                  : t('creator.music.needFilmHint')}
             </p>
-          ) : (
-            <ul className="list-none p-0 m-0 grid gap-2">
-              {plan.speechPauses.map((pause) => (
-                <li
-                  key={pause.id}
-                  className="rounded-[9px] bg-[color:var(--bg)] px-4 py-3 flex flex-wrap items-center justify-between gap-3"
-                >
-                  <div>
-                    <div className="font-medium text-[15px]">{pause.label}</div>
-                    <div className="text-[14px] text-[color:var(--muted)]">
-                      {pause.afterSlot
-                        ? creatorT(locale, 'creator.music.pauseAfter').replace(
-                            '{slot}',
-                            slotLabel(pause.afterSlot),
-                          )
-                        : creatorT(locale, 'creator.music.pauseBefore')}
-                      {pause.waitingNote ? ` · ${pause.waitingNote}` : ''}
-                    </div>
-                  </div>
-                  <Button variant="ghost" disabled={pending} onClick={() => removeSpeechPause(pause.id)}>
-                    {creatorT(locale, 'creator.music.removePause')}
-                  </Button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-
-        <label className="flex items-start gap-3 text-[14px] mb-4">
-          <input
-            type="checkbox"
-            checked={plan.rightsConfirmed}
-            disabled={pending}
-            onChange={(e) =>
-              setPlan((prev) => (prev ? { ...prev, rightsConfirmed: e.target.checked } : prev))
-            }
-          />
-          <span>{creatorT(locale, 'creator.music.rights')}</span>
-        </label>
-
-        <div className="flex flex-wrap gap-3 mb-3">
-          <Button variant="secondary" disabled={pending} onClick={() => run('save')}>
-            {pending ? creatorT(locale, 'creator.music.working') : creatorT(locale, 'creator.music.saveChoices')}
-          </Button>
-          <Button
-            disabled={pending || !plan.rightsConfirmed}
-            onClick={() => run('apply')}
-          >
-            {pending ? creatorT(locale, 'creator.music.working') : creatorT(locale, 'creator.music.addToFilm')}
-          </Button>
-        </div>
-
-        <p className="text-[14px] text-[color:var(--muted)] m-0 mb-2" data-testid="music-director-status">
-          {applied
-            ? creatorT(locale, 'creator.music.filmHasMusic').replace('{count}', String(clipCount))
-            : hasTimeline
-              ? creatorT(locale, 'creator.music.applyHintFamily')
-              : creatorT(locale, 'creator.music.needFilmHint')}
-        </p>
-        <p className="text-[12px] text-[color:var(--muted)] m-0 mb-2">
-          {creatorT(locale, 'creator.music.sourceTruth')}
-        </p>
-        <p className="text-[12px] text-[color:var(--accent)] m-0 mb-2">
-          {creatorT(locale, 'creator.music.voiceBlocked')}
-        </p>
-        {previewNote ? (
-          <p className="text-[12px] text-[color:var(--muted)] m-0 mb-2">{previewNote}</p>
+            {error ? (
+              <p className="text-[14px] text-[color:var(--accent)] m-0" role="alert">
+                {error}
+              </p>
+            ) : null}
+          </div>
         ) : null}
-        {status ? (
-          <p className="text-[14px] text-[color:var(--primary)] m-0 mb-2" role="status">
-            {status}
-          </p>
-        ) : null}
-        {error ? (
-          <p className="text-[14px] text-[color:var(--accent)] m-0" role="alert">
-            {error}
-          </p>
-        ) : null}
-      </Card>
+      </section>
+
+      <SongSearchDrawer
+        open={drawerSlot !== null}
+        locale={locale}
+        slotLabel={drawerSlot ? slotLabel(drawerSlot) : ''}
+        current={drawerCurrent}
+        devTracks={tracks.map((track) => ({
+          trackId: track.trackId,
+          title: track.title,
+          artistDisplay: track.artistDisplay,
+          durationMs: track.durationMs,
+          previewUrl: track.previewUrl,
+        }))}
+        onClose={() => setDrawerSlot(null)}
+        onChoose={(song) => {
+          if (drawerSlot) setSlotSong(drawerSlot, song);
+          setDrawerSlot(null);
+        }}
+      />
     </div>
   );
 }

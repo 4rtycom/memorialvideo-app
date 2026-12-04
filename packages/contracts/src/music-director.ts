@@ -56,6 +56,16 @@ export const musicSongReferenceSchema = z.object({
    */
   durationMs: z.number().int().positive().max(60 * 60 * 1000).nullable().default(null),
   notes: z.string().trim().max(280).default(''),
+  /** Album name from the song search, shown to the family and the funeral company. */
+  albumTitle: z.string().trim().max(200).nullable().default(null),
+  /** Cover art (https only) from the song search. Display only. */
+  artworkUrl: z
+    .string()
+    .trim()
+    .max(500)
+    .regex(/^https:\/\//)
+    .nullable()
+    .default(null),
 });
 export type MusicSongReference = z.infer<typeof musicSongReferenceSchema>;
 
@@ -72,6 +82,8 @@ export const musicDirectorSlotSchema = z.object({
     catalogTrackKey: null,
     durationMs: null,
     notes: '',
+    albumTitle: null,
+    artworkUrl: null,
   }),
 });
 export type MusicDirectorSlot = z.infer<typeof musicDirectorSlotSchema>;

@@ -40,6 +40,8 @@ export function defaultMusicDirectorSlots(): MusicDirectorSlot[] {
       catalogTrackKey: null,
       durationMs: null,
       notes: '',
+      albumTitle: null,
+      artworkUrl: null,
     },
   }));
 }
@@ -61,6 +63,8 @@ export function defaultMusicDirectorPlan(partial?: {
         catalogTrackKey: track.trackId,
         durationMs: track.durationMs,
         notes: '',
+        albumTitle: null,
+        artworkUrl: null,
       };
       memories.sourceState = inferSourceState(memories.song, {
         preferVenue: false,
@@ -257,6 +261,8 @@ export function ceremonyPlanToMusicDirector(input: {
       catalogTrackKey: track.trackId,
       durationMs: track.durationMs as number | null,
       notes: '',
+      albumTitle: null as string | null,
+      artworkUrl: null as string | null,
     };
     return {
       ...slot,

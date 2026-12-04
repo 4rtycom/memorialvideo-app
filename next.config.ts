@@ -64,8 +64,9 @@ const nextConfig: NextConfig = {
               "default-src 'self'",
               "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
               "style-src 'self' 'unsafe-inline'",
-              withStorage("img-src 'self' data: blob:"),
-              withStorage("media-src 'self' blob: data:"),
+              // Song search: Apple Music cover art and 30-second previews.
+              withStorage("img-src 'self' data: blob: https://*.mzstatic.com"),
+              withStorage("media-src 'self' blob: data: https://*.itunes.apple.com https://*.mzstatic.com"),
               "font-src 'self' data:",
               withStorage("connect-src 'self'"),
               "frame-ancestors 'none'",
