@@ -142,13 +142,13 @@ async function completePasswordResetUnlocked(token: string, password: string): P
 }
 
 export function registerAccount(...args: Parameters<typeof registerAccountUnlocked>): ReturnType<typeof registerAccountUnlocked> {
-  return withStoreLock(() => registerAccountUnlocked(...args));
+  return withStoreLock(() => registerAccountUnlocked(...args), ['accounts']);
 }
 
 export function createPasswordReset(...args: Parameters<typeof createPasswordResetUnlocked>): ReturnType<typeof createPasswordResetUnlocked> {
-  return withStoreLock(() => createPasswordResetUnlocked(...args));
+  return withStoreLock(() => createPasswordResetUnlocked(...args), ['accounts']);
 }
 
 export function completePasswordReset(...args: Parameters<typeof completePasswordResetUnlocked>): ReturnType<typeof completePasswordResetUnlocked> {
-  return withStoreLock(() => completePasswordResetUnlocked(...args));
+  return withStoreLock(() => completePasswordResetUnlocked(...args), ['accounts']);
 }

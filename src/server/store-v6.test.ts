@@ -157,6 +157,30 @@ describe('store v6: one record per tribute', () => {
     expect((await store.getTribute(b.publicId))?.memories).toHaveLength(6);
   });
 
+  it('loses nothing when many memorials, accounts and new memorials change at once', async () => {
+    const accounts = await import('./accounts');
+    const store = await import('./store');
+    const tributes = [];
+    for (let i = 0; i < 6; i += 1) tributes.push(await store.createTribute({ displayName: `T${i}` }));
+    const created = await Promise.all([
+      ...tributes.flatMap((t) =>
+        Array.from({ length: 5 }, (_, m) => store.addMemory(t.publicId, { title: `${t.publicId}-${m}`, alreadyReady: true })),
+      ),
+      ...Array.from({ length: 4 }, (_, i) => accounts.registerAccount(`stress${i}@example.com`, 'a long enough password')),
+      ...Array.from({ length: 4 }, (_, i) => store.createTribute({ displayName: `New ${i}` })),
+      ...tributes.map((t) => store.updateTribute(t.publicId, { about: `about ${t.publicId}` })),
+    ]);
+    expect(created.every(Boolean)).toBe(true);
+    for (const t of tributes) {
+      const saved = await store.getTribute(t.publicId);
+      expect(saved?.memories).toHaveLength(5);
+      expect(saved?.about).toBe(`about ${t.publicId}`);
+    }
+    const all = await store.loadCreatorStore({ tributes: 'all' });
+    expect(Object.keys(all.tributes)).toHaveLength(10);
+    expect(Object.keys(all.accounts)).toHaveLength(4);
+  });
+
   it('keeps accounts written by one request when another changes a tribute', async () => {
     const accounts = await import('./accounts');
     const store = await import('./store');
@@ -172,42 +196,10 @@ describe('store v6: one record per tribute', () => {
   });
 
   it('works against Upstash commands (MGET / MSET / DEL)', async () => {
-    const redis = new Map<string, string>();
-    vi.spyOn(globalThis, 'fetch').mockImplementation(async (_url, init) => {
-      const command = JSON.parse(String(init?.body)) as Array<string | number>;
-      const [name, ...args] = command;
-      let result: unknown = null;
-      switch (String(name).toUpperCase()) {
-        case 'GET':
-          result = redis.get(String(args[0])) ?? null;
-          break;
-        case 'SET':
-          if (args.includes('NX') && redis.has(String(args[0]))) result = null;
-          else {
-            redis.set(String(args[0]), String(args[1]));
-            result = 'OK';
-          }
-          break;
-        case 'MGET':
-          result = args.map((key) => redis.get(String(key)) ?? null);
-          break;
-        case 'MSET':
-          for (let i = 0; i < args.length; i += 2) redis.set(String(args[i]), String(args[i + 1]));
-          result = 'OK';
-          break;
-        case 'DEL':
-          for (const key of args) redis.delete(String(key));
-          result = args.length;
-          break;
-        case 'EVAL':
-          redis.delete(String(args[2]));
-          result = 1;
-          break;
-        default:
-          result = null;
-      }
-      return new Response(JSON.stringify({ result }), { status: 200 });
-    });
+    const { fakeUpstash } = await import('./fake-upstash.testutil');
+    const upstash = fakeUpstash();
+    const redis = upstash.redis;
+    vi.spyOn(globalThis, 'fetch').mockImplementation(upstash.handle);
     process.env.KV_REST_API_URL = 'https://kv.example.test';
     process.env.KV_REST_API_TOKEN = 'token';
     const persistence = await import('./persistence');
@@ -225,6 +217,8 @@ describe('store v6: one record per tribute', () => {
     expect((await store.getTribute(created.publicId))?.about).toBe('Stored in Redis');
     await store.deleteTribute(created.publicId);
     expect(redis.has(`mv:creator:v6:t:${created.publicId}`)).toBe(false);
+    // Every lock was released again.
+    expect([...redis.keys()].filter((key) => key.startsWith('mv:store:lock'))).toEqual([]);
     delete process.env.KV_REST_API_URL;
     delete process.env.KV_REST_API_TOKEN;
     persistence.resetPersistenceCacheForTests();

@@ -134,4 +134,12 @@ Op besluit van de eigenaar verkoopt de app nu één product: Memorialvideo, €4
 - Uitnodigings- en deellinks worden via de index gevonden, zonder alle herdenkingen te laden.
 - Gemeten lokaal met 1.000 herdenkingen: ~10 ms per wijziging, ~3 ms per leesactie.
 - Tests: `src/server/store-v6.test.ts` (migratie, alleen gewijzigde records, index, verwijderen, gelijktijdige wijzigingen, KV-commando's).
-- Let op bij livegang: er is nog één globale schrijfvergrendeling. Die is correct maar beperkt de schrijfsnelheid bij veel gelijktijdig verkeer; een vergrendeling per herdenking is de logische volgende stap.
+
+## Wijziging: vergrendeling per herdenking
+
+- Wijzigingen aan verschillende herdenkingen lopen nu tegelijk; alleen wijzigingen aan dezelfde herdenking wachten op elkaar (slot `t:<publicId>`).
+- Gedeelde gegevens hebben een eigen slot: `accounts`, `orders`, `guestSessions` en een kort `meta`-slot voor het bijwerken van de index.
+- Een globaal slot blijft alleen voor betaal-webhooks en testfixtures; het wacht op alle lopende wijzigingen en houdt nieuwe tegen.
+- Tussen Vercel-instanties werkt dit via atomaire Lua-scripts in Upstash/KV (sleutels `mv:store:lock` en `mv:store:lock:k:*`, verlopen na 30 s). Upstash moet `EVAL` en `KEYS` in scripts toestaan; dat is standaard zo.
+- Lokaal gemeten: 100 gelijktijdige wijzigingen op 100 herdenkingen 275 ms (was 503 ms). Op KV is de winst groter, omdat netwerkwachttijd niet meer op elkaar wacht.
+- Tests: `store-lock.test.ts` (parallel, volgorde, globaal versus per herdenking, genest) en een stresstest in `store-v6.test.ts`.

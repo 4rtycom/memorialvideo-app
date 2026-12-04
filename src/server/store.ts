@@ -43,7 +43,7 @@ import {
   type ProposedPlanId,
 } from '@memorialvideo/domain';
 import { z } from 'zod';
-import { withStoreLock } from './store-lock';
+import { tributeLock, withStoreLock } from './store-lock';
 import { META_KEY, shardBackend, tributeKey } from './store-shards';
 import { creatorEnv } from './env';
 import { isIngestTerminal, isVideoMemory, nextIngestStatus } from './ingest';
@@ -793,7 +793,7 @@ async function ensureMigrated(): Promise<void> {
           meta.accounts = legacy.accounts;
         }
         await backend.put([[META_KEY, JSON.stringify(meta)]]);
-      });
+      }, ['migration']);
     })().catch((error: unknown) => {
       migration = null;
       throw error;
@@ -927,23 +927,28 @@ async function writeStore(store: CreatorStore): Promise<void> {
     ? [...snapshot.tributes.keys()].filter((id) => !(id in checked.tributes))
     : [];
 
-  // Merge with the meta as it is now, so concurrent writers outside the lock lose nothing.
-  const current = await readMeta();
-  const before = snapshot?.meta;
-  const meta: StoreMeta = {
-    version: 6,
-    index: { ...current.index },
-    guestSessions: mergeMap(current.guestSessions, before?.guestSessions, checked.guestSessions),
-    orders: mergeMap(current.orders, before?.orders, checked.orders),
-    paymentEvents: mergeMap(current.paymentEvents, before?.paymentEvents, checked.paymentEvents),
-    accounts: mergeMap(current.accounts, before?.accounts, checked.accounts),
-  };
-  for (const [id, tribute] of written) meta.index[id] = indexEntryFor(tribute);
-  for (const id of deleted) delete meta.index[id];
-
   if (puts.length > 0) await backend.put(puts);
-  const metaJson = JSON.stringify(meta);
-  if (metaJson !== JSON.stringify(current)) await backend.put([[META_KEY, metaJson]]);
+
+  // Merge with the meta as it is now, under its own short lock: changes to other
+  // memorials run in parallel and update the same meta record.
+  const before = snapshot?.meta;
+  const meta = await withStoreLock(async () => {
+    const current = await readMeta();
+    const next: StoreMeta = {
+      version: 6,
+      index: { ...current.index },
+      guestSessions: mergeMap(current.guestSessions, before?.guestSessions, checked.guestSessions),
+      orders: mergeMap(current.orders, before?.orders, checked.orders),
+      paymentEvents: mergeMap(current.paymentEvents, before?.paymentEvents, checked.paymentEvents),
+      accounts: mergeMap(current.accounts, before?.accounts, checked.accounts),
+    };
+    for (const [id, tribute] of written) next.index[id] = indexEntryFor(tribute);
+    for (const id of deleted) delete next.index[id];
+    const metaJson = JSON.stringify(next);
+    if (metaJson !== JSON.stringify(current)) await backend.put([[META_KEY, metaJson]]);
+    return next;
+  }, ['meta']);
+
   if (deleted.length > 0) await backend.del(deleted.map(tributeKey));
 
   // The same store object may be written again: it now matches what is stored.
@@ -1225,7 +1230,7 @@ async function persistFamilySongsFilmUnlocked(input: {
 export function persistFamilySongsFilm(
   ...args: Parameters<typeof persistFamilySongsFilmUnlocked>
 ): ReturnType<typeof persistFamilySongsFilmUnlocked> {
-  return withStoreLock(() => persistFamilySongsFilmUnlocked(...args));
+  return withStoreLock(() => persistFamilySongsFilmUnlocked(...args), [tributeLock(args[0].publicId)]);
 }
 
 async function persistGuidedAudioPendingUnlocked(
@@ -3503,79 +3508,79 @@ export async function listTributeAssetIndex(): Promise<Array<{ publicId: string;
 
 /* ---- serialised store changes: each public mutator runs under the store lock ---- */
 export function createTribute(...args: Parameters<typeof createTributeUnlocked>): ReturnType<typeof createTributeUnlocked> {
-  return withStoreLock(() => createTributeUnlocked(...args));
+  return withStoreLock(() => createTributeUnlocked(...args), ['tribute-create']);
 }
 
 export function updateTribute(...args: Parameters<typeof updateTributeUnlocked>): ReturnType<typeof updateTributeUnlocked> {
-  return withStoreLock(() => updateTributeUnlocked(...args));
+  return withStoreLock(() => updateTributeUnlocked(...args), [tributeLock(args[0])]);
 }
 
 export function persistCeremonyMusicApply(...args: Parameters<typeof persistCeremonyMusicApplyUnlocked>): ReturnType<typeof persistCeremonyMusicApplyUnlocked> {
-  return withStoreLock(() => persistCeremonyMusicApplyUnlocked(...args));
+  return withStoreLock(() => persistCeremonyMusicApplyUnlocked(...args), [tributeLock(args[0].publicId)]);
 }
 
 export function persistGuidedAudioPending(...args: Parameters<typeof persistGuidedAudioPendingUnlocked>): ReturnType<typeof persistGuidedAudioPendingUnlocked> {
-  return withStoreLock(() => persistGuidedAudioPendingUnlocked(...args));
+  return withStoreLock(() => persistGuidedAudioPendingUnlocked(...args), [tributeLock(args[0])]);
 }
 
 export function persistGuidedAudioApply(...args: Parameters<typeof persistGuidedAudioApplyUnlocked>): ReturnType<typeof persistGuidedAudioApplyUnlocked> {
-  return withStoreLock(() => persistGuidedAudioApplyUnlocked(...args));
+  return withStoreLock(() => persistGuidedAudioApplyUnlocked(...args), [tributeLock(args[0].publicId)]);
 }
 
 export function updatePeopleConsent(...args: Parameters<typeof updatePeopleConsentUnlocked>): ReturnType<typeof updatePeopleConsentUnlocked> {
-  return withStoreLock(() => updatePeopleConsentUnlocked(...args));
+  return withStoreLock(() => updatePeopleConsentUnlocked(...args), [tributeLock(args[0])]);
 }
 
 export function upsertPeopleProfile(...args: Parameters<typeof upsertPeopleProfileUnlocked>): ReturnType<typeof upsertPeopleProfileUnlocked> {
-  return withStoreLock(() => upsertPeopleProfileUnlocked(...args));
+  return withStoreLock(() => upsertPeopleProfileUnlocked(...args), [tributeLock(args[0])]);
 }
 
 export function addMemory(...args: Parameters<typeof addMemoryUnlocked>): ReturnType<typeof addMemoryUnlocked> {
-  return withStoreLock(() => addMemoryUnlocked(...args));
+  return withStoreLock(() => addMemoryUnlocked(...args), [tributeLock(args[0])]);
 }
 
 export function advanceIngestJobs(...args: Parameters<typeof advanceIngestJobsUnlocked>): ReturnType<typeof advanceIngestJobsUnlocked> {
-  return withStoreLock(() => advanceIngestJobsUnlocked(...args));
+  return withStoreLock(() => advanceIngestJobsUnlocked(...args), [tributeLock(args[0])]);
 }
 
 export function attachMemoryBytes(...args: Parameters<typeof attachMemoryBytesUnlocked>): ReturnType<typeof attachMemoryBytesUnlocked> {
-  return withStoreLock(() => attachMemoryBytesUnlocked(...args));
+  return withStoreLock(() => attachMemoryBytesUnlocked(...args), [tributeLock(args[0])]);
 }
 
 export function markMemoryRejected(...args: Parameters<typeof markMemoryRejectedUnlocked>): ReturnType<typeof markMemoryRejectedUnlocked> {
-  return withStoreLock(() => markMemoryRejectedUnlocked(...args));
+  return withStoreLock(() => markMemoryRejectedUnlocked(...args), [tributeLock(args[0])]);
 }
 
 export function saveTimeline(...args: Parameters<typeof saveTimelineUnlocked>): ReturnType<typeof saveTimelineUnlocked> {
-  return withStoreLock(() => saveTimelineUnlocked(...args));
+  return withStoreLock(() => saveTimelineUnlocked(...args), [tributeLock(args[0])]);
 }
 
 export function undoTimeline(...args: Parameters<typeof undoTimelineUnlocked>): ReturnType<typeof undoTimelineUnlocked> {
-  return withStoreLock(() => undoTimelineUnlocked(...args));
+  return withStoreLock(() => undoTimelineUnlocked(...args), [tributeLock(args[0])]);
 }
 
 export function removeMemory(...args: Parameters<typeof removeMemoryUnlocked>): ReturnType<typeof removeMemoryUnlocked> {
-  return withStoreLock(() => removeMemoryUnlocked(...args));
+  return withStoreLock(() => removeMemoryUnlocked(...args), [tributeLock(args[0])]);
 }
 
 export function retryFailedMemory(...args: Parameters<typeof retryFailedMemoryUnlocked>): ReturnType<typeof retryFailedMemoryUnlocked> {
-  return withStoreLock(() => retryFailedMemoryUnlocked(...args));
+  return withStoreLock(() => retryFailedMemoryUnlocked(...args), [tributeLock(args[0])]);
 }
 
 export function advanceFirstFilm(...args: Parameters<typeof advanceFirstFilmUnlocked>): ReturnType<typeof advanceFirstFilmUnlocked> {
-  return withStoreLock(() => advanceFirstFilmUnlocked(...args));
+  return withStoreLock(() => advanceFirstFilmUnlocked(...args), [tributeLock(args[0])]);
 }
 
 export function fulfillLocalMemorialPack(...args: Parameters<typeof fulfillLocalMemorialPackUnlocked>): ReturnType<typeof fulfillLocalMemorialPackUnlocked> {
-  return withStoreLock(() => fulfillLocalMemorialPackUnlocked(...args));
+  return withStoreLock(() => fulfillLocalMemorialPackUnlocked(...args), [tributeLock(args[0])]);
 }
 
 export function createPendingCheckoutOrder(...args: Parameters<typeof createPendingCheckoutOrderUnlocked>): ReturnType<typeof createPendingCheckoutOrderUnlocked> {
-  return withStoreLock(() => createPendingCheckoutOrderUnlocked(...args));
+  return withStoreLock(() => createPendingCheckoutOrderUnlocked(...args), [tributeLock(args[0].projectPublicId), 'orders']);
 }
 
 export function attachCheckoutSessionId(...args: Parameters<typeof attachCheckoutSessionIdUnlocked>): ReturnType<typeof attachCheckoutSessionIdUnlocked> {
-  return withStoreLock(() => attachCheckoutSessionIdUnlocked(...args));
+  return withStoreLock(() => attachCheckoutSessionIdUnlocked(...args), ['orders']);
 }
 
 export function applyStripeCheckoutCommerce(...args: Parameters<typeof applyStripeCheckoutCommerceUnlocked>): ReturnType<typeof applyStripeCheckoutCommerceUnlocked> {
@@ -3587,78 +3592,78 @@ export function seedEleanorFixture(...args: Parameters<typeof seedEleanorFixture
 }
 
 export function persistContributorInvite(...args: Parameters<typeof persistContributorInviteUnlocked>): ReturnType<typeof persistContributorInviteUnlocked> {
-  return withStoreLock(() => persistContributorInviteUnlocked(...args));
+  return withStoreLock(() => persistContributorInviteUnlocked(...args), [tributeLock(args[0])]);
 }
 
 export function setTributeCollectionStatus(...args: Parameters<typeof setTributeCollectionStatusUnlocked>): ReturnType<typeof setTributeCollectionStatusUnlocked> {
-  return withStoreLock(() => setTributeCollectionStatusUnlocked(...args));
+  return withStoreLock(() => setTributeCollectionStatusUnlocked(...args), [tributeLock(args[0])]);
 }
 
 export function revokeContributorInvite(...args: Parameters<typeof revokeContributorInviteUnlocked>): ReturnType<typeof revokeContributorInviteUnlocked> {
-  return withStoreLock(() => revokeContributorInviteUnlocked(...args));
+  return withStoreLock(() => revokeContributorInviteUnlocked(...args), [tributeLock(args[0])]);
 }
 
 export function incrementInviteUse(...args: Parameters<typeof incrementInviteUseUnlocked>): ReturnType<typeof incrementInviteUseUnlocked> {
-  return withStoreLock(() => incrementInviteUseUnlocked(...args));
+  return withStoreLock(() => incrementInviteUseUnlocked(...args), [tributeLock(args[0])]);
 }
 
 export function createGuestSession(...args: Parameters<typeof createGuestSessionUnlocked>): ReturnType<typeof createGuestSessionUnlocked> {
-  return withStoreLock(() => createGuestSessionUnlocked(...args));
+  return withStoreLock(() => createGuestSessionUnlocked(...args), [tributeLock(args[0].tributePublicId), 'guestSessions']);
 }
 
 export function persistPrivateShare(...args: Parameters<typeof persistPrivateShareUnlocked>): ReturnType<typeof persistPrivateShareUnlocked> {
-  return withStoreLock(() => persistPrivateShareUnlocked(...args));
+  return withStoreLock(() => persistPrivateShareUnlocked(...args), [tributeLock(args[0])]);
 }
 
 export function revokePrivateShare(...args: Parameters<typeof revokePrivateShareUnlocked>): ReturnType<typeof revokePrivateShareUnlocked> {
-  return withStoreLock(() => revokePrivateShareUnlocked(...args));
+  return withStoreLock(() => revokePrivateShareUnlocked(...args), [tributeLock(args[0])]);
 }
 
 export function setMemoryReviewState(...args: Parameters<typeof setMemoryReviewStateUnlocked>): ReturnType<typeof setMemoryReviewStateUnlocked> {
-  return withStoreLock(() => setMemoryReviewStateUnlocked(...args));
+  return withStoreLock(() => setMemoryReviewStateUnlocked(...args), [tributeLock(args[0])]);
 }
 
 export function replaceRenderJobs(...args: Parameters<typeof replaceRenderJobsUnlocked>): ReturnType<typeof replaceRenderJobsUnlocked> {
-  return withStoreLock(() => replaceRenderJobsUnlocked(...args));
+  return withStoreLock(() => replaceRenderJobsUnlocked(...args), [tributeLock(args[0])]);
 }
 
 export function updateCeremonyChecklist(...args: Parameters<typeof updateCeremonyChecklistUnlocked>): ReturnType<typeof updateCeremonyChecklistUnlocked> {
-  return withStoreLock(() => updateCeremonyChecklistUnlocked(...args));
+  return withStoreLock(() => updateCeremonyChecklistUnlocked(...args), [tributeLock(args[0])]);
 }
 
 export function addMember(...args: Parameters<typeof addMemberUnlocked>): ReturnType<typeof addMemberUnlocked> {
-  return withStoreLock(() => addMemberUnlocked(...args));
+  return withStoreLock(() => addMemberUnlocked(...args), [tributeLock(args[0])]);
 }
 
 export function revokeMember(...args: Parameters<typeof revokeMemberUnlocked>): ReturnType<typeof revokeMemberUnlocked> {
-  return withStoreLock(() => revokeMemberUnlocked(...args));
+  return withStoreLock(() => revokeMemberUnlocked(...args), [tributeLock(args[0])]);
 }
 
 export function requestLocalEnhancement(...args: Parameters<typeof requestLocalEnhancementUnlocked>): ReturnType<typeof requestLocalEnhancementUnlocked> {
-  return withStoreLock(() => requestLocalEnhancementUnlocked(...args));
+  return withStoreLock(() => requestLocalEnhancementUnlocked(...args), [tributeLock(args[0])]);
 }
 
 export function advanceEnhancementOnce(...args: Parameters<typeof advanceEnhancementOnceUnlocked>): ReturnType<typeof advanceEnhancementOnceUnlocked> {
-  return withStoreLock(() => advanceEnhancementOnceUnlocked(...args));
+  return withStoreLock(() => advanceEnhancementOnceUnlocked(...args), [tributeLock(args[0])]);
 }
 
 export function applyEnhancementToFilm(...args: Parameters<typeof applyEnhancementToFilmUnlocked>): ReturnType<typeof applyEnhancementToFilmUnlocked> {
-  return withStoreLock(() => applyEnhancementToFilmUnlocked(...args));
+  return withStoreLock(() => applyEnhancementToFilmUnlocked(...args), [tributeLock(args[0])]);
 }
 
 export function revertEnhancementFromFilm(...args: Parameters<typeof revertEnhancementFromFilmUnlocked>): ReturnType<typeof revertEnhancementFromFilmUnlocked> {
-  return withStoreLock(() => revertEnhancementFromFilmUnlocked(...args));
+  return withStoreLock(() => revertEnhancementFromFilmUnlocked(...args), [tributeLock(args[0])]);
 }
 
 export function rejectEnhancementRequest(...args: Parameters<typeof rejectEnhancementRequestUnlocked>): ReturnType<typeof rejectEnhancementRequestUnlocked> {
-  return withStoreLock(() => rejectEnhancementRequestUnlocked(...args));
+  return withStoreLock(() => rejectEnhancementRequestUnlocked(...args), [tributeLock(args[0])]);
 }
 
 export function deleteTribute(...args: Parameters<typeof deleteTributeUnlocked>): ReturnType<typeof deleteTributeUnlocked> {
-  return withStoreLock(() => deleteTributeUnlocked(...args));
+  return withStoreLock(() => deleteTributeUnlocked(...args), [tributeLock(args[0]), 'guestSessions']);
 }
 
 export function persistCollaborationState(...args: Parameters<typeof persistCollaborationStateUnlocked>): ReturnType<typeof persistCollaborationStateUnlocked> {
-  return withStoreLock(() => persistCollaborationStateUnlocked(...args));
+  return withStoreLock(() => persistCollaborationStateUnlocked(...args), [tributeLock(args[0].publicId)]);
 }
 

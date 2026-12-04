@@ -47,27 +47,86 @@ describe('store changes are serialised', () => {
     expect(order).toEqual(['outer', 'inner']);
   });
 
-  it('takes and releases a Redis lock when the store lives in Redis', async () => {
+  it('takes and releases Redis locks when the store lives in Redis', async () => {
     process.env.KV_REST_API_URL = 'https://kv.example.test';
     process.env.KV_REST_API_TOKEN = 'token-token-token';
     vi.resetModules();
-    const commands: string[] = [];
-    let held = false;
-    vi.stubGlobal('fetch', async (_url: string, init: RequestInit) => {
-      const command = JSON.parse(String(init.body)) as unknown[];
-      commands.push(String(command[0]));
-      if (command[0] === 'SET' && command[2] !== undefined && command.includes('NX')) {
-        const ok = !held;
-        held = true;
-        return new Response(JSON.stringify({ result: ok ? 'OK' : null }));
-      }
-      if (command[0] === 'EVAL') held = false;
-      return new Response(JSON.stringify({ result: 1 }));
+    const { fakeUpstash } = await import('./fake-upstash.testutil');
+    const upstash = fakeUpstash();
+    vi.stubGlobal('fetch', upstash.handle);
+    const { withStoreLock, tributeLock } = await import('./store-lock');
+    expect(await withStoreLock(async () => 42)).toBe(42);
+    expect(upstash.commands).toEqual(['EVAL:global', 'EVAL:release']);
+    upstash.commands.length = 0;
+    expect(await withStoreLock(async () => 7, [tributeLock('mv_a')])).toBe(7);
+    expect(upstash.commands).toEqual(['EVAL:keyed', 'EVAL:release']);
+    expect(upstash.redis.size).toBe(0);
+  });
+
+  it('lets changes to different memorials run side by side', async () => {
+    const { withStoreLock, tributeLock } = await import('./store-lock');
+    const events: string[] = [];
+    let releaseA!: () => void;
+    const gateA = new Promise<void>((resolve) => (releaseA = resolve));
+    const a = withStoreLock(async () => {
+      events.push('a:start');
+      await gateA;
+      events.push('a:end');
+    }, [tributeLock('mv_a')]);
+    const b = withStoreLock(async () => {
+      events.push('b:start');
+    }, [tributeLock('mv_b')]);
+    await b;
+    expect(events).toEqual(['a:start', 'b:start']);
+    releaseA();
+    await a;
+  });
+
+  it('runs changes to the same memorial one after another', async () => {
+    const { withStoreLock, tributeLock } = await import('./store-lock');
+    const events: string[] = [];
+    const run = (name: string) =>
+      withStoreLock(async () => {
+        events.push(`${name}:start`);
+        await new Promise((resolve) => setTimeout(resolve, 5));
+        events.push(`${name}:end`);
+      }, [tributeLock('mv_same')]);
+    await Promise.all([run('1'), run('2')]);
+    expect(events).toEqual(['1:start', '1:end', '2:start', '2:end']);
+  });
+
+  it('makes the global lock wait for keyed changes, and keyed changes wait for it', async () => {
+    const { withStoreLock, tributeLock } = await import('./store-lock');
+    const events: string[] = [];
+    let releaseA!: () => void;
+    const gateA = new Promise<void>((resolve) => (releaseA = resolve));
+    const a = withStoreLock(async () => {
+      events.push('a:start');
+      await gateA;
+      events.push('a:end');
+    }, [tributeLock('mv_a')]);
+    const global = withStoreLock(async () => {
+      events.push('global');
     });
-    const { withStoreLock } = await import('./store-lock');
-    const value = await withStoreLock(async () => 42);
-    expect(value).toBe(42);
-    expect(commands).toEqual(['SET', 'EVAL']);
-    expect(held).toBe(false);
+    const b = withStoreLock(async () => {
+      events.push('b');
+    }, [tributeLock('mv_b')]);
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(events).toEqual(['a:start']);
+    releaseA();
+    await Promise.all([a, global, b]);
+    expect(events).toEqual(['a:start', 'a:end', 'global', 'b']);
+  });
+
+  it('lets a nested change add a lock name, and refuses an upgrade to the global lock', async () => {
+    const { withStoreLock, tributeLock } = await import('./store-lock');
+    const order: string[] = [];
+    await withStoreLock(async () => {
+      await withStoreLock(async () => {
+        order.push('meta');
+      }, ['meta']);
+      await expect(withStoreLock(async () => undefined)).rejects.toThrow('store_lock_upgrade');
+    }, [tributeLock('mv_a')]);
+    expect(order).toEqual(['meta']);
   });
 });
