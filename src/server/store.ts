@@ -1,4 +1,4 @@
-import { access, mkdir, readFile, rename, writeFile } from 'node:fs/promises';
+import { access, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { ASSET_STATUS } from '@memorialvideo/contracts';
 import {
@@ -44,6 +44,7 @@ import {
 } from '@memorialvideo/domain';
 import { z } from 'zod';
 import { withStoreLock } from './store-lock';
+import { META_KEY, shardBackend, tributeKey } from './store-shards';
 import { creatorEnv } from './env';
 import { isIngestTerminal, isVideoMemory, nextIngestStatus } from './ingest';
 import { mediaFilePath } from './media-storage';
@@ -53,7 +54,6 @@ import {
   assertPersistenceWritable,
   readKvStoreDocument,
   resolvePersistence,
-  writeKvStoreDocument,
 } from './persistence';
 import { actorAllowsTribute, currentAccountId } from './actor';
 import { applyFilmChoicesToTimeline, buildTimelineFromTribute, withMemoryInFilm } from './timeline';
@@ -514,8 +514,8 @@ export function guestSessionCookieName(): string {
   return GUEST_COOKIE;
 }
 
-export async function loadCreatorStore(): Promise<CreatorStore> {
-  return readStore();
+export async function loadCreatorStore(scope: StoreScope = {}): Promise<CreatorStore> {
+  return readStore(scope);
 }
 
 export async function saveCreatorStore(store: CreatorStore): Promise<void> {
@@ -530,9 +530,6 @@ function storePath(): string {
   return path.join(storeDir(), 'creator-store.json');
 }
 
-function emptyStore(): CreatorStore {
-  return { version: 5, tributes: {}, guestSessions: {}, orders: {}, paymentEvents: {}, accounts: {} };
-}
 
 function migrateMemory(raw: Record<string, unknown>): MemoryAsset {
   if (typeof raw.ingestStatus === 'string') {
@@ -680,97 +677,290 @@ function parseStoreDocument(rawText: string): CreatorStore {
   return storeSchema.parse({ version: 5, tributes, guestSessions, orders, paymentEvents, accounts });
 }
 
-async function readStoreUnscoped(): Promise<CreatorStore> {
+/* ------------------------------------------------------------------
+   Persistence (store v6): one meta record + one record per tribute.
+   See store-shards.ts. The v5 single document is read once to migrate
+   and then left untouched as a backup.
+   ------------------------------------------------------------------ */
+
+const tributeIndexEntrySchema = z.object({
+  owner: z.string().nullable().default(null),
+  invites: z.array(z.string()).default([]),
+  shares: z.array(z.string()).default([]),
+  updatedAt: z.string().default(''),
+});
+type TributeIndexEntry = z.infer<typeof tributeIndexEntrySchema>;
+
+const metaSchema = z.object({
+  version: z.literal(6),
+  index: z.record(z.string(), tributeIndexEntrySchema).default({}),
+  guestSessions: z.record(z.string(), z.unknown()).default({}),
+  orders: z.record(z.string(), z.unknown()).default({}),
+  paymentEvents: z.record(z.string(), z.unknown()).default({}),
+  accounts: z.record(z.string(), z.unknown()).default({}),
+});
+type StoreMeta = z.infer<typeof metaSchema>;
+
+type StoreSnapshot = {
+  /** Canonical JSON of each tribute as read, to write only what changed. */
+  tributes: Map<string, string>;
+  meta: StoreMeta;
+};
+
+const snapshots = new WeakMap<CreatorStore, StoreSnapshot>();
+
+function emptyMeta(): StoreMeta {
+  return { version: 6, index: {}, guestSessions: {}, orders: {}, paymentEvents: {}, accounts: {} };
+}
+
+function indexEntryFor(tribute: Tribute | z.infer<typeof tributeSchema>): TributeIndexEntry {
+  return {
+    owner: tribute.ownerAccountId ?? null,
+    invites: tribute.invites.map((invite) => invite.tokenHash),
+    shares: tribute.shares.map((share) => share.tokenHash),
+    updatedAt: tribute.updatedAt,
+  };
+}
+
+function canonicalTribute(tribute: unknown): string {
+  return JSON.stringify(tributeSchema.parse(tribute));
+}
+
+function parseRecords<T>(
+  raw: Record<string, unknown>,
+  schema: { safeParse: (value: unknown) => { success: true; data: T } | { success: false } },
+): Record<string, T> {
+  const out: Record<string, T> = {};
+  for (const [id, value] of Object.entries(raw)) {
+    const parsed = schema.safeParse(value);
+    if (parsed.success) out[id] = parsed.data;
+  }
+  return out;
+}
+
+/** The v5 single document, wherever it lived. Only read for migration. */
+async function readLegacyDocument(): Promise<string | null> {
   const persistence = await resolvePersistence();
   try {
     if (persistence.kind === 'database') {
       const { readSqlDocument } = await import('./sql-store');
-      const document = await readSqlDocument();
-      if (!document) {
-        return emptyStore();
-      }
-      return parseStoreDocument(document);
+      return await readSqlDocument();
     }
     if (persistence.kind === 'vercel_kv') {
-      const document = await readKvStoreDocument();
-      if (!document) {
-        return emptyStore();
-      }
-      return parseStoreDocument(document);
+      return await readKvStoreDocument();
     }
-    const rawText = await readFile(storePath(), 'utf8');
-    return parseStoreDocument(rawText);
+    return await readFile(storePath(), 'utf8');
   } catch (error) {
-    if (error instanceof PersistenceUnavailableError) {
+    if (error instanceof PersistenceUnavailableError) throw error;
+    return null;
+  }
+}
+
+let migration: Promise<void> | null = null;
+
+/** Test hook: forget that this process already checked the migration. */
+export function resetStoreMigrationForTests(): void {
+  migration = null;
+}
+
+/**
+ * First use after the v6 upgrade: copy every tribute of the v5 document into
+ * its own record and build the meta record. Runs once per process, under the
+ * store lock, and is safe to repeat (it only runs while no meta record exists).
+ */
+async function ensureMigrated(): Promise<void> {
+  if (!migration) {
+    migration = (async () => {
+      const backend = await shardBackend();
+      const existing = await backend.get([META_KEY]);
+      if (existing.has(META_KEY)) return;
+      await withStoreLock(async () => {
+        const again = await backend.get([META_KEY]);
+        if (again.has(META_KEY)) return;
+        const legacyText = await readLegacyDocument();
+        const meta = emptyMeta();
+        if (legacyText) {
+          const legacy = parseStoreDocument(legacyText);
+          const entries: Array<[string, string]> = [];
+          for (const [id, tribute] of Object.entries(legacy.tributes)) {
+            entries.push([tributeKey(id), canonicalTribute(tribute)]);
+            meta.index[id] = indexEntryFor(tribute);
+          }
+          await backend.put(entries);
+          meta.guestSessions = legacy.guestSessions;
+          meta.orders = legacy.orders;
+          meta.paymentEvents = legacy.paymentEvents;
+          meta.accounts = legacy.accounts;
+        }
+        await backend.put([[META_KEY, JSON.stringify(meta)]]);
+      });
+    })().catch((error: unknown) => {
+      migration = null;
       throw error;
-    }
-    return emptyStore();
+    });
   }
+  await migration;
 }
 
-async function readStore(): Promise<CreatorStore> {
-  const store = await readStoreUnscoped();
-  const actor = currentAccountId();
-  if (!actor) {
-    return store;
-  }
-  const tributes: CreatorStore['tributes'] = {};
-  for (const [id, tribute] of Object.entries(store.tributes)) {
-    if (tribute.ownerAccountId === actor) {
-      tributes[id] = tribute;
-    }
-  }
-  return { ...store, tributes };
+async function readMeta(): Promise<StoreMeta> {
+  const backend = await shardBackend();
+  const records = await backend.get([META_KEY]);
+  const text = records.get(META_KEY);
+  if (!text) return emptyMeta();
+  const parsed = metaSchema.safeParse(JSON.parse(text));
+  return parsed.success ? parsed.data : emptyMeta();
 }
 
-async function persistStore(store: CreatorStore): Promise<void> {
-  const persistence = await assertPersistenceWritable();
-  const payload = `${JSON.stringify(storeSchema.parse(store), null, 2)}\n`;
-  if (persistence.kind === 'database') {
-    const { writeSqlDocument } = await import('./sql-store');
-    await writeSqlDocument(payload);
-    return;
-  }
-  if (persistence.kind === 'vercel_kv') {
-    await writeKvStoreDocument(payload);
-    return;
-  }
+export type StoreScope = {
+  /**
+   * Which tributes to load: a list of public ids (only those), or 'all'.
+   * Default: the signed-in account's tributes, or all when nobody is signed in.
+   */
+  tributes?: readonly string[] | 'all';
+};
+
+async function loadStore(scope: StoreScope, scoped: boolean): Promise<CreatorStore> {
+  let meta: StoreMeta;
   try {
-    await mkdir(storeDir(), { recursive: true });
-    const target = storePath();
-    const tmp = `${target}.${process.pid}.${Date.now()}.tmp`;
-    await writeFile(tmp, payload, 'utf8');
-    await rename(tmp, target);
+    await ensureMigrated();
+    meta = await readMeta();
   } catch (error) {
-    if (error instanceof PersistenceUnavailableError) {
-      throw error;
-    }
-    throw new PersistenceUnavailableError(
-      'Local file persistence is not writable on this host.',
-      { kind: 'unavailable', xb012: true },
-    );
+    if (error instanceof PersistenceUnavailableError) throw error;
+    meta = emptyMeta();
   }
+  const actor = scoped ? currentAccountId() : null;
+  let ids: string[];
+  if (Array.isArray(scope.tributes)) {
+    ids = scope.tributes.filter((id) => id in meta.index);
+  } else if (scope.tributes === 'all' || !actor) {
+    ids = Object.keys(meta.index);
+  } else {
+    ids = Object.entries(meta.index)
+      .filter(([, entry]) => entry.owner === actor)
+      .map(([id]) => id);
+  }
+
+  const snapshot: StoreSnapshot = { tributes: new Map(), meta };
+  const tributes: CreatorStore['tributes'] = {};
+  if (ids.length > 0) {
+    const backend = await shardBackend();
+    const records = await backend.get(ids.map(tributeKey));
+    for (const id of ids) {
+      const text = records.get(tributeKey(id));
+      if (!text) continue;
+      let tribute: Tribute;
+      try {
+        tribute = migrateTribute(JSON.parse(text) as Record<string, unknown>);
+      } catch {
+        continue;
+      }
+      // Signed-in requests only ever see their own tributes.
+      if (actor && tribute.ownerAccountId !== actor) continue;
+      tributes[id] = tribute;
+      snapshot.tributes.set(id, canonicalTribute(tribute));
+    }
+  }
+
+  const store = storeSchema.parse({
+    version: 5,
+    tributes,
+    guestSessions: parseRecords(meta.guestSessions, guestSessionSchema),
+    orders: parseRecords(meta.orders, checkoutOrderSchema),
+    paymentEvents: parseRecords(meta.paymentEvents, paymentEventSchema),
+    accounts: parseRecords(meta.accounts, accountSchema),
+  }) as CreatorStore;
+  snapshots.set(store, snapshot);
+  return store;
 }
 
+/** Everything, regardless of who is signed in (cron sweeps, asset index). */
+async function readStoreUnscoped(scope: StoreScope = { tributes: 'all' }): Promise<CreatorStore> {
+  return loadStore(scope, false);
+}
+
+/** What this request may see; pass `tributes` to load only those records. */
+async function readStore(scope: StoreScope = {}): Promise<CreatorStore> {
+  return loadStore(scope, true);
+}
+
+/** Apply this store's changes to a map in meta: added, changed and removed keys. */
+function mergeMap(
+  persisted: Record<string, unknown>,
+  before: Record<string, unknown> | undefined,
+  after: Record<string, unknown>,
+): Record<string, unknown> {
+  const out = { ...persisted };
+  const seen = new Set(Object.keys(after));
+  for (const [key, value] of Object.entries(after)) {
+    if (!before || JSON.stringify(before[key]) !== JSON.stringify(value)) out[key] = value;
+  }
+  if (before) {
+    for (const key of Object.keys(before)) {
+      if (!seen.has(key)) delete out[key];
+    }
+  }
+  return out;
+}
+
+/**
+ * Write only what changed since this store was read: changed or new tribute
+ * records, the meta record when its maps or the index changed, and removal of
+ * tributes that were loaded and then deleted.
+ */
 async function writeStore(store: CreatorStore): Promise<void> {
-  const actor = currentAccountId();
-  if (!actor) {
-    await persistStore(store);
-    return;
-  }
-  const persisted = await readStoreUnscoped();
-  const tributes = { ...persisted.tributes };
-  for (const [id, tribute] of Object.entries(tributes)) {
-    if (tribute.ownerAccountId === actor) {
-      delete tributes[id];
+  await assertPersistenceWritable();
+  await ensureMigrated();
+  const backend = await shardBackend();
+  const snapshot = snapshots.get(store);
+  const checked = storeSchema.parse(store);
+
+  const puts: Array<[string, string]> = [];
+  const written: Array<[string, z.infer<typeof tributeSchema>]> = [];
+  for (const [id, tribute] of Object.entries(checked.tributes)) {
+    const json = canonicalTribute(tribute);
+    if (snapshot?.tributes.get(id) !== json) {
+      puts.push([tributeKey(id), json]);
+      written.push([id, tribute]);
     }
   }
-  for (const [id, tribute] of Object.entries(store.tributes)) {
-    if (tribute.ownerAccountId === actor) {
-      tributes[id] = tribute;
-    }
+  const deleted = snapshot
+    ? [...snapshot.tributes.keys()].filter((id) => !(id in checked.tributes))
+    : [];
+
+  // Merge with the meta as it is now, so concurrent writers outside the lock lose nothing.
+  const current = await readMeta();
+  const before = snapshot?.meta;
+  const meta: StoreMeta = {
+    version: 6,
+    index: { ...current.index },
+    guestSessions: mergeMap(current.guestSessions, before?.guestSessions, checked.guestSessions),
+    orders: mergeMap(current.orders, before?.orders, checked.orders),
+    paymentEvents: mergeMap(current.paymentEvents, before?.paymentEvents, checked.paymentEvents),
+    accounts: mergeMap(current.accounts, before?.accounts, checked.accounts),
+  };
+  for (const [id, tribute] of written) meta.index[id] = indexEntryFor(tribute);
+  for (const id of deleted) delete meta.index[id];
+
+  if (puts.length > 0) await backend.put(puts);
+  const metaJson = JSON.stringify(meta);
+  if (metaJson !== JSON.stringify(current)) await backend.put([[META_KEY, metaJson]]);
+  if (deleted.length > 0) await backend.del(deleted.map(tributeKey));
+
+  // The same store object may be written again: it now matches what is stored.
+  snapshots.set(store, {
+    tributes: new Map(Object.entries(checked.tributes).map(([id, t]) => [id, canonicalTribute(t)])),
+    meta,
+  });
+}
+
+/** Tribute ids by invite or share token hash, from the index (no tribute reads). */
+async function tributeIdForToken(kind: 'invites' | 'shares', tokenHash: string): Promise<string | null> {
+  await ensureMigrated();
+  const meta = await readMeta();
+  for (const [id, entry] of Object.entries(meta.index)) {
+    if (entry[kind].includes(tokenHash)) return id;
   }
-  await persistStore({ ...store, tributes });
+  return null;
 }
 
 export type CreateTributeInput = {
@@ -837,7 +1027,7 @@ async function createTributeUnlocked(input: CreateTributeInput): Promise<Tribute
       updatedAt: now,
     }),
   );
-  const store = await readStore();
+  const store = await readStore({ tributes: [] });
   store.tributes[publicId] = tribute;
   await writeStore(store);
   return tribute;
@@ -847,7 +1037,7 @@ export async function getTribute(publicId: string): Promise<Tribute | null> {
   if (!isProjectPublicId(publicId)) {
     return null;
   }
-  const store = await readStore();
+  const store = await readStore({ tributes: [publicId] });
   const tribute = store.tributes[publicId];
   if (!tribute) {
     return null;
@@ -890,7 +1080,7 @@ async function updateTributeUnlocked(
     >
   >,
 ): Promise<Tribute | null> {
-  const store = await readStore();
+  const store = await readStore({ tributes: [publicId] });
   const existing = store.tributes[publicId];
   if (!existing) {
     return null;
@@ -959,7 +1149,7 @@ async function persistCeremonyMusicApplyUnlocked(input: {
   | { ok: true; tribute: Tribute }
   | { ok: false; reason: 'not_found' }
 > {
-  const store = await readStore();
+  const store = await readStore({ tributes: [input.publicId] });
   const existing = store.tributes[input.publicId];
   if (!existing) {
     return { ok: false, reason: 'not_found' };
@@ -1000,7 +1190,7 @@ async function persistFamilySongsFilmUnlocked(input: {
   timeline: TimelineContract;
   musicDirectorPlan: MusicDirectorPlan;
 }): Promise<{ ok: true; tribute: Tribute } | { ok: false; reason: 'not_found' }> {
-  const store = await readStore();
+  const store = await readStore({ tributes: [input.publicId] });
   const existing = store.tributes[input.publicId];
   if (!existing) {
     return { ok: false, reason: 'not_found' };
@@ -1042,7 +1232,7 @@ async function persistGuidedAudioPendingUnlocked(
   publicId: string,
   mix: AudioMixContract,
 ): Promise<{ ok: true; tribute: Tribute } | { ok: false; reason: 'not_found' }> {
-  const store = await readStore();
+  const store = await readStore({ tributes: [publicId] });
   const existing = store.tributes[publicId];
   if (!existing) {
     return { ok: false, reason: 'not_found' };
@@ -1064,7 +1254,7 @@ async function persistGuidedAudioApplyUnlocked(input: {
   publicId: string;
   timeline: TimelineContract;
 }): Promise<{ ok: true; tribute: Tribute } | { ok: false; reason: 'not_found' }> {
-  const store = await readStore();
+  const store = await readStore({ tributes: [input.publicId] });
   const existing = store.tributes[input.publicId];
   if (!existing) {
     return { ok: false, reason: 'not_found' };
@@ -1146,7 +1336,7 @@ async function updatePeopleConsentUnlocked(
   | { ok: true; tribute: Tribute; overview: ReturnType<typeof peopleIntelOverview> }
   | { ok: false; reason: 'not_found' | 'conflict' }
 > {
-  const store = await readStore();
+  const store = await readStore({ tributes: [publicId] });
   const existing = store.tributes[publicId];
   if (!existing) {
     return { ok: false, reason: 'not_found' };
@@ -1219,7 +1409,7 @@ async function upsertPeopleProfileUnlocked(
   | { ok: true; tribute: Tribute; overview: ReturnType<typeof peopleIntelOverview> }
   | { ok: false; reason: 'not_found' | 'consent_required' | 'invalid_label' }
 > {
-  const store = await readStore();
+  const store = await readStore({ tributes: [publicId] });
   const existing = store.tributes[publicId];
   if (!existing) {
     return { ok: false, reason: 'not_found' };
@@ -1276,7 +1466,7 @@ export type AddMemoryInput = {
 };
 
 async function addMemoryUnlocked(publicId: string, input: AddMemoryInput): Promise<MemoryAsset | null> {
-  const store = await readStore();
+  const store = await readStore({ tributes: [publicId] });
   const existing = store.tributes[publicId];
   if (!existing) {
     return null;
@@ -1360,7 +1550,7 @@ async function advanceIngestJobsUnlocked(publicId: string): Promise<{
   tribute: Tribute | null;
   advanced: number;
 }> {
-  const store = await readStore();
+  const store = await readStore({ tributes: [publicId] });
   const existing = store.tributes[publicId];
   if (!existing) {
     return { tribute: null, advanced: 0 };
@@ -1424,7 +1614,7 @@ async function attachMemoryBytesUnlocked(
   memoryId: string,
   input: { imagePath: string; contentType?: string; durationMs?: number; checksumSha256?: string },
 ): Promise<MemoryAsset | null> {
-  const store = await readStore();
+  const store = await readStore({ tributes: [publicId] });
   const existing = store.tributes[publicId];
   if (!existing) {
     return null;
@@ -1475,7 +1665,7 @@ async function markMemoryRejectedUnlocked(
   memoryId: string,
   failureCode: AssetUiFailureCode = 'rejected',
 ): Promise<MemoryAsset | null> {
-  const store = await readStore();
+  const store = await readStore({ tributes: [publicId] });
   const existing = store.tributes[publicId];
   if (!existing) {
     return null;
@@ -1523,7 +1713,7 @@ async function saveTimelineUnlocked(
   timeline: TimelineContract,
   input: { expectedVersion?: number; clientUpdatedAt?: string } = {},
 ): Promise<SaveTimelineResult> {
-  const store = await readStore();
+  const store = await readStore({ tributes: [publicId] });
   const existing = store.tributes[publicId];
   if (!existing) {
     return { ok: false, reason: 'not_found', timelineVersion: 0, updatedAt: '' };
@@ -1599,7 +1789,7 @@ async function undoTimelineUnlocked(
   publicId: string,
   expectedVersion: number,
 ): Promise<SaveTimelineResult> {
-  const store = await readStore();
+  const store = await readStore({ tributes: [publicId] });
   const existing = store.tributes[publicId];
   if (!existing) {
     return { ok: false, reason: 'not_found', timelineVersion: 0, updatedAt: '' };
@@ -1649,7 +1839,7 @@ async function removeMemoryUnlocked(
   publicId: string,
   memoryId: string,
 ): Promise<{ ok: true; removedScenes: number } | { ok: false; reason: 'not_found' | 'memory_not_found' }> {
-  const store = await readStore();
+  const store = await readStore({ tributes: [publicId] });
   const existing = store.tributes[publicId];
   if (!existing) return { ok: false, reason: 'not_found' };
   const current = migrateTribute(existing as unknown as Record<string, unknown>);
@@ -1701,7 +1891,7 @@ async function retryFailedMemoryUnlocked(
   publicId: string,
   memoryId: string,
 ): Promise<MemoryAsset | null> {
-  const store = await readStore();
+  const store = await readStore({ tributes: [publicId] });
   const existing = store.tributes[publicId];
   if (!existing) {
     return null;
@@ -1764,7 +1954,7 @@ async function advanceFirstFilmUnlocked(
   | { ok: true; tribute: Tribute; stage: FirstFilmStage }
   | { ok: false; reason: 'not_found' | 'need_more_memories' | 'already_ready' | 'blocked' }
 > {
-  const store = await readStore();
+  const store = await readStore({ tributes: [publicId] });
   const existing = store.tributes[publicId];
   if (!existing) {
     return { ok: false, reason: 'not_found' };
@@ -1888,7 +2078,7 @@ async function fulfillLocalMemorialPackUnlocked(publicId: string): Promise<
   if (!canFulfillLocalFakeCheckout(env.APP_ENV)) {
     return { ok: false, reason: 'not_local' };
   }
-  const store = await readStore();
+  const store = await readStore({ tributes: [publicId] });
   const existing = store.tributes[publicId];
   if (!existing) {
     return { ok: false, reason: 'not_found' };
@@ -1929,7 +2119,7 @@ async function createPendingCheckoutOrderUnlocked(input: {
   | { ok: true; order: CheckoutOrder; alreadyPaid: boolean }
   | { ok: false; reason: 'not_found' | 'invalid_package' }
 > {
-  const store = await readStore();
+  const store = await readStore({ tributes: [input.projectPublicId] });
   const tribute = store.tributes[input.projectPublicId];
   if (!tribute) {
     return { ok: false, reason: 'not_found' };
@@ -1958,7 +2148,7 @@ async function attachCheckoutSessionIdUnlocked(
   orderId: string,
   providerCheckoutId: string,
 ): Promise<CheckoutOrder | null> {
-  const store = await readStore();
+  const store = await readStore({ tributes: [] });
   const order = store.orders[orderId];
   if (!order) {
     return null;
@@ -1987,7 +2177,9 @@ async function applyStripeCheckoutCommerceUnlocked(input: {
   | { ok: true; orderStatus: string; duplicate?: boolean }
   | { ok: false; reason: 'not_found' | 'persist_failed' }
 > {
-  const store = await readStore();
+  const head = await readStore({ tributes: [] });
+  const targetId = head.orders[input.orderId]?.projectPublicId ?? input.projectPublicId ?? null;
+  const store = targetId ? await readStore({ tributes: [targetId] }) : head;
   if (store.paymentEvents[input.providerEventId]) {
     const order = store.orders[input.orderId];
     return { ok: true, orderStatus: order?.status ?? 'duplicate', duplicate: true };
@@ -2154,7 +2346,7 @@ async function seedEleanorFixtureUnlocked(): Promise<
   );
   const timeline = buildTimelineFromTribute(draft);
   const tribute = { ...draft, timeline, timelineVersion: 1 };
-  const store = await readStore();
+  const store = await readStore({ tributes: [] });
   store.tributes[publicId] = tribute;
   await writeStore(store);
   return { ok: true, tribute };
@@ -2183,7 +2375,7 @@ async function persistContributorInviteUnlocked(
   publicId: string,
   invite: StoredContributorInvite,
 ): Promise<Tribute | null> {
-  const store = await readStore();
+  const store = await readStore({ tributes: [publicId] });
   const existing = store.tributes[publicId];
   if (!existing) {
     return null;
@@ -2226,7 +2418,7 @@ async function setTributeCollectionStatusUnlocked(
   publicId: string,
   action: 'open' | 'lock',
 ): Promise<{ tribute: Tribute; collectionStatus: CollectionStatus } | null> {
-  const store = await readStore();
+  const store = await readStore({ tributes: [publicId] });
   const existing = store.tributes[publicId];
   if (!existing) {
     return null;
@@ -2259,7 +2451,7 @@ async function revokeContributorInviteUnlocked(
   publicId: string,
   inviteId: string,
 ): Promise<Tribute | null> {
-  const store = await readStore();
+  const store = await readStore({ tributes: [publicId] });
   const existing = store.tributes[publicId];
   if (!existing) {
     return null;
@@ -2291,7 +2483,9 @@ async function revokeContributorInviteUnlocked(
 export async function findInviteByTokenHash(
   tokenHash: string,
 ): Promise<{ tribute: Tribute; invite: StoredContributorInvite } | null> {
-  const store = await readStore();
+  const id = await tributeIdForToken('invites', tokenHash);
+  if (!id) return null;
+  const store = await readStore({ tributes: [id] });
   for (const tribute of Object.values(store.tributes)) {
     const migrated = migrateTribute(tribute as unknown as Record<string, unknown>);
     const invite = migrated.invites.find((row) => row.tokenHash === tokenHash);
@@ -2306,7 +2500,7 @@ async function incrementInviteUseUnlocked(
   publicId: string,
   inviteId: string,
 ): Promise<StoredContributorInvite | null> {
-  const store = await readStore();
+  const store = await readStore({ tributes: [publicId] });
   const existing = store.tributes[publicId];
   if (!existing) {
     return null;
@@ -2342,7 +2536,7 @@ async function createGuestSessionUnlocked(input: {
   tributePublicId: string;
   expiresAt: string;
 }): Promise<GuestSession> {
-  const store = await readStore();
+  const store = await readStore({ tributes: [] });
   const now = new Date().toISOString();
   const session = guestSessionSchema.parse({
     sessionId: `gs_${crypto.randomUUID().replace(/-/g, '')}`,
@@ -2360,7 +2554,7 @@ export async function getGuestSession(sessionId: string): Promise<GuestSession |
   if (!sessionId || sessionId.length < 16) {
     return null;
   }
-  const store = await readStore();
+  const store = await readStore({ tributes: [] });
   const session = store.guestSessions[sessionId];
   if (!session) {
     return null;
@@ -2375,7 +2569,7 @@ async function persistPrivateShareUnlocked(
   publicId: string,
   share: StoredPrivateShare,
 ): Promise<Tribute | null> {
-  const store = await readStore();
+  const store = await readStore({ tributes: [publicId] });
   const existing = store.tributes[publicId];
   if (!existing) {
     return null;
@@ -2400,7 +2594,7 @@ async function revokePrivateShareUnlocked(
   publicId: string,
   shareId: string,
 ): Promise<Tribute | null> {
-  const store = await readStore();
+  const store = await readStore({ tributes: [publicId] });
   const existing = store.tributes[publicId];
   if (!existing) {
     return null;
@@ -2432,7 +2626,9 @@ async function revokePrivateShareUnlocked(
 export async function findShareByTokenHash(
   tokenHash: string,
 ): Promise<{ tribute: Tribute; share: StoredPrivateShare } | null> {
-  const store = await readStore();
+  const id = await tributeIdForToken('shares', tokenHash);
+  if (!id) return null;
+  const store = await readStore({ tributes: [id] });
   for (const tribute of Object.values(store.tributes)) {
     const migrated = migrateTribute(tribute as unknown as Record<string, unknown>);
     const share = migrated.shares.find((row) => row.tokenHash === tokenHash);
@@ -2448,7 +2644,7 @@ async function setMemoryReviewStateUnlocked(
   memoryId: string,
   reviewState: 'accepted' | 'declined',
 ): Promise<MemoryAsset | null> {
-  const store = await readStore();
+  const store = await readStore({ tributes: [publicId] });
   const existing = store.tributes[publicId];
   if (!existing) {
     return null;
@@ -2494,7 +2690,7 @@ async function replaceRenderJobsUnlocked(
   renderJobs: StoredRenderJob[],
   extras: Partial<Pick<Tribute, 'finalRendersUsed' | 'activity'>> = {},
 ): Promise<Tribute | null> {
-  const store = await readStore();
+  const store = await readStore({ tributes: [publicId] });
   const existing = store.tributes[publicId];
   if (!existing) {
     return null;
@@ -2516,7 +2712,7 @@ async function updateCeremonyChecklistUnlocked(
   publicId: string,
   patch: Partial<Pick<CeremonyChecklist, 'downloadDevice' | 'testVenue' | 'soundtrackCleared'>>,
 ): Promise<Tribute | null> {
-  const store = await readStore();
+  const store = await readStore({ tributes: [publicId] });
   const existing = store.tributes[publicId];
   if (!existing) {
     return null;
@@ -2550,7 +2746,7 @@ async function addMemberUnlocked(
   publicId: string,
   input: { label: string; role: 'editor' | 'viewer' },
 ): Promise<StoredMember | null> {
-  const store = await readStore();
+  const store = await readStore({ tributes: [publicId] });
   const existing = store.tributes[publicId];
   if (!existing) {
     return null;
@@ -2590,7 +2786,7 @@ async function addMemberUnlocked(
 }
 
 async function revokeMemberUnlocked(publicId: string, memberId: string): Promise<StoredMember | null> {
-  const store = await readStore();
+  const store = await readStore({ tributes: [publicId] });
   const existing = store.tributes[publicId];
   if (!existing) {
     return null;
@@ -2671,7 +2867,7 @@ export function deriveStoryChapters(tribute: Tribute): Tribute['storyChapters'] 
 }
 
 export async function ensureStoryChapters(publicId: string): Promise<Tribute | null> {
-  const store = await readStore();
+  const store = await readStore({ tributes: [publicId] });
   const existing = store.tributes[publicId];
   if (!existing) return null;
   const current = migrateTribute(existing as unknown as Record<string, unknown>);
@@ -2689,7 +2885,7 @@ async function requestLocalEnhancementUnlocked(
   | { ok: true; request: Tribute['enhancementRequests'][number] }
   | { ok: false; reason: 'not_found' | 'no_consent' | 'memory_not_found' }
 > {
-  const store = await readStore();
+  const store = await readStore({ tributes: [publicId] });
   const existing = store.tributes[publicId];
   if (!existing) return { ok: false, reason: 'not_found' };
   if (!existing.enhancementConsentLocal) {
@@ -2736,7 +2932,7 @@ async function advanceEnhancementOnceUnlocked(publicId: string): Promise<{
   advanced: Tribute['enhancementRequests'][number] | null;
   note: string;
 }> {
-  const store = await readStore();
+  const store = await readStore({ tributes: [publicId] });
   const existing = store.tributes[publicId];
   if (!existing) {
     return { advanced: null, note: 'not_found' };
@@ -2827,7 +3023,7 @@ async function applyEnhancementToFilmUnlocked(
   publicId: string,
   requestId: string,
 ): Promise<ApplyEnhancementToFilmResult> {
-  const store = await readStore();
+  const store = await readStore({ tributes: [publicId] });
   const existing = store.tributes[publicId];
   if (!existing) {
     return { ok: false, reason: 'not_found' };
@@ -2968,7 +3164,7 @@ async function revertEnhancementFromFilmUnlocked(
   publicId: string,
   requestId: string,
 ): Promise<RevertEnhancementFromFilmResult> {
-  const store = await readStore();
+  const store = await readStore({ tributes: [publicId] });
   const existing = store.tributes[publicId];
   if (!existing) {
     return { ok: false, reason: 'not_found' };
@@ -3088,7 +3284,7 @@ async function rejectEnhancementRequestUnlocked(
   publicId: string,
   requestId: string,
 ): Promise<RejectEnhancementResult> {
-  const store = await readStore();
+  const store = await readStore({ tributes: [publicId] });
   const existing = store.tributes[publicId];
   if (!existing) {
     return { ok: false, reason: 'not_found' };
@@ -3141,7 +3337,7 @@ async function rejectEnhancementRequestUnlocked(
       ].slice(0, 200),
     }) as unknown as Record<string, unknown>,
   );
-  const latest = await readStore();
+  const latest = await readStore({ tributes: [publicId] });
   latest.tributes[publicId] = next;
   await writeStore(latest);
   return {
@@ -3189,7 +3385,7 @@ export async function advanceEnhancementUntilSettled(
 }
 
 async function deleteTributeUnlocked(publicId: string): Promise<boolean> {
-  const store = await readStore();
+  const store = await readStore({ tributes: [publicId] });
   const existing = store.tributes[publicId];
   if (!existing || !actorAllowsTribute(existing.ownerAccountId)) {
     return false;
@@ -3250,7 +3446,7 @@ async function persistCollaborationStateUnlocked(input: {
   activityCode?: ActivityEvent['code'];
   correlationId?: string;
 }): Promise<{ ok: true; tribute: Tribute } | { ok: false; reason: 'not_found' }> {
-  const store = await readStore();
+  const store = await readStore({ tributes: [input.publicId] });
   const existing = store.tributes[input.publicId];
   if (!existing) {
     return { ok: false, reason: 'not_found' };

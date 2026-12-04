@@ -62,7 +62,7 @@ async function registerAccountUnlocked(email: string, password: string): Promise
     return { ok: false, reason: 'invalid' };
   }
   const emailHash = hashEmail(email);
-  const store = await loadCreatorStore();
+  const store = await loadCreatorStore({ tributes: [] });
   const existing = Object.values(store.accounts).find((account) => account.emailHash === emailHash);
   if (existing) {
     return { ok: false, reason: 'exists' };
@@ -83,7 +83,7 @@ export async function authenticateAccount(email: string, password: string): Prom
     return { ok: false, reason: 'invalid_credentials' };
   }
   const emailHash = hashEmail(email);
-  const store = await loadCreatorStore();
+  const store = await loadCreatorStore({ tributes: [] });
   const account = Object.values(store.accounts).find((candidate) => candidate.emailHash === emailHash);
   if (!account) {
     return { ok: false, reason: 'invalid_credentials' };
@@ -107,7 +107,7 @@ async function createPasswordResetUnlocked(email: string): Promise<{ token: stri
     return null;
   }
   const emailHash = hashEmail(email);
-  const store = await loadCreatorStore();
+  const store = await loadCreatorStore({ tributes: [] });
   const account = Object.values(store.accounts).find((candidate) => candidate.emailHash === emailHash);
   if (!account) {
     return null;
@@ -129,7 +129,7 @@ async function completePasswordResetUnlocked(token: string, password: string): P
   }
   const tokenHash = hashResetToken(token);
   const passwordHash = await hashPassword(password);
-  const store = await loadCreatorStore();
+  const store = await loadCreatorStore({ tributes: [] });
   const account = Object.values(store.accounts).find(
     (candidate) => candidate.resetTokenHash && candidate.resetTokenHash === tokenHash,
   );
