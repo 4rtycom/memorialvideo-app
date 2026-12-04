@@ -10,11 +10,9 @@ import {
   musicDirectorHasPlayableAudio,
   musicDirectorToCeremonyPlan,
   withInferredSourceStates,
-  beatSyncTimeline,
-  isPlausibleBarGrid,
   type BeatEditReport,
-  type FilmSong,
 } from '@memorialvideo/domain';
+import { syncFilmToFamilySongs } from './family-film-sync';
 import { isMusicCatalogEnabled } from '@memorialvideo/config/env';
 import {
   applyCreatorCeremonyMusic,
@@ -187,38 +185,14 @@ export async function putFamilySongsInFilm(
   if (!tribute) return { ok: false, error: 'not_found', status: 404 };
   if (!tribute.timeline) return { ok: false, error: 'needs_timeline', status: 409 };
 
-  const songs: FilmSong[] = [];
-  for (const slot of plan.slots) {
-    const assetId = slot.song.audioAssetId;
-    if (!assetId) continue;
-    const memory = tribute.memories.find((item) => item.id === assetId);
-    // Bytes are verified once the upload completes; songs need no further processing.
-    const stored = memory && ['UPLOADED', 'VALIDATING', 'PROCESSING', 'READY'].includes(memory.ingestStatus);
-    if (!memory || memory.purpose !== 'song' || !stored || memory.rightsConfirmed !== true) {
-      continue;
-    }
-    const durationMs = slot.song.durationMs;
-    if (!durationMs || durationMs <= 0) continue;
-    const grid = slot.song.beatGrid;
-    const barsMs =
-      grid && isPlausibleBarGrid({ bpm: grid.bpm, barsMs: grid.barsMs, durationMs }) ? grid.barsMs : null;
-    songs.push({
-      id: slot.id,
-      src: `/api/media/${publicId}/${assetId}`,
-      assetId,
-      durationMs,
-      barsMs,
-    });
-  }
-  if (songs.length === 0) {
-    return { ok: false, error: 'no_uploaded_songs', status: 400 };
-  }
-
-  let result: ReturnType<typeof beatSyncTimeline>;
+  let result: ReturnType<typeof syncFilmToFamilySongs>;
   try {
-    result = beatSyncTimeline(tribute.timeline, songs, { declaredAt: new Date().toISOString() });
+    result = syncFilmToFamilySongs(tribute, tribute.timeline, plan, new Date().toISOString());
   } catch {
     return { ok: false, error: 'film_edit_failed', status: 400 };
+  }
+  if (!result) {
+    return { ok: false, error: 'no_uploaded_songs', status: 400 };
   }
   const persisted = await persistFamilySongsFilm({
     publicId,
@@ -226,5 +200,5 @@ export async function putFamilySongsInFilm(
     musicDirectorPlan: plan,
   });
   if (!persisted.ok) return { ok: false, error: 'not_found', status: 404 };
-  return { ok: true, plan, report: result.report, songCount: songs.length };
+  return { ok: true, plan, report: result.report, songCount: result.songCount };
 }

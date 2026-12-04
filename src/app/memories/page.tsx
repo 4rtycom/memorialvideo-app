@@ -1,13 +1,14 @@
 import { AddMemoryControl } from '@/components/AddMemoryControl';
+import { PageHeader } from '@/components/PageHeader';
 import { AppShell } from '@/components/AppShell';
 import { InvitePanel } from '@/components/InvitePanel';
 import { MemoriesPoller } from '@/components/MemoriesPoller';
 import { MemoryLibraryFilters } from '@/components/MemoryLibraryFilters';
 import { PeopleReviewPanel } from '@/components/PeopleReviewPanel';
-import { Button, Card, Eyebrow, Hero, Lede } from '@/components/ui';
+import { Button, Card } from '@/components/ui';
 import type { CreatorLibraryCard } from '@/lib/library-filters';
 import { creatorT } from '@/lib/creator-ui-messages';
-import { shellProject } from '@/lib/tribute-view';
+import { shellProject, coverPhotos, forNameLine, memoriesMeta } from '@/lib/tribute-view';
 import { memoryView } from '@/server/ingest';
 import { listOwnerInvites } from '@/server/invites';
 import { resolveCreatorLocaleWithTribute } from '@/server/locale';
@@ -56,13 +57,18 @@ export default async function MemoriesPage() {
       footerBody={creatorT(locale, 'creator.memories.footerBody')}
     >
       <MemoriesPoller active={inFlight} />
-      <Eyebrow>{creatorT(locale, 'creator.memories.pageEyebrow')}</Eyebrow>
-      <Hero>{creatorT(locale, 'creator.memories.pageHero')}</Hero>
-      <Lede>
-        {tribute
-          ? creatorT(locale, 'creator.memories.pageLedeWith').replace('{name}', tribute.displayName)
-          : creatorT(locale, 'creator.memories.pageLedeWithout')}
-      </Lede>
+      <PageHeader
+        title={creatorT(locale, 'creator.memories.pageHero')}
+        subtitle={forNameLine(tribute, locale)}
+        meta={memoriesMeta(tribute, locale)}
+        note={
+          tribute
+            ? creatorT(locale, 'creator.memories.pageLedeWith').replace('{name}', tribute.displayName)
+            : creatorT(locale, 'creator.memories.pageLedeWithout')
+        }
+        photos={coverPhotos(tribute)}
+        initial={tribute?.displayName.slice(0, 1)}
+      />
 
       <Card className="!p-4 mb-5">
         <div className="upload-zone">

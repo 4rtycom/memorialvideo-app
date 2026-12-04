@@ -134,7 +134,7 @@ export function SignInForm({
             {mode === 'sign-in' ? (
               <p className="mt-4 mb-0">
                 <a className="btn btn-ghost" href="/reset">
-                  {locale === 'nl' ? 'Wachtwoord vergeten?' : 'Forgot your password?'}
+                  {creatorT(locale, 'creator.auth.forgot')}
                 </a>
               </p>
             ) : null}

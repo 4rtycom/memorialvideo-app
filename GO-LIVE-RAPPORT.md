@@ -143,3 +143,20 @@ Op besluit van de eigenaar verkoopt de app nu één product: Memorialvideo, €4
 - Tussen Vercel-instanties werkt dit via atomaire Lua-scripts in Upstash/KV (sleutels `mv:store:lock` en `mv:store:lock:k:*`, verlopen na 30 s). Upstash moet `EVAL` en `KEYS` in scripts toestaan; dat is standaard zo.
 - Lokaal gemeten: 100 gelijktijdige wijzigingen op 100 herdenkingen 275 ms (was 503 ms). Op KV is de winst groter, omdat netwerkwachttijd niet meer op elkaar wacht.
 - Tests: `store-lock.test.ts` (parallel, volgorde, globaal versus per herdenking, genest) en een stresstest in `store-v6.test.ts`.
+
+## Wijziging: film volgt automatisch het ritme na foto-wijzigingen
+
+- Een film met de eigen liedjes van de familie wordt opnieuw op de maat gemonteerd zodra foto's of clips worden toegevoegd, verwijderd, verschoven of vervangen, of zodra de liedjes veranderen. Dat gebeurt centraal bij het opslaan (`keepFamilySongsFilmsInSync` in `store.ts`), dus ook via de herinneringenpagina, "toevoegen aan film" en de editor.
+- Een duur die de familie zelf instelt, blijft staan. Alleen wijzigingen aan de volgorde of inhoud zetten de montage opnieuw in gang, zodat er geen lus ontstaat.
+- Videoclips krijgen voor elke nieuwe montage hun volle lengte terug, zodat ze niet bij elke montage korter worden. "Zet de muziek in de film" gebruikt dezelfde code (`src/server/family-film-sync.ts`).
+- De muziekpagina en de studio vertellen de familie dat dit vanzelf gebeurt.
+
+## Wijziging: vertaling en ontwerp van de overige pagina's
+
+- Nederlands is overal "je/jouw" en "herdenking" (niet "u" of "eerbetoon"), ook in de e-mailteksten en de gereedheidscontrole.
+- Vaste Engelse teksten zijn verplaatst naar de catalogus (`src/lib/creator-panels-copy.ts`). Het gaat om: de studio, versies voor andere schermen, voorstellen van familie, de checklist voor de dienst, het downloadpaneel, de privévertoning, de aanmeldcallback, het automatisch opslaan, fouten bij uitnodigingen en kijklinks, en de standaardtekst in de zijbalk.
+- Privévertoning las de verkeerde taalcookie (`mv_locale` in plaats van `mv_creator_locale`). De taal wordt nu op de server bepaald.
+- Juridische pagina's hebben een Nederlandse versie (concept, ook juridisch te laten controleren). Andere talen tonen de Engelse tekst met een melding.
+- Nieuwe paginakop in de stijl van de muziekpagina (`PageHeader`): omslag van eigen foto's, titel, "voor {naam}" en een metaregel. Toegepast op Overzicht, Herinneringen, Je film, Klaar voor de dienst, Levensverhaal, Familie uitnodigen, Studio, Bewerken, Stijlen, Verbeteren en Ceremonie.
+- De studio is opnieuw opgebouwd met segmentknoppen, een stapper voor de duur en een genummerde fotostrook. Ook de versies voor andere schermen zijn vernieuwd. De gereedheidscontrole is een rustige lijst met een samenvatting ("Nog 3 dingen te doen"), en wat nog niet gecontroleerd wordt staat ingeklapt.
+- Open: de zes andere talen (de, fr, es, pt, it, pl) missen elk ~350 teksten, waaronder de muziekpagina en de gereedheidspunten. Die tonen nu Engels. De bestaande i18n-test meldt dit al.

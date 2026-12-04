@@ -264,7 +264,7 @@ export function AddMemoryControl({
         multiple
         accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif,video/mp4,video/quicktime,audio/mpeg,audio/wav,audio/mp4,.mp3,.wav,.m4a,.mov"
         className="sr-only"
-        aria-label="Add photos, video or audio"
+        aria-label={creatorT(locale, 'creator.addMemory.aria')}
         onChange={onFileChange}
       />
       <div className="flex flex-wrap gap-2 justify-end">

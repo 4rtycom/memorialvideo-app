@@ -69,12 +69,12 @@ export const homeEnglish: HomeCatalog = {
 };
 
 const nl: HomeCatalog = {
-  'creator.home.hero': 'Uw verhalen, mooi bewaard.',
+  'creator.home.hero': 'Je verhalen, mooi bewaard.',
   'creator.home.ledeBegin': 'Begin een privé herdenkingsfilm.',
-  'creator.home.ledeContinue': 'Ga verder waar u gebleven was.',
-  'creator.home.savedAlong': 'Alles wat u toevoegt wordt onderweg bewaard.',
+  'creator.home.ledeContinue': 'Ga verder waar je gebleven was.',
+  'creator.home.savedAlong': 'Alles wat je toevoegt wordt tussendoor bewaard.',
   'creator.home.cardEyebrowStart': 'BEGIN HIER',
-  'creator.home.cardEyebrowActive': 'UW ACTIEVE HERDENKINGSFILM',
+  'creator.home.cardEyebrowActive': 'JE ACTIEVE HERDENKINGSFILM',
   'creator.home.storyBegin': 'Begin een herdenkingsfilm',
   'creator.home.storyMetaNone': 'Een rustige plek voor één levensverhaal',
   'creator.home.progressNone': 'Nog geen herdenking geopend',
@@ -83,18 +83,18 @@ const nl: HomeCatalog = {
   'creator.home.metaPreparing': 'Herinneringen worden nog voorbereid',
   'creator.home.metaFilmOne': 'Een film gemaakt van 1 dierbare herinnering',
   'creator.home.metaFilmMany': 'Een film gemaakt van {count} dierbare herinneringen',
-  'creator.home.progressReady': 'Uw eerste film staat klaar om te bekijken',
-  'creator.home.progressWaiting': 'Uw werkruimte wacht op u',
-  'creator.shell.title': 'Uw herdenking',
+  'creator.home.progressReady': 'Je eerste film staat klaar om te bekijken',
+  'creator.home.progressWaiting': 'Je werkruimte wacht op je',
+  'creator.shell.title': 'Je herdenking',
   'creator.shell.titleNamed': 'Herdenking van {name}',
   'creator.film.ceremonyTitle': 'Afspelen bij de dienst',
   'creator.film.ceremonyEmpty':
     'Orden eerst de film en oefen daarna pauzeren en hervatten voor live woorden tijdens de dienst.',
-  'creator.film.chaptersEmpty': 'Hoofdstukken verschijnen hier zodra uw eerste film is geordend.',
+  'creator.film.chaptersEmpty': 'Hoofdstukken verschijnen hier zodra je eerste film klaar is.',
   'creator.setup.back': 'Terug',
   'creator.setup.nameHint': 'Vul een naam in om door te gaan.',
   'creator.common.emptyLabel': 'LEGE WERKRUIMTE',
-  'creator.share.emptyTitle': 'Maak eerst een eerbetoon',
+  'creator.share.emptyTitle': 'Maak eerst een herdenking',
   'creator.share.emptyBody':
     'Bereid daarna het locatiepakket voor en neem de film mee naar de uitvaart.',
 };

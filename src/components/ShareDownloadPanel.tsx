@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 import type { LaunchLanguage } from '@memorialvideo/contracts';
 import { Button } from '@/components/ui';
-import { creatorT } from '@/lib/creator-ui-messages';
+import { creatorT, type CreatorUiKey } from '@/lib/creator-ui-messages';
 
 type DownloadPlan = {
   canDownloadMp4: boolean;
@@ -30,26 +30,17 @@ type CeremonyPackPlan = {
   reason: string;
 };
 
-function familyDownloadReason(reason: string, locale: string = 'en'): string {
-  const nl = locale === 'nl';
-  switch (reason) {
-    case 'ready':
-      return nl ? 'De gecontroleerde 1080p-film kan worden gedownload.' : 'Verified 1080p film is ready to download.';
-    case 'memorial_pack_required':
-      return nl ? 'Ontgrendel het herdenkingspakket om de film te downloaden.' : 'Unlock Memorial Pack to download the ceremony film.';
-    case 'final_ready_required':
-      return nl ? 'Maak eerst een gecontroleerde definitieve film.' : 'Finish a verified final film before downloading.';
-    case 'readiness_blocking':
-      return nl ? 'Los eerst de punten op die nog moeten gebeuren; daarna komt het pakket voor de zaal vrij.' : 'Clear the items that must be fixed before the venue pack unlocks.';
-    case 'pack_unavailable_hosted':
-      return nl
-        ? 'Het pakket voor de zaal is voor deze film niet beschikbaar. Maak de film opnieuw. De film zelf kun je wel downloaden.'
-        : 'The venue pack for this film is not available. Make the film again to get it. You can still download the film.';
-    case 'no_timeline':
-      return nl ? 'Maak eerst de eerste film.' : 'Create the first film before downloading.';
-    default:
-      return nl ? 'De film is nog niet klaar om te downloaden.' : 'The film is not ready to download yet.';
-  }
+const DOWNLOAD_REASON_KEYS: Record<string, CreatorUiKey> = {
+  ready: 'creator.shareDl.ready',
+  memorial_pack_required: 'creator.shareDl.needsPack',
+  final_ready_required: 'creator.shareDl.needsFinal',
+  readiness_blocking: 'creator.shareDl.blocked',
+  pack_unavailable_hosted: 'creator.shareDl.packMissing',
+  no_timeline: 'creator.shareDl.needsFirst',
+};
+
+function familyDownloadReason(reason: string, locale: LaunchLanguage = 'en'): string {
+  return creatorT(locale, DOWNLOAD_REASON_KEYS[reason] ?? 'creator.shareDl.notReady');
 }
 
 /**
@@ -87,10 +78,10 @@ export function ShareDownloadPanel({
         const body = (await response.json().catch(() => ({}))) as { error?: string };
         setError(
           body.error === 'no_entitlement'
-            ? 'Memorial Pack is required for private viewing links.'
+            ? creatorT(locale, 'creator.shareDl.err.needsPack')
             : body.error === 'no_timeline'
-              ? 'Publish a first film before sharing a private screening.'
-              : 'Could not create a private link.',
+              ? creatorT(locale, 'creator.shareDl.err.needsFilm')
+              : creatorT(locale, 'creator.shareDl.err.create'),
         );
         return;
       }
@@ -102,11 +93,7 @@ export function ShareDownloadPanel({
         note: string;
       };
       setActionUrl(body.actionUrl);
-      setNote(
-        body.note.includes('TimelineContract')
-          ? 'Private screening link created. The verified 1080p download unlocks after a ready final film.'
-          : body.note,
-      );
+      setNote(creatorT(locale, 'creator.shareDl.created'));
       setShares((prev) => [
         {
           id: body.shareId,
@@ -128,7 +115,7 @@ export function ShareDownloadPanel({
       await navigator.clipboard.writeText(actionUrl);
       setCopied(true);
     } catch {
-      setError('Could not copy — select the link and copy manually.');
+      setError(creatorT(locale, 'creator.shareDl.err.copy'));
     }
   }
 
@@ -140,7 +127,7 @@ export function ShareDownloadPanel({
         body: JSON.stringify({ action: 'revoke', shareId }),
       });
       if (!response.ok) {
-        setError('Could not revoke that link.');
+        setError(creatorT(locale, 'creator.shareDl.err.revoke'));
         return;
       }
       setShares((prev) =>
@@ -167,11 +154,11 @@ export function ShareDownloadPanel({
           />
         ) : (
           <div className="bg-[color:var(--primary)] text-white rounded-[8px] px-5 py-5">
-            <div className="serif text-[37px] leading-none">Ready for the service</div>
+            <div className="serif text-[37px] leading-none">{creatorT(locale, 'creator.shareDl.readyTitle')}</div>
           </div>
         )}
         <p className="text-[14px] text-[color:var(--muted)] mt-5 mb-5">
-          Venue pack · Widescreen 16:9 · 1080p when verified
+          {creatorT(locale, 'creator.shareDl.packMeta')}
         </p>
         <div className="mb-5">
           <h3 className="serif text-[23px] m-0 mb-2">{creatorT(locale, 'creator.share.ceremonyPack')}</h3>

@@ -22,6 +22,7 @@ import {
   uploadQueueEnglish,
 } from '@/lib/creator-upload-copy';
 import { HOME_COPY_KEYS, homeDrafts, homeEnglish } from '@/lib/creator-home-copy';
+import { PANELS_KEYS, panelsDrafts, panelsEnglish } from '@/lib/creator-panels-copy';
 import {
   REMAINING_SURFACE_KEYS,
   remainingDrafts,
@@ -208,6 +209,7 @@ export const CREATOR_UI_KEYS = [
   'creator.music.film.badgeNoBeat',
   'creator.music.film.doneOne',
   'creator.music.film.readyOne',
+  'creator.music.film.autoFollow',
   'creator.music.slot.song',
   'creator.music.order.addSong',
   'creator.music.order.addEntrance',
@@ -281,6 +283,7 @@ export const CREATOR_UI_KEYS = [
   ...CEREMONY_COPY_KEYS,
   ...UPLOAD_QUEUE_KEYS,
   ...ACCOUNT_PACK_KEYS,
+  ...PANELS_KEYS,
 ] as const;
 
 /** Locale release status for creator UI catalogs. Non-en stays draft until XB-004. */
@@ -341,7 +344,7 @@ const enCore = {
   'creator.share.eyebrow': 'READY FOR THE SERVICE',
   'creator.share.hero': 'Take the film to the venue.',
   'creator.share.lede':
-    'Check readiness, download the venue pack with offline Ceremony Player, rehearse speech pauses, then optionally share a private family screening.',
+    'See what still needs doing, download the pack for the venue, practise the speech pauses, and if you like, share a private screening with family.',
   'creator.share.downloadMp4': 'Download film (1080p)',
   'creator.share.privateTitle': 'Optional private viewing',
   'creator.share.privateBody':
@@ -516,6 +519,7 @@ const enCore = {
   'creator.music.film.badgeNoBeat': 'In the film · photos change every 4 seconds',
   'creator.music.film.doneOne': 'Done. The film now follows the beat of the song and lasts {length}.',
   'creator.music.film.readyOne': '1 uploaded song is ready. The photos will change on its beat.',
+  'creator.music.film.autoFollow': 'If you add, remove or move photos later, the film follows the beat again by itself.',
   'creator.music.slot.song': 'Song {n}',
   'creator.music.order.addSong': 'Add a song',
   'creator.music.order.addEntrance': 'Add entrance music',
@@ -595,6 +599,7 @@ const en: Catalog = {
   ...remainingEnglish,
   ...homeEnglish,
   ...ceremonyEnglish,
+  ...panelsEnglish,
   ...uploadQueueEnglish,
   ...accountPackEnglish,
 };
@@ -606,10 +611,10 @@ const drafts: Record<Exclude<LaunchLanguage, 'en'>, Partial<Catalog>> = {
     'creator.nav.memories': 'Herinneringen',
     'creator.nav.contributors': 'Bijdragers',
     'creator.nav.lifeStory': 'Levensverhaal',
-    'creator.nav.film': 'Uw film',
+    'creator.nav.film': 'Je film',
     'creator.nav.music': 'Muziek & momenten',
     'creator.nav.share': 'Klaar voor de dienst',
-    'creator.nav.yourTribute': 'UW EERBETOON',
+    'creator.nav.yourTribute': 'JE HERDENKING',
     'creator.nav.advanced': 'Geavanceerd',
     'creator.nav.advancedStudio': 'Geavanceerde studio',
     'creator.nav.enhance': 'Verbeteren',
@@ -629,11 +634,11 @@ const drafts: Record<Exclude<LaunchLanguage, 'en'>, Partial<Catalog>> = {
     'creator.share.eyebrow': 'KLAAR VOOR DE DIENST',
     'creator.share.hero': 'Neem de film mee naar de locatie.',
     'creator.share.lede':
-      'Controleer gereedheid, download het locatiepakket met cue sheet, oefen pauzeren, en deel optioneel een privévertoning.',
+      'Zie wat er nog moet gebeuren, download het pakket voor de zaal, oefen de spreekpauzes en deel, als je wilt, een privévertoning met familie.',
     'creator.share.downloadMp4': 'Film downloaden (1080p)',
     'creator.share.privateTitle': 'Optionele privévertoning',
     'creator.share.privateBody':
-      'Alleen mensen met de link kunnen kijken. Links kunt u altijd intrekken. Secundair naast het locatiepakket.',
+      'Alleen mensen met de link kunnen kijken. Je kunt links altijd intrekken. Dit komt naast het pakket voor de zaal.',
     'creator.share.createLink': 'Privélink maken',
     'creator.share.copy': 'Kopiëren',
     'creator.share.copied': 'Gekopieerd',
@@ -646,7 +651,7 @@ const drafts: Record<Exclude<LaunchLanguage, 'en'>, Partial<Catalog>> = {
     'creator.share.ceremonyPackDownload': 'Locatiepakket downloaden',
     'creator.share.metadataExport': 'Projectdetails-ZIP downloaden',
     'creator.pack.active': 'Herdenkingspakket actief · privé-afspelen · ceremoniedownload',
-    'creator.pack.missing': 'Ontgrendel de download voor de dienst en privé delen voor dit eerbetoon.',
+    'creator.pack.missing': 'Ontgrendel de download voor de dienst en het privé delen voor deze herdenking.',
     'creator.pack.activateLocal': 'Herdenkingspakket activeren (lokaal)',
     'creator.music.opening': 'Openingswoorden',
     'creator.music.openingHint': 'Getoond aan het begin van de film.',
@@ -1013,24 +1018,24 @@ const drafts: Record<Exclude<LaunchLanguage, 'en'>, Partial<Catalog>> = {
 
 const authDrafts: Record<Exclude<LaunchLanguage, 'en'>, Partial<Catalog>> = {
   nl: {
-    'creator.auth.eyebrow': 'UW ACCOUNT',
-    'creator.auth.hero': 'Meld u aan bij uw privéwerkruimte.',
-    'creator.auth.lede': 'Een wachtwoord houdt dit eerbetoon privé. We schrijven uw e-mail niet in logs.',
+    'creator.auth.eyebrow': 'JE ACCOUNT',
+    'creator.auth.hero': 'Meld je aan bij je privéwerkruimte.',
+    'creator.auth.lede': 'Een wachtwoord houdt deze herdenking privé. We schrijven je e-mailadres niet in logs.',
     'creator.auth.email': 'E-mail',
     'creator.auth.password': 'Wachtwoord',
     'creator.auth.create': 'Account maken',
     'creator.auth.signIn': 'Aanmelden',
     'creator.auth.switchCreate': 'Nieuw hier? Maak een account',
-    'creator.auth.switchSignIn': 'Hebt u al een account? Meld u aan',
+    'creator.auth.switchSignIn': 'Heb je al een account? Meld je aan',
     'creator.auth.failed': 'Aanmelden lukte niet. Controleer e-mail en wachtwoord en probeer opnieuw.',
-    'creator.auth.exists': 'Er bestaat al een account met dat e-mailadres. Meld u aan.',
+    'creator.auth.exists': 'Er bestaat al een account met dat e-mailadres. Meld je aan.',
     'creator.auth.short': 'Gebruik minstens 10 tekens.',
     'creator.auth.notConfigured': 'Aanmelden met wachtwoord is nu niet beschikbaar. Probeer het later opnieuw of gebruik de e-maillink.',
     'creator.auth.submitting': 'Opslaan…',
     'creator.auth.magic': 'Of stuur een magische link',
     'creator.auth.magicSend': 'Magische link sturen',
     'creator.auth.magicSent': 'Als dat adres mail kan ontvangen, is de link onderweg.',
-    'creator.auth.magicFailed': 'We konden de link niet sturen. Uw werk is veilig — probeer opnieuw.',
+    'creator.auth.magicFailed': 'We konden de link niet sturen. Je werk is veilig. Probeer het opnieuw.',
     'creator.auth.magicUnconfigured':
       'Aanmeldlinks per e-mail zijn nu niet beschikbaar. Probeer het later opnieuw.',
   },
@@ -1183,6 +1188,7 @@ function catalogFor(language: LaunchLanguage): Catalog {
     ...ceremonyDrafts[language],
     ...uploadQueueDrafts[language],
     ...accountPackDrafts[language],
+    ...(panelsDrafts[language] ?? {}),
     ...(gapDrafts[language] ?? {}),
   };
 }

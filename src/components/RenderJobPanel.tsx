@@ -69,10 +69,10 @@ export function RenderJobPanel({
       if (!response.ok) {
         setError(
           body.error === 'entitlement_required'
-            ? 'Memorial Pack is required for a final render.'
+            ? creatorT(locale, 'creator.render.err.needsPack')
             : body.error === 'no_timeline'
-              ? 'Arrange a TimelineContract before rendering.'
-              : 'Could not enqueue that render.',
+              ? creatorT(locale, 'creator.render.err.needsFilm')
+              : creatorT(locale, 'creator.render.err.start'),
         );
         return;
       }

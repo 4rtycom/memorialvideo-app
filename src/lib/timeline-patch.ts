@@ -1,3 +1,5 @@
+import { LAUNCH_LANGUAGES, type LaunchLanguage } from '@memorialvideo/contracts';
+import { creatorT } from '@/lib/creator-ui-messages';
 import { mapAutosaveHttpToUi, type AutosaveUiState } from '@memorialvideo/domain/client';
 import {
   clearShellSaveRetry,
@@ -67,21 +69,10 @@ export async function patchTimeline(
 }
 
 export function autosaveLabel(ui: AutosaveUiState, locale: string = 'en'): string {
-  const nl = locale === 'nl';
-  switch (ui) {
-    case 'saving':
-      return nl ? 'Opslaan…' : 'Saving…';
-    case 'saved':
-      return nl ? 'Opgeslagen' : 'Saved';
-    case 'conflict':
-      return nl
-        ? 'Iemand anders heeft de film intussen aangepast. Ververs de pagina om verder te gaan.'
-        : 'Someone else changed the film meanwhile. Refresh the page to continue.';
-    case 'failed':
-      return nl ? 'Opslaan is niet gelukt. De vorige versie is veilig.' : 'Could not save. The previous version is safe.';
-    case 'offline':
-      return nl ? 'Geen verbinding. Wijzigingen zijn niet opgeslagen.' : 'You are offline. Changes are not saved.';
-    default:
-      return nl ? 'Alles is opgeslagen' : 'All changes saved';
-  }
+  const language = (LAUNCH_LANGUAGES as readonly string[]).includes(locale) ? (locale as LaunchLanguage) : 'en';
+  const key =
+    ui === 'saving' || ui === 'saved' || ui === 'conflict' || ui === 'failed' || ui === 'offline'
+      ? (`creator.autosave.${ui}` as const)
+      : 'creator.autosave.idle';
+  return creatorT(language, key);
 }

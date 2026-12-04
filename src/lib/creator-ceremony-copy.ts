@@ -72,7 +72,7 @@ export const ceremonyEnglish: CeremonyCatalog = {
 const nl: CeremonyCatalog = {
   'creator.ceremony.holdTitle': 'Wachten op live woorden',
   'creator.ceremony.holdNote': 'Druk op Film hervatten wanneer de zaal klaar is.',
-  'creator.ceremony.cuedNote': 'Klaargezet. Hervat wanneer u klaar bent.',
+  'creator.ceremony.cuedNote': 'Klaargezet. Hervat wanneer je klaar bent.',
   'creator.ceremony.liveWords': 'LIVE WOORDEN',
   'creator.ceremony.operator': 'BEDIENING',
   'creator.ceremony.cuesOne': '1 spraakpauze gemarkeerd — de film stopt automatisch; hervat wanneer de zaal klaar is.',
@@ -93,7 +93,7 @@ const nl: CeremonyCatalog = {
   'creator.ceremony.noMarkers': 'Nog geen hoofdstuk- of spraakmarkeringen — pauzeer op elk moment tijdens de dienst.',
   'creator.ceremony.pageEyebrow': 'AFSPELEN BIJ DE DIENST',
   'creator.ceremony.pageHero': 'Presenteer de film tijdens de dienst.',
-  'creator.ceremony.pageLede': 'Zet het scherm op volledig scherm voor de projector. Houd het bedieningspaneel op een tweede scherm of eronder. Gemarkeerde spraakpauzes stoppen de film automatisch tot u hervat.',
+  'creator.ceremony.pageLede': 'Zet de film op volledig scherm voor de beamer. Houd de bediening op een tweede scherm of eronder. Bij een spreekpauze stopt de film vanzelf totdat je hervat.',
   'creator.ceremony.pageFooterTitle': 'Eén bediener. Rustige knoppen.',
   'creator.ceremony.pageFooterBody': 'Pauzeer voor live woorden en hervat wanneer de zaal klaar is.',
   'creator.ceremony.editPauses': 'Spraakpauzes bewerken',

@@ -1,10 +1,11 @@
 import Image from 'next/image';
+import { PageHeader } from '@/components/PageHeader';
 import { AppShell } from '@/components/AppShell';
 import { ErrorRecovery } from '@/components/ErrorRecovery';
 import { MembersActivityPanel } from '@/components/MembersActivityPanel';
-import { Button, Card, Eyebrow, Hero, Lede } from '@/components/ui';
+import { Button, Card } from '@/components/ui';
 import { creatorT } from '@/lib/creator-ui-messages';
-import { shellProject } from '@/lib/tribute-view';
+import { shellProject, coverPhotos, forNameLine, memoriesMeta } from '@/lib/tribute-view';
 import { resolveCreatorLocaleWithTribute } from '@/server/locale';
 import { loadActiveTribute } from '@/server/session';
 import { memoryCount, readyMemoryCount } from '@/server/store';
@@ -21,13 +22,18 @@ export default async function WorkspacePage() {
 
   return (
     <AppShell brand={shell.brand} title={shell.title} ownerInitial={shell.ownerInitial} locale={locale}>
-      <Eyebrow>{creatorT(locale, 'creator.workspace.eyebrow')}</Eyebrow>
-      <Hero>{creatorT(locale, 'creator.workspace.hero')}</Hero>
-      <Lede>
-        {tribute
-          ? creatorT(locale, 'creator.workspace.ledeWith').replace('{name}', tribute.displayName)
-          : creatorT(locale, 'creator.workspace.ledeWithout')}
-      </Lede>
+      <PageHeader
+        title={creatorT(locale, 'creator.workspace.hero')}
+        subtitle={forNameLine(tribute, locale)}
+        meta={memoriesMeta(tribute, locale)}
+        note={
+          tribute
+            ? creatorT(locale, 'creator.workspace.ledeWith').replace('{name}', tribute.displayName)
+            : creatorT(locale, 'creator.workspace.ledeWithout')
+        }
+        photos={coverPhotos(tribute)}
+        initial={tribute?.displayName.slice(0, 1)}
+      />
 
       <div className="grid gap-5 lg:grid-cols-[1.9fr_1fr]">
         <Card className="!p-7">

@@ -109,3 +109,117 @@ export const LEGAL_PAGES: Record<LegalPageKey, { updated: string; sections: Lega
     ],
   },
 };
+
+/**
+ * Dutch drafts of the same pages, sentence by sentence. Like the English text they need a
+ * lawyer's review before launch. Languages without a translation show the English text with
+ * a note.
+ */
+export const LEGAL_TRANSLATIONS: Partial<Record<string, Record<LegalPageKey, { updated: string; sections: LegalSection[] }>>> = {
+  nl: {
+    privacy: {
+      updated: '2026-12-04',
+      sections: [
+        {
+          heading: 'Wat we bewaren',
+          paragraphs: [
+            'Als je een herdenking maakt, bewaren we de naam die je invult, de foto’s, video’s en muziek die je toevoegt, de woorden die je schrijft en de films die daarvan worden gemaakt. Als familieleden via een uitnodigingslink herinneringen toevoegen, bewaren we ook de naam die zij opgeven.',
+            'Als je je aanmeldt, bewaren we je e-mailadres, zodat je later bij je herdenkingen terug kunt komen.',
+          ],
+        },
+        {
+          heading: 'Wie het kan zien',
+          paragraphs: [
+            'Herdenkingen zijn standaard privé. Alleen jij en de mensen die je uitnodigt kunnen zien wat erin staat. Niets wordt openbaar getoond, tenzij je zelf kiest om een film te delen.',
+            'We verkopen je gegevens niet en gebruiken je foto’s of films niet voor reclame.',
+          ],
+        },
+        {
+          heading: 'Wie ons helpt de dienst te draaien',
+          paragraphs: [
+            'We gebruiken partijen voor hosting en opslag om je bestanden te bewaren, en een betaalpartij (Stripe) als je het herdenkingspakket koopt. Betaalgegevens gaan naar de betaalpartij; wij zien je kaartnummer nooit.',
+          ],
+        },
+        {
+          heading: 'Je gegevens verwijderen',
+          paragraphs: [
+            'Je kunt een herdenking op elk moment verwijderen via de accountpagina. Daarmee verdwijnt de herdenking samen met de foto’s, video’s, geüploade muziek en films. Dit kan niet ongedaan worden gemaakt.',
+          ],
+        },
+        {
+          heading: 'Je rechten',
+          paragraphs: [
+            'Je kunt vragen om de persoonsgegevens die we van je hebben in te zien, te verbeteren, mee te nemen of te wissen, en je kunt bezwaar maken tegen hoe we ze gebruiken. Woon je in de Europese Unie, dan kun je ook een klacht indienen bij je nationale toezichthouder; in Nederland is dat de Autoriteit Persoonsgegevens.',
+          ],
+        },
+      ],
+    },
+    terms: {
+      updated: '2026-12-04',
+      sections: [
+        {
+          heading: 'Wat deze dienst is',
+          paragraphs: [
+            'MemorialVideo helpt je foto’s, video’s en muziek samen te brengen in een film om iemand te herdenken. Jij bepaalt wat je toevoegt en met wie je het deelt.',
+          ],
+        },
+        {
+          heading: 'Wat je toevoegt',
+          paragraphs: [
+            'Je bevestigt dat je de foto’s, video’s en muziek die je uploadt mag gebruiken, of dat je toestemming hebt van de mensen die de rechten hebben. De inhoud blijft van jou; wij gebruiken die alleen om de dienst voor je te laten werken.',
+            'Upload niets wat onwettig is of anderen schaadt.',
+          ],
+        },
+        {
+          heading: 'Muziek',
+          paragraphs: [
+            'Sommige muziek mag niet in een film die je deelt of in het openbaar afspeelt. De app laat zien wanneer een nummer toestemming nodig heeft. Je bent zelf verantwoordelijk voor het gebruik van muziek die je mag gebruiken.',
+          ],
+        },
+        {
+          heading: 'Herdenkingspakket en betalingen',
+          paragraphs: [
+            'Het herdenkingspakket is een eenmalige aankoop die de functies ontgrendelt die bij de aankoop staan vermeld. Betalingen lopen via onze betaalpartij. Gaat er iets mis met een betaling of een film, neem dan contact met ons op; we helpen je graag.',
+          ],
+        },
+        {
+          heading: 'Wijzigingen en aansprakelijkheid',
+          paragraphs: [
+            'We kunnen de dienst verbeteren of aanpassen. We gaan zorgvuldig om met je bestanden, maar bewaar zelf een kopie van films die je niet kwijt wilt. Voor zover de wet dat toestaat, zijn we niet aansprakelijk voor indirecte schade.',
+          ],
+        },
+      ],
+    },
+    cookies: {
+      updated: '2026-12-04',
+      sections: [
+        {
+          heading: 'Alleen de cookies die de dienst nodig heeft',
+          paragraphs: [
+            'MemorialVideo gebruikt een klein aantal cookies die strikt nodig zijn om te werken. We gebruiken geen advertentie- of volgcookies; daarom is er geen cookiemelding om te accepteren.',
+          ],
+        },
+        {
+          heading: 'De cookies die we plaatsen',
+          paragraphs: [
+            'Taalkeuze: onthoudt welke taal je hebt gekozen.',
+            'Actieve herdenking: onthoudt welke herdenking je open hebt.',
+            'Accountsessie: houdt je aangemeld nadat je je hebt aangemeld.',
+            'Gastsessie: laat een familielid dat een uitnodigingslink heeft geopend herinneringen toevoegen zonder account.',
+          ],
+        },
+      ],
+    },
+  },
+};
+
+export function legalPageFor(page: LegalPageKey, language: string): {
+  content: { updated: string; sections: LegalSection[] };
+  translated: boolean;
+  lang: string;
+} {
+  const translated = LEGAL_TRANSLATIONS[language]?.[page];
+  if (translated) return { content: translated, translated: true, lang: language };
+  return { content: LEGAL_PAGES[page], translated: language === 'en', lang: 'en' };
+}
+

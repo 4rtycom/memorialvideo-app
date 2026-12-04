@@ -1,11 +1,11 @@
 import { AppShell } from '@/components/AppShell';
+import { PageHeader } from '@/components/PageHeader';
 import { musicDirectorServiceSongOrder } from '@memorialvideo/domain';
 import { CeremonyOperatorPlayer } from '@/components/CeremonyOperatorPlayer';
 import { FilmFamilyActions } from '@/components/FilmFamilyActions';
 import { RemotionCinemaPlayer } from '@/components/RemotionCinemaPlayer';
-import { Eyebrow, Hero, Lede } from '@/components/ui';
 import { creatorT } from '@/lib/creator-ui-messages';
-import { shellProject } from '@/lib/tribute-view';
+import { shellProject, coverPhotos } from '@/lib/tribute-view';
 import { creatorEnv } from '@/server/env';
 import { resolveCreatorLocaleWithTribute } from '@/server/locale';
 import { loadActiveTribute } from '@/server/session';
@@ -42,20 +42,17 @@ export default async function FilmPage() {
       footerTitle={creatorT(locale, 'creator.film.footer')}
       footerBody=""
     >
-      <Eyebrow>
-        {timeline
-          ? creatorT(locale, 'creator.film.eyebrowReady')
-          : creatorT(locale, 'creator.film.eyebrow')}
-      </Eyebrow>
-      <Hero className="!text-white">{heroName}</Hero>
-      <Lede>
-        {timeline
-          ? creatorT(locale, 'creator.film.ledeReady').replace(
-              '{clock}',
-              clock?.totalLabel ?? '',
-            )
-          : creatorT(locale, 'creator.film.ledeEmpty')}
-      </Lede>
+      <PageHeader
+        tone="dark"
+        title={heroName}
+        meta={
+          timeline
+            ? creatorT(locale, 'creator.film.ledeReady').replace('{clock}', clock?.totalLabel ?? '')
+            : creatorT(locale, 'creator.film.ledeEmpty')
+        }
+        photos={coverPhotos(tribute, 1)}
+        initial={tribute?.displayName.slice(0, 1)}
+      />
 
       <RemotionCinemaPlayer timeline={timeline} origin={origin} emptyText="" />
 

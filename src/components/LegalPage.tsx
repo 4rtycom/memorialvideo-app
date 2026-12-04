@@ -1,7 +1,7 @@
 import { AppShell } from '@/components/AppShell';
 import { Eyebrow, Hero } from '@/components/ui';
 import { creatorT } from '@/lib/creator-ui-messages';
-import { LEGAL_DRAFT, LEGAL_PAGES, supportEmail, type LegalPageKey } from '@/lib/legal-content';
+import { LEGAL_DRAFT, legalPageFor, supportEmail, type LegalPageKey } from '@/lib/legal-content';
 import { shellProject } from '@/lib/tribute-view';
 import { resolveCreatorLocaleWithTribute } from '@/server/locale';
 import { loadActiveTribute } from '@/server/session';
@@ -16,7 +16,7 @@ export async function LegalPage({ page }: { page: LegalPageKey }) {
   const tribute = await loadActiveTribute();
   const locale = await resolveCreatorLocaleWithTribute(tribute?.locale ?? null);
   const shell = shellProject(tribute, locale);
-  const content = LEGAL_PAGES[page];
+  const { content, translated, lang } = legalPageFor(page, locale);
   const email = supportEmail();
 
   return (
@@ -24,17 +24,17 @@ export async function LegalPage({ page }: { page: LegalPageKey }) {
       <Eyebrow>{creatorT(locale, 'creator.legal.eyebrow')}</Eyebrow>
       <Hero>{creatorT(locale, TITLE_KEY[page])}</Hero>
       <div className="max-w-[720px]">
-        {locale !== 'en' ? (
+        {!translated ? (
           <p className="text-[14px] text-[color:var(--muted)] mt-0" lang="en">
             {creatorT(locale, 'creator.legal.englishOnly')}
           </p>
         ) : null}
         {LEGAL_DRAFT ? (
-          <p className="text-[14px] rounded-[9px] border border-[color:var(--border)] p-3" role="note" lang="en">
-            Draft text, not yet legally reviewed.
+          <p className="text-[14px] rounded-[9px] border border-[color:var(--border)] p-3" role="note">
+            {creatorT(locale, 'creator.legal.draft')}
           </p>
         ) : null}
-        <div lang="en">
+        <div lang={lang}>
           {content.sections.map((section) => (
             <section key={section.heading} className="mb-6">
               <h2 className="serif text-[26px] m-0 mb-2">{section.heading}</h2>
@@ -50,7 +50,9 @@ export async function LegalPage({ page }: { page: LegalPageKey }) {
               <a href={`mailto:${email}`}>{email}</a>
             </p>
           ) : null}
-          <p className="text-[14px] text-[color:var(--muted)]">Last updated {content.updated}</p>
+          <p className="text-[14px] text-[color:var(--muted)]">
+            {creatorT(locale, 'creator.legal.updated').replace('{date}', content.updated)}
+          </p>
         </div>
       </div>
     </AppShell>

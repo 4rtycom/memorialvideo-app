@@ -1,9 +1,10 @@
 import { AppShell } from '@/components/AppShell';
+import { PageHeader } from '@/components/PageHeader';
 import { musicDirectorServiceSongOrder } from '@memorialvideo/domain';
 import { CeremonyPlayer } from '@/components/CeremonyPlayer';
-import { Button, Eyebrow, Hero, Lede } from '@/components/ui';
+import { Button } from '@/components/ui';
 import { creatorT } from '@/lib/creator-ui-messages';
-import { shellProject } from '@/lib/tribute-view';
+import { shellProject, coverPhotos, forNameLine } from '@/lib/tribute-view';
 import { creatorEnv } from '@/server/env';
 import { resolveCreatorLocaleWithTribute } from '@/server/locale';
 import { loadActiveTribute } from '@/server/session';
@@ -35,9 +36,14 @@ export default async function CeremonyPage() {
       footerTitle={creatorT(locale, 'creator.ceremony.pageFooterTitle')}
       footerBody={creatorT(locale, 'creator.ceremony.pageFooterBody')}
     >
-      <Eyebrow>{creatorT(locale, 'creator.ceremony.pageEyebrow')}</Eyebrow>
-      <Hero className="!text-white">{creatorT(locale, 'creator.ceremony.pageHero')}</Hero>
-      <Lede>{creatorT(locale, 'creator.ceremony.pageLede')}</Lede>
+      <PageHeader
+        tone="dark"
+        title={creatorT(locale, 'creator.ceremony.pageHero')}
+        subtitle={forNameLine(tribute, locale)}
+        note={creatorT(locale, 'creator.ceremony.pageLede')}
+        photos={coverPhotos(tribute, 1)}
+        initial={tribute?.displayName.slice(0, 1)}
+      />
 
       <CeremonyPlayer
         timeline={timeline}

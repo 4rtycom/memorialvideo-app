@@ -51,8 +51,8 @@ function NavLinks({
 export function AppShell({
   children,
   cinema = false,
-  footerTitle = 'Help is always here',
-  footerBody = 'No need to finish today.',
+  footerTitle,
+  footerBody,
   brand = 'memorialvideo',
   title = 'Your remembrance',
   ownerInitial = 'Y',
@@ -124,8 +124,8 @@ export function AppShell({
           </nav>
         </details>
         <div className="sidebar-foot">
-          <h3>{footerTitle}</h3>
-          <p>{footerBody}</p>
+          <h3>{footerTitle ?? creatorT(locale, 'creator.shell.footerTitle')}</h3>
+          <p>{footerBody ?? creatorT(locale, 'creator.shell.footerBody')}</p>
         </div>
       </aside>
       <div className="main">

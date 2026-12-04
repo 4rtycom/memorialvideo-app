@@ -1,9 +1,9 @@
 import { AppShell } from '@/components/AppShell';
+import { PageHeader } from '@/components/PageHeader';
 import { ErrorRecovery } from '@/components/ErrorRecovery';
 import { LifeStoryPanel } from '@/components/LifeStoryPanel';
-import { Eyebrow, Hero, Lede } from '@/components/ui';
 import { creatorT } from '@/lib/creator-ui-messages';
-import { shellProject } from '@/lib/tribute-view';
+import { shellProject, coverPhotos, forNameLine } from '@/lib/tribute-view';
 import { resolveCreatorLocaleWithTribute } from '@/server/locale';
 import { loadActiveTribute } from '@/server/session';
 import { ensureStoryChapters } from '@/server/store';
@@ -18,7 +18,6 @@ export default async function LifeStoryPage() {
   const active = await loadActiveTribute();
   const tribute = active ? (await ensureStoryChapters(active.publicId)) ?? active : null;
   const locale = await resolveCreatorLocaleWithTribute(tribute?.locale ?? null);
-  const nl = locale === 'nl';
   const shell = shellProject(tribute, locale);
 
   return (
@@ -27,14 +26,16 @@ export default async function LifeStoryPage() {
       title={shell.title}
       ownerInitial={shell.ownerInitial}
       locale={locale}
-      footerTitle={nl ? 'Maak het in je eigen tempo.' : 'Create it in your own time.'}
-      footerBody={nl ? 'Alles wordt tussendoor bewaard.' : 'Everything saves as you go.'}
+      footerTitle={creatorT(locale, 'creator.lifeStory.footerTitle')}
+      footerBody={creatorT(locale, 'creator.lifeStory.footerBody')}
     >
-      <Eyebrow>{nl ? 'EEN VERHAAL DAT ALLEEN HUN LEVEN KAN VERTELLEN' : 'A STORY ONLY THEIR LIFE COULD TELL'}</Eyebrow>
-      <Hero>{nl ? 'Een mooi begin krijgt vorm.' : 'A beautiful beginning is taking shape.'}</Hero>
-      <Lede>
-        {creatorT(locale, 'creator.story.pageLede')}
-      </Lede>
+      <PageHeader
+        title={creatorT(locale, 'creator.lifeStory.hero')}
+        subtitle={forNameLine(tribute, locale)}
+        note={creatorT(locale, 'creator.story.pageLede')}
+        photos={coverPhotos(tribute)}
+        initial={tribute?.displayName.slice(0, 1)}
+      />
 
       {tribute ? (
         <LifeStoryPanel
@@ -51,10 +52,10 @@ export default async function LifeStoryPage() {
       ) : (
         <ErrorRecovery
           label={creatorT(locale, 'creator.common.emptyLabel')}
-          title={nl ? 'Nog geen herdenking geopend' : 'No tribute open yet'}
-          body={nl ? 'Begin met opzetten en voeg herinneringen toe; daarna stellen we hoofdstukken voor.' : 'Start a tribute and add memories; then chapters can be suggested.'}
+          title={creatorT(locale, 'creator.lifeStory.emptyTitle')}
+          body={creatorT(locale, 'creator.lifeStory.emptyBody')}
           primaryHref="/setup"
-          primaryLabel={nl ? 'Beginnen' : 'Begin setup'}
+          primaryLabel={creatorT(locale, 'creator.lifeStory.emptyCta')}
           tone="success"
         />
       )}

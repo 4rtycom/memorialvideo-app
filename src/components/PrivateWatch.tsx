@@ -2,7 +2,8 @@
 
 import dynamic from 'next/dynamic';
 import { useEffect, useRef, useState, useTransition } from 'react';
-import type { TimelineContract } from '@memorialvideo/contracts';
+import type { LaunchLanguage, TimelineContract } from '@memorialvideo/contracts';
+import { creatorT, type CreatorUiKey } from '@/lib/creator-ui-messages';
 import { Button, ErrorState } from '@/components/ui';
 import {
   classifyShareRedeemFailure,
@@ -12,22 +13,15 @@ import {
 const RemotionCinemaPlayer = dynamic(
   () =>
     import('@/components/RemotionCinemaPlayer').then((mod) => mod.RemotionCinemaPlayer),
-  { ssr: false, loading: () => <p className="text-[color:var(--muted)]">Loading player…</p> },
+  { ssr: false, loading: () => <p className="text-[color:var(--muted)]" aria-busy="true">…</p> },
 );
 
-function viewerLocale(): string {
-  if (typeof document !== 'undefined' && document.cookie.includes('mv_locale=nl')) return 'nl';
-  return typeof navigator !== 'undefined' && navigator.language.toLowerCase().startsWith('nl') ? 'nl' : 'en';
-}
-
-export function PrivateWatch() {
+export function PrivateWatch({ locale }: { locale: LaunchLanguage }) {
+  const t = (key: CreatorUiKey) => creatorT(locale, key);
+  const viewerLocale = () => locale;
   const [timeline, setTimeline] = useState<TimelineContract | null>(null);
   const [displayName, setDisplayName] = useState('');
   const [error, setError] = useState<string | null>(null);
-  const [nl, setNl] = useState(false);
-  useEffect(() => {
-    setNl(navigator.language.toLowerCase().startsWith('nl') || document.cookie.includes('mv_locale=nl'));
-  }, []);
   const [retryable, setRetryable] = useState(false);
   const [loading, setLoading] = useState(true);
   const [, startTransition] = useTransition();
@@ -96,8 +90,8 @@ export function PrivateWatch() {
   if (loading) {
     return (
       <main className="max-w-3xl mx-auto px-6 py-16 text-center">
-        <p className="eyebrow">{nl ? 'PRIVÉ BEKIJKEN' : 'PRIVATE VIEWING'}</p>
-        <h1 className="serif text-[40px] m-0">{nl ? 'Openen…' : 'Opening…'}</h1>
+        <p className="eyebrow">{t('creator.watch.eyebrow')}</p>
+        <h1 className="serif text-[40px] m-0">{t('creator.watch.opening')}</h1>
       </main>
     );
   }
@@ -105,15 +99,15 @@ export function PrivateWatch() {
   if (error || !timeline) {
     return (
       <main className="max-w-3xl mx-auto px-6 py-16 text-center">
-        <p className="eyebrow">{nl ? 'PRIVÉ BEKIJKEN' : 'PRIVATE VIEWING'}</p>
-        <h1 className="serif text-[40px] m-0 mb-4">{nl ? 'Afspelen lukt niet' : 'Unable to play'}</h1>
+        <p className="eyebrow">{t('creator.watch.eyebrow')}</p>
+        <h1 className="serif text-[40px] m-0 mb-4">{t('creator.watch.unable')}</h1>
         <div className="max-w-md mx-auto text-left">
           <ErrorState
-            title={error ?? (nl ? 'Voor deze link is nog geen film beschikbaar.' : 'There is no film for this link yet.')}
-            body={nl ? 'Vraag de familie om een nieuwe link als dit zo blijft.' : 'Ask the family for a new link if this does not change.'}
+            title={error ?? t('creator.watch.noFilm')}
+            body={t('creator.watch.askFamily')}
             action={
               retryable ? (
-                <Button onClick={redeem}>{nl ? 'Opnieuw proberen' : 'Try again'}</Button>
+                <Button onClick={redeem}>{t('creator.common.retry')}</Button>
               ) : undefined
             }
           />
@@ -124,10 +118,10 @@ export function PrivateWatch() {
 
   return (
     <main className="max-w-4xl mx-auto px-6 py-10">
-      <p className="eyebrow">{nl ? 'PRIVÉ BEKIJKEN' : 'PRIVATE VIEWING'}</p>
+      <p className="eyebrow">{t('creator.watch.eyebrow')}</p>
       <h1 className="serif text-[42px] m-0 mb-2">{displayName}</h1>
       <p className="text-[color:var(--muted)] mb-6">
-        {nl ? 'Alleen mensen met deze link kunnen de film bekijken.' : 'Only people with this link can watch this film.'}
+        {t('creator.watch.onlyLink')}
       </p>
       <RemotionCinemaPlayer
         timeline={timeline}

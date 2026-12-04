@@ -1,9 +1,9 @@
 import { AppShell } from '@/components/AppShell';
+import { PageHeader } from '@/components/PageHeader';
 import { ErrorRecovery } from '@/components/ErrorRecovery';
 import { StylePicker } from '@/components/StylePicker';
-import { Eyebrow, Hero, Lede } from '@/components/ui';
 import { creatorT } from '@/lib/creator-ui-messages';
-import { shellProject } from '@/lib/tribute-view';
+import { shellProject, coverPhotos, forNameLine } from '@/lib/tribute-view';
 import { resolveCreatorLocaleWithTribute } from '@/server/locale';
 import { loadActiveTribute } from '@/server/session';
 
@@ -21,9 +21,14 @@ export default async function StylesPage() {
       footerTitle={creatorT(locale, 'creator.styles.footerTitle')}
       footerBody={creatorT(locale, 'creator.styles.footerBody')}
     >
-      <Eyebrow>{creatorT(locale, 'creator.styles.eyebrow')}</Eyebrow>
-      <Hero>{creatorT(locale, 'creator.styles.hero')}</Hero>
-      <Lede>{creatorT(locale, 'creator.styles.lede')}</Lede>
+      <PageHeader
+        title={creatorT(locale, 'creator.styles.hero')}
+        subtitle={forNameLine(tribute, locale)}
+        note={creatorT(locale, 'creator.styles.lede')}
+        photos={coverPhotos(tribute)}
+        initial={tribute?.displayName.slice(0, 1)}
+        tone="light"
+      />
 
       {tribute ? (
         <StylePicker selectedTheme={tribute.themeKey} locale={locale} />

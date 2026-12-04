@@ -3,24 +3,72 @@
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { useMemo, useState, useTransition } from 'react';
-import type { TimelineContract } from '@memorialvideo/contracts';
+import type { LaunchLanguage, TimelineContract } from '@memorialvideo/contracts';
 import type { AutosaveUiState } from '@memorialvideo/domain/client';
-import { Button, Card } from '@/components/ui';
+import { creatorT, type CreatorUiKey } from '@/lib/creator-ui-messages';
 import { autosaveLabel, patchTimeline } from '@/lib/timeline-patch';
 
 type ImageScene = Extract<TimelineContract['scenes'][number], { type: 'image' }>;
+
+const SHAPES = [
+  { value: '16:9', key: 'creator.studio.shape.wide' },
+  { value: '9:16', key: 'creator.studio.shape.tall' },
+  { value: '1:1', key: 'creator.studio.shape.square' },
+] as const;
+
+const TRANSITIONS = [
+  { value: 'fade', key: 'creator.studio.transition.fade' },
+  { value: 'dissolve', key: 'creator.studio.transition.dissolve' },
+  { value: 'none', key: 'creator.studio.transition.none' },
+] as const;
+
+function Segmented<T extends string>({
+  label,
+  options,
+  value,
+  disabled,
+  onChange,
+}: {
+  label: string;
+  options: ReadonlyArray<{ value: T; label: string; hint?: string }>;
+  value: T | null;
+  disabled: boolean;
+  onChange: (value: T) => void;
+}) {
+  return (
+    <div className="seg" role="group" aria-label={label}>
+      {options.map((option) => (
+        <button
+          key={option.value}
+          type="button"
+          aria-pressed={value === option.value}
+          disabled={disabled || value === option.value}
+          onClick={() => onChange(option.value)}
+        >
+          {option.label}
+          {option.hint ? <span className="seg-hint">{option.hint}</span> : null}
+        </button>
+      ))}
+    </div>
+  );
+}
 
 export function StudioEditor({
   timeline,
   timelineVersion,
   updatedAt,
   canUndo = false,
+  locale = 'en',
+  followsSongs = false,
 }: {
   timeline: TimelineContract;
   timelineVersion: number;
   updatedAt: string;
   canUndo?: boolean;
+  locale?: LaunchLanguage;
+  followsSongs?: boolean;
 }) {
+  const t = (key: CreatorUiKey) => creatorT(locale, key);
   const router = useRouter();
   const imageScenes = useMemo(
     () => timeline.scenes.filter((s): s is ImageScene => s.type === 'image'),
@@ -41,221 +89,212 @@ export function StudioEditor({
       : timeline.width === 1080 && timeline.height === 1080
         ? '1:1'
         : '16:9';
+  const locked = pending || saveUi === 'conflict';
 
-  function runPatch(body: Record<string, unknown>, okMessage: string) {
+  function runPatch(body: Record<string, unknown>, okKey: CreatorUiKey) {
     setError(null);
+    setStatus(null);
     setSaveUi('saving');
     startTransition(async () => {
-      const result = await patchTimeline({
-        ...body,
-        expectedVersion: version,
-        clientUpdatedAt,
-      });
+      const result = await patchTimeline({ ...body, expectedVersion: version, clientUpdatedAt });
       setSaveUi(result.ui);
       if (!result.ok) {
-        if (result.ui === 'conflict') {
-          setError('Studio conflict — a newer TimelineContract exists. Reload before editing.');
-        } else {
-          setError('Studio change could not be saved. Timeline unchanged.');
-        }
+        setError(t(result.ui === 'conflict' ? 'creator.studio.conflict' : 'creator.studio.saveFailed'));
         return;
       }
       setVersion(result.timelineVersion);
       setClientUpdatedAt(result.updatedAt);
       setUndoAvailable(Boolean(result.canUndo));
-      setStatus(okMessage);
+      setStatus(t(okKey));
       router.refresh();
     });
   }
 
   if (!selected) {
     return (
-      <Card soft className="!p-7">
-        <p className="m-0 text-[color:var(--muted)]">
-          Arrange the first film to unlock Studio controls on the shared TimelineContract.
-        </p>
-      </Card>
+      <div className="studio-empty">
+        <p>{t('creator.studio.empty')}</p>
+      </div>
     );
   }
 
-  const selectedIndex = timeline.scenes.findIndex((s) => s.id === selected.id);
+  const sceneIndex = timeline.scenes.findIndex((s) => s.id === selected.id);
+  const photoNumber = imageScenes.indexOf(selected) + 1;
+  const seconds = (selected.durationFrames / timeline.fps).toLocaleString(locale, {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  });
 
   return (
-    <>
-      <div className="grid gap-5 lg:grid-cols-[1.9fr_0.9fr] mb-5">
-        <div className="bg-[color:var(--cinema)] rounded-[12px] p-3">
-          <div className="relative h-[302px] rounded-[10px] overflow-hidden">
-            <Image src={selected.asset.src} alt="" fill className="object-cover" sizes="695px" />
+    <section className="studio" data-testid="studio-editor">
+      <div className="studio-stage">
+        <figure className="studio-frame">
+          <div className={`studio-picture studio-picture-${aspect.replace(':', 'x')}`}>
+            <Image src={selected.asset.src} alt="" fill className="object-cover" sizes="(min-width: 1100px) 640px, 90vw" />
           </div>
-          <div className="bg-[color:var(--primary)] text-white rounded-[7px] px-5 py-3 mt-2">
-            <div className="serif text-[30px]">{timeline.displayName}</div>
+          <figcaption>
+            <span className="serif">{timeline.displayName}</span>
+            <span>
+              {t('creator.studio.photoOf')
+                .replace('{n}', String(photoNumber))
+                .replace('{total}', String(imageScenes.length))}
+            </span>
+          </figcaption>
+        </figure>
+
+        <div className="studio-panel">
+          <div className="studio-panel-head">
+            <h2>{t('creator.studio.panelTitle')}</h2>
+            <p role="status" aria-live="polite">
+              {autosaveLabel(saveUi, locale)}
+            </p>
           </div>
-          <p className="text-white px-2 py-3 m-0">
-            {timeline.width}×{timeline.height} · seed {timeline.seed} · v{version}
-          </p>
-        </div>
-        <Card className="!p-6">
-          <h3 className="serif text-[29px] m-0 mb-2">Fine adjustments</h3>
-          <p className="text-[12px] text-[color:var(--muted)] mb-5" role="status" aria-live="polite">
-            {autosaveLabel(saveUi)}
-          </p>
-          <div className="mb-5">
-            <div className="text-[14px] text-[color:var(--muted)] mb-1">Film ratio</div>
-            <div className="font-medium text-[16px] mb-2">{aspect}</div>
-            <div className="flex flex-wrap gap-2">
-              {(['16:9', '9:16', '1:1'] as const).map((value) => (
-                <Button
-                  key={value}
-                  variant="secondary"
-                  disabled={pending || aspect === value || saveUi === 'conflict'}
-                  onClick={() => runPatch({ op: 'set_aspect', aspect: value }, `Aspect set to ${value}.`)}
-                >
-                  {value}
-                </Button>
-              ))}
-            </div>
+
+          <div className="studio-field">
+            <span className="studio-label">{t('creator.studio.shape')}</span>
+            <Segmented
+              label={t('creator.studio.shape')}
+              value={aspect}
+              disabled={locked}
+              options={SHAPES.map((shape) => ({ value: shape.value, label: t(shape.key), hint: shape.value }))}
+              onChange={(value) => runPatch({ op: 'set_aspect', aspect: value }, 'creator.studio.done.shape')}
+            />
           </div>
-          <div className="mb-5">
-            <div className="text-[14px] text-[color:var(--muted)] mb-1">Transition</div>
-            <div className="font-medium text-[16px] mb-2">{selected.transitionIn}</div>
-            <div className="flex flex-wrap gap-2">
-              {(['fade', 'dissolve', 'none'] as const).map((transitionIn) => (
-                <Button
-                  key={transitionIn}
-                  variant="secondary"
-                  disabled={pending || saveUi === 'conflict'}
-                  onClick={() =>
-                    runPatch(
-                      { op: 'set_transition', sceneId: selected.id, transitionIn },
-                      `${transitionIn} transition applied.`,
-                    )
-                  }
-                >
-                  {transitionIn}
-                </Button>
-              ))}
-            </div>
+
+          <div className="studio-field">
+            <span className="studio-label">{t('creator.studio.transition')}</span>
+            <Segmented
+              label={t('creator.studio.transition')}
+              value={selected.transitionIn ?? null}
+              disabled={locked}
+              options={TRANSITIONS.map((item) => ({ value: item.value, label: t(item.key) }))}
+              onChange={(value) =>
+                runPatch(
+                  { op: 'set_transition', sceneId: selected.id, transitionIn: value },
+                  'creator.studio.done.transition',
+                )
+              }
+            />
           </div>
-          <div className="mb-5">
-            <div className="text-[14px] text-[color:var(--muted)] mb-1">This scene’s length</div>
-            <div className="font-medium text-[16px] mb-2">
-              {(selected.durationFrames / timeline.fps).toFixed(1)} seconds
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <Button
-                variant="secondary"
-                disabled={pending || saveUi === 'conflict'}
+
+          <div className="studio-field">
+            <span className="studio-label">{t('creator.studio.length')}</span>
+            <div className="studio-stepper">
+              <button
+                type="button"
+                aria-label={t('creator.studio.shorter')}
+                disabled={locked || selected.durationFrames <= 60}
                 onClick={() =>
                   runPatch(
-                    {
-                      op: 'set_duration',
-                      sceneId: selected.id,
-                      durationFrames: Math.max(60, selected.durationFrames - 30),
-                    },
-                    'Scene shortened.',
+                    { op: 'set_duration', sceneId: selected.id, durationFrames: Math.max(60, selected.durationFrames - 15) },
+                    'creator.studio.done.shorter',
                   )
                 }
               >
-                Shorter
-              </Button>
-              <Button
-                variant="secondary"
-                disabled={pending || saveUi === 'conflict'}
+                −
+              </button>
+              <output>{t('creator.studio.seconds').replace('{n}', seconds)}</output>
+              <button
+                type="button"
+                aria-label={t('creator.studio.longer')}
+                disabled={locked || selected.durationFrames >= 240}
                 onClick={() =>
                   runPatch(
-                    {
-                      op: 'set_duration',
-                      sceneId: selected.id,
-                      durationFrames: Math.min(240, selected.durationFrames + 30),
-                    },
-                    'Scene lengthened.',
+                    { op: 'set_duration', sceneId: selected.id, durationFrames: Math.min(240, selected.durationFrames + 15) },
+                    'creator.studio.done.longer',
                   )
                 }
               >
-                Longer
-              </Button>
+                +
+              </button>
             </div>
           </div>
-          <div className="mb-4">
-            <div className="text-[14px] text-[color:var(--muted)] mb-1">Reorder</div>
-            <div className="flex flex-wrap gap-2">
-              <Button
-                variant="secondary"
-                disabled={pending || selectedIndex <= 0 || saveUi === 'conflict'}
+
+          <div className="studio-field">
+            <span className="studio-label">{t('creator.studio.place')}</span>
+            <div className="seg" role="group" aria-label={t('creator.studio.place')}>
+              <button
+                type="button"
+                disabled={locked || sceneIndex <= 0}
                 onClick={() =>
                   runPatch(
-                    { op: 'move_scene', sceneId: selected.id, toIndex: Math.max(0, selectedIndex - 1) },
-                    'Scene moved earlier.',
+                    { op: 'move_scene', sceneId: selected.id, toIndex: Math.max(0, sceneIndex - 1) },
+                    'creator.studio.done.earlier',
                   )
                 }
               >
-                Move earlier
-              </Button>
-              <Button
-                variant="secondary"
-                disabled={
-                  pending || selectedIndex >= timeline.scenes.length - 1 || saveUi === 'conflict'
-                }
+                ← {t('creator.studio.earlier')}
+              </button>
+              <button
+                type="button"
+                disabled={locked || sceneIndex >= timeline.scenes.length - 1}
                 onClick={() =>
                   runPatch(
                     {
                       op: 'move_scene',
                       sceneId: selected.id,
-                      toIndex: Math.min(timeline.scenes.length - 1, selectedIndex + 1),
+                      toIndex: Math.min(timeline.scenes.length - 1, sceneIndex + 1),
                     },
-                    'Scene moved later.',
+                    'creator.studio.done.later',
                   )
                 }
               >
-                Move later
-              </Button>
+                {t('creator.studio.later')} →
+              </button>
             </div>
           </div>
-          <Button
-            variant="ghost"
-            disabled={pending || !undoAvailable}
-            onClick={() => runPatch({ op: 'undo' }, 'Last change undone.')}
-          >
-            Undo
-          </Button>
-          {saveUi === 'conflict' ? (
-            <Button className="btn-block mt-3" onClick={() => router.refresh()}>
-              Reload timeline
-            </Button>
-          ) : null}
+
+          {followsSongs ? <p className="studio-note">{t('creator.studio.musicNote')}</p> : null}
+
+          <div className="studio-foot">
+            <button
+              type="button"
+              className="album-secondary"
+              disabled={pending || !undoAvailable}
+              onClick={() => runPatch({ op: 'undo' }, 'creator.studio.done.undo')}
+            >
+              ↶ {t('creator.studio.undo')}
+            </button>
+            {saveUi === 'conflict' ? (
+              <button type="button" className="album-primary" onClick={() => router.refresh()}>
+                {t('creator.studio.reload')}
+              </button>
+            ) : null}
+          </div>
           {status ? (
-            <p className="text-[14px] mt-4 mb-0" role="status">
+            <p className="studio-status" role="status">
               {status}
             </p>
           ) : null}
           {error ? (
-            <p className="text-[14px] text-red-700 mt-4 mb-0" role="alert">
+            <p className="studio-error" role="alert">
               {error}
             </p>
           ) : null}
-        </Card>
+        </div>
       </div>
 
-      <div className="text-[12px] font-bold text-[color:var(--accent)] mb-3">TIMELINE   ·   PRECISE CONTROL</div>
-      <Card className="!p-5">
-        <div className="flex items-center gap-4 overflow-x-auto min-w-0 max-w-full">
-          <div className="text-[14px] font-medium w-[88px] shrink-0">Film</div>
-          {imageScenes.map((scene) => (
-            <button
-              key={scene.id}
-              type="button"
-              className={`relative w-[138px] h-[73px] shrink-0 rounded-[10px] overflow-hidden border-2 ${
-                scene.id === selected.id ? 'border-[color:var(--accent)]' : 'border-transparent'
-              }`}
-              onClick={() => setSelectedId(scene.id)}
-              aria-label={`Scene ${imageScenes.indexOf(scene) + 1}`}
-              aria-pressed={scene.id === selected.id}
-            >
-              <Image src={scene.asset.src} alt="" fill className="object-cover" sizes="138px" />
-            </button>
+      <div className="studio-strip">
+        <h3>{t('creator.studio.strip')}</h3>
+        <ol>
+          {imageScenes.map((scene, index) => (
+            <li key={scene.id}>
+              <button
+                type="button"
+                className={scene.id === selected.id ? 'is-selected' : ''}
+                onClick={() => setSelectedId(scene.id)}
+                aria-label={t('creator.studio.photoOf')
+                  .replace('{n}', String(index + 1))
+                  .replace('{total}', String(imageScenes.length))}
+                aria-pressed={scene.id === selected.id}
+              >
+                <Image src={scene.asset.src} alt="" fill className="object-cover" sizes="120px" />
+                <span>{index + 1}</span>
+              </button>
+            </li>
           ))}
-        </div>
-      </Card>
-    </>
+        </ol>
+      </div>
+    </section>
   );
 }

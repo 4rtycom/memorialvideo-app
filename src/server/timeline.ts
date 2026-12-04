@@ -264,13 +264,16 @@ export function timelineClock(timeline: TimelineContract): { totalLabel: string;
 export function chapterLabels(timeline: TimelineContract): string[] {
   const chapters = timeline.scenes.filter((s) => s.type === 'chapter');
   if (chapters.length === 0) {
-    return ['01  Cherished moments'];
+    return [`01  ${CHAPTER_TITLE[timeline.locale] ?? CHAPTER_TITLE.en}`];
   }
   return chapters.map((c, i) => {
     if (c.type !== 'chapter') {
-      return `${String(i + 1).padStart(2, '0')}  Moment`;
+      return `${String(i + 1).padStart(2, '0')}  ${CHAPTER_TITLE[timeline.locale] ?? CHAPTER_TITLE.en}`;
     }
-    return `${String(i + 1).padStart(2, '0')}  ${c.title}`;
+    // The automatic chapter title follows the film's language, also after a language change.
+    const automatic = Object.values(CHAPTER_TITLE).includes(c.title);
+    const title = automatic ? (CHAPTER_TITLE[timeline.locale] ?? c.title) : c.title;
+    return `${String(i + 1).padStart(2, '0')}  ${title}`;
   });
 }
 

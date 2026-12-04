@@ -128,7 +128,7 @@ export function LifeStoryPanel({
         <Button href="/film/creating" className="btn-block">
           {creatorT(locale, 'creator.story.arrange')}
         </Button>
-        <p className="text-[12px] text-[color:var(--muted)] mt-5 mb-0">Everything can be changed later.</p>
+        <p className="text-[12px] text-[color:var(--muted)] mt-5 mb-0">{creatorT(locale, 'creator.lifeStory.later')}</p>
       </Card>
     </div>
   );

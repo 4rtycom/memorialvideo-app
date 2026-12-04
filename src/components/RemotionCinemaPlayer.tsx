@@ -6,6 +6,7 @@ import type { PlayerRef } from '@remotion/player';
 import dynamic from 'next/dynamic';
 import { useMemo, type RefObject } from 'react';
 import { absolutizeTimeline } from '@/lib/timeline-client';
+import { creatorT } from '@/lib/creator-ui-messages';
 
 const Inner = dynamic(() => import('./RemotionCinemaPlayerInner').then((m) => m.RemotionCinemaPlayerInner), {
   ssr: false,
@@ -60,8 +61,8 @@ export function RemotionCinemaPlayer({
       />
       {showMeta ? (
         <div className="bg-[color:var(--cinema)] px-5 py-3 text-white/80 text-[12px]">
-          {playerTimeline.locale === 'nl' ? 'Je film' : 'Your film'} · {playerTimeline.width}×{playerTimeline.height}
-          {playerTimeline.watermark ? ' · draft preview' : ''}
+          {creatorT(playerTimeline.locale, 'creator.cinema.yourFilm')} · {playerTimeline.width}×{playerTimeline.height}
+          {playerTimeline.watermark ? ` · ${creatorT(playerTimeline.locale, 'creator.cinema.draft')}` : ''}
         </div>
       ) : null}
     </div>

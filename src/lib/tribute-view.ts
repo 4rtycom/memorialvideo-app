@@ -142,3 +142,33 @@ export function mobileHomeCopy(tribute: Tribute | null): {
     posterSrc,
   };
 }
+
+/** Up to four ready photographs for a page's cover mosaic (never song uploads or videos). */
+export function coverPhotos(tribute: Tribute | null, limit = 4): string[] {
+  if (!tribute) return [];
+  const photos: string[] = [];
+  for (const memory of tribute.memories) {
+    if (memory.purpose === 'song' || memory.ingestStatus !== 'READY' || !memory.imagePath) continue;
+    if (memory.contentType && !memory.contentType.startsWith('image/')) continue;
+    photos.push(memory.imagePath);
+    if (photos.length >= limit) break;
+  }
+  return photos;
+}
+
+/** "for Eleanor Williams" under a page title. */
+export function forNameLine(tribute: Tribute | null, locale: LaunchLanguage): string | undefined {
+  return tribute ? creatorT(locale, 'creator.header.for').replace('{name}', tribute.displayName) : undefined;
+}
+
+/** "6 memories" for a page header. */
+export function memoriesMeta(tribute: Tribute | null, locale: LaunchLanguage): string | undefined {
+  if (!tribute) return undefined;
+  const count = memoryCount(tribute);
+  const ready = readyMemoryCount(tribute);
+  const base =
+    count === 1
+      ? creatorT(locale, 'creator.header.memoriesOne')
+      : creatorT(locale, 'creator.header.memories').replace('{count}', String(count));
+  return ready < count ? `${base} · ${creatorT(locale, 'creator.header.ready').replace('{count}', String(ready))}` : base;
+}

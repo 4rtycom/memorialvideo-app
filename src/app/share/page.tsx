@@ -1,4 +1,5 @@
 import { DEFAULT_FPS, formatTimelineClock, secondsToFrames } from '@memorialvideo/contracts';
+import { PageHeader } from '@/components/PageHeader';
 import { musicDirectorServiceSongOrder } from '@memorialvideo/domain';
 import { AppShell } from '@/components/AppShell';
 import { CeremonyChecklistPanel } from '@/components/CeremonyChecklistPanel';
@@ -8,10 +9,10 @@ import { ErrorRecovery } from '@/components/ErrorRecovery';
 import { MemorialPackPanel, type PackRecommendationView } from '@/components/MemorialPackPanel';
 import { RenderJobPanel } from '@/components/RenderJobPanel';
 import { ShareDownloadPanel } from '@/components/ShareDownloadPanel';
-import { Button, Eyebrow, Hero, Lede } from '@/components/ui';
+import { Button } from '@/components/ui';
 import { creatorT } from '@/lib/creator-ui-messages';
 import { mediaBackend } from '@/server/object-storage';
-import { shellProject } from '@/lib/tribute-view';
+import { shellProject, coverPhotos, forNameLine } from '@/lib/tribute-view';
 import { planCeremonyPackWithReadiness } from '@/server/ceremony-pack-local';
 import { creatorEnv, isLocalCreatorEnv } from '@/server/env';
 import { resolveCreatorLocaleWithTribute } from '@/server/locale';
@@ -89,12 +90,17 @@ export default async function SharePage() {
       title={shell.title}
       ownerInitial={shell.ownerInitial}
       locale={locale}
-      footerTitle={locale === 'nl' ? 'Een mooie film, klaar voor de dienst.' : 'A beautiful film, ready for the service.'}
+      footerTitle={creatorT(locale, 'creator.shareDl.footerTitle')}
       footerBody=""
     >
-      <Eyebrow>{creatorT(locale, 'creator.share.eyebrow')}</Eyebrow>
-      <Hero>{creatorT(locale, 'creator.share.hero')}</Hero>
-      <Lede>{creatorT(locale, 'creator.share.lede')}</Lede>
+      <PageHeader
+        title={creatorT(locale, 'creator.share.hero')}
+        subtitle={forNameLine(tribute, locale)}
+        note={creatorT(locale, 'creator.share.lede')}
+        photos={coverPhotos(tribute)}
+        initial={tribute?.displayName.slice(0, 1)}
+        tone="light"
+      />
 
       {tribute ? (
         <>

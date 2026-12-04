@@ -44,6 +44,7 @@ import {
 } from '@memorialvideo/domain';
 import { z } from 'zod';
 import { tributeLock, withStoreLock } from './store-lock';
+import { followsFamilySongs, resyncAfterPhotoChange } from './family-film-sync';
 import { META_KEY, shardBackend, tributeKey } from './store-shards';
 import { creatorEnv } from './env';
 import { isIngestTerminal, isVideoMemory, nextIngestStatus } from './ingest';
@@ -903,6 +904,24 @@ function mergeMap(
 }
 
 /**
+ * A film that follows the family's songs is cut to the music again whenever its photos
+ * or clips change (added, removed, reordered, swapped) or its songs change, so the
+ * family never has to remember to do that. The change is applied to the tribute object
+ * itself, so callers return the synced film.
+ */
+function keepFamilySongsFilmsInSync(store: CreatorStore, snapshot: StoreSnapshot | undefined): void {
+  const now = new Date().toISOString();
+  for (const [id, raw] of Object.entries(store.tributes)) {
+    const tribute = migrateTribute(raw as unknown as Record<string, unknown>);
+    if (!followsFamilySongs(tribute.timeline)) continue;
+    const beforeJson = snapshot?.tributes.get(id);
+    const before = beforeJson ? migrateTribute(JSON.parse(beforeJson) as Record<string, unknown>) : null;
+    const synced = resyncAfterPhotoChange(before, tribute, now);
+    if (synced) (raw as { timeline: unknown }).timeline = synced;
+  }
+}
+
+/**
  * Write only what changed since this store was read: changed or new tribute
  * records, the meta record when its maps or the index changed, and removal of
  * tributes that were loaded and then deleted.
@@ -912,6 +931,7 @@ async function writeStore(store: CreatorStore): Promise<void> {
   await ensureMigrated();
   const backend = await shardBackend();
   const snapshot = snapshots.get(store);
+  keepFamilySongsFilmsInSync(store, snapshot);
   const checked = storeSchema.parse(store);
 
   const puts: Array<[string, string]> = [];

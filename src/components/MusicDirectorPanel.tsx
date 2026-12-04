@@ -379,6 +379,7 @@ export function MusicDirectorPanel({
       ];
       if (body.report.musicEndsEarly) lines.push(t('creator.music.film.musicEndsEarly'));
       if (body.report.musicTrimmed) lines.push(t('creator.music.film.musicTrimmed'));
+      lines.push(t('creator.music.film.autoFollow'));
       setFilmMessage(lines);
       setFilmState('done');
       setSaveState('saved');

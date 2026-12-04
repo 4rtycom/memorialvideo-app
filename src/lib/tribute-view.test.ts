@@ -64,10 +64,10 @@ describe('mobileHomeCopy (MV-AUD-006)', () => {
 describe('overviewCopy / shellProject localisation', () => {
   it('uses the interface language for the empty overview and shell title', () => {
     const nl = overviewCopy(null, 'nl', true);
-    expect(nl.hero).toBe('Uw verhalen, mooi bewaard.');
+    expect(nl.hero).toBe('Je verhalen, mooi bewaard.');
     expect(nl.cardEyebrow).toBe('BEGIN HIER');
     expect(nl.progressLabel).toBe('Nog geen herdenking geopend');
-    expect(shellProject(null, 'nl').title).toBe('Uw herdenking');
+    expect(shellProject(null, 'nl').title).toBe('Je herdenking');
     expect(shellProject(null).title).toBe('Your remembrance');
   });
 

@@ -147,6 +147,7 @@ export const gapDrafts: Partial<Record<LaunchLanguage, Record<string, string>>> 
     'creator.music.film.badgeNoBeat': 'In de film · foto’s wisselen elke 4 seconden',
     'creator.music.film.doneOne': 'Klaar. De film volgt nu het ritme van het nummer en duurt {length}.',
     'creator.music.film.readyOne': '1 geüpload nummer staat klaar. De foto’s wisselen op het ritme.',
+    'creator.music.film.autoFollow': 'Voeg je later foto’s toe, haal je ze weg of verschuif je ze, dan volgt de film vanzelf weer het ritme.',
     'creator.music.slot.song': 'Lied {n}',
     'creator.music.order.addSong': 'Lied toevoegen',
     'creator.music.order.addEntrance': 'Binnenkomst toevoegen',

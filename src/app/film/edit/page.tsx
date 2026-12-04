@@ -1,14 +1,14 @@
 import Link from 'next/link';
+import { PageHeader } from '@/components/PageHeader';
 import { AppShell } from '@/components/AppShell';
 import { ErrorRecovery } from '@/components/ErrorRecovery';
 import { GuidedEditor } from '@/components/GuidedEditor';
 import { GuidedVariantsPanel } from '@/components/GuidedVariantsPanel';
 import { MoreControlDisclosure } from '@/components/MoreControlDisclosure';
 import { MusicDirectorPanel } from '@/components/MusicDirectorPanel';
-import { Eyebrow, Hero, Lede } from '@/components/ui';
 import { ADVANCED_STUDIO_HREF } from '@/lib/advanced-control';
 import { creatorT } from '@/lib/creator-ui-messages';
-import { shellProject } from '@/lib/tribute-view';
+import { shellProject, coverPhotos, forNameLine } from '@/lib/tribute-view';
 import { resolveCreatorLocaleWithTribute } from '@/server/locale';
 import { loadActiveTribute } from '@/server/session';
 import { parseTimelineContract } from '@memorialvideo/contracts';
@@ -28,9 +28,14 @@ export default async function EditPage() {
       footerTitle={creatorT(locale, 'creator.edit.footerTitle')}
       footerBody=""
     >
-      <Eyebrow>{creatorT(locale, 'creator.edit.eyebrow')}</Eyebrow>
-      <Hero>{creatorT(locale, 'creator.edit.hero')}</Hero>
-      <Lede>{creatorT(locale, 'creator.edit.lede')}</Lede>
+      <PageHeader
+        title={creatorT(locale, 'creator.edit.hero')}
+        subtitle={forNameLine(tribute, locale)}
+        note={creatorT(locale, 'creator.edit.lede')}
+        photos={coverPhotos(tribute)}
+        initial={tribute?.displayName.slice(0, 1)}
+        tone="light"
+      />
 
       {!tribute ? (
         <ErrorRecovery
@@ -62,7 +67,7 @@ export default async function EditPage() {
                 {creatorT(locale, 'creator.film.studio')}
               </Link>
             </div>
-            <GuidedVariantsPanel />
+            <GuidedVariantsPanel locale={locale} />
           </MoreControlDisclosure>
         </>
       ) : (
