@@ -1,6 +1,7 @@
 'use client';
 
 import Image from 'next/image';
+import { enhanceLocales } from '@/components/copy/enhance-locales';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, useTransition } from 'react';
 import { Button, Card } from '@/components/ui';
@@ -20,18 +21,102 @@ type Request = {
   approvedForFilm?: boolean;
 };
 
-function statusLabel(status: string): string {
+const ENHANCE_COPY = {
+  en: {
+    waiting: 'Waiting',
+    processing: 'Improving the photo…',
+    ready: 'Improved version ready',
+    unavailable: 'Could not improve this photo. The original is kept.',
+    discarded: 'Discarded. The original is kept.',
+    noConsent: 'Switch on photo improvement first.',
+    noFilm: 'Make the first film before using an improved photo in it.',
+    notReady: 'Wait until the improved version is ready.',
+    notBound: 'This improved photo is not used in the film.',
+    failed: 'Could not update. Please try again.',
+    readyInfo: 'Improved version ready. Compare before and after, then decide.',
+    failInfo: 'The photo could not be improved. The original is unchanged.',
+    bound: 'The improved photo is now used in the film.',
+    restored: 'The original photo is back in the film.',
+    discardedInfo: 'Improved version discarded. The original is kept.',
+    discardedFilm: 'Improved version discarded and removed from the film. The original is kept.',
+    empty: 'Add photos that are ready before improving one.',
+    what: 'WHAT THIS DOES',
+    does: 'Makes gentle, reversible corrections to a photo: contrast, warmth and a little sharpening.',
+    doesNot: 'It does not invent detail, change faces or restore missing parts. Your original photo is never changed.',
+    consent: 'Allow gentle photo improvement for this tribute. An improved copy is made next to the original; you compare and decide whether the film uses it.',
+    ba: 'BEFORE / AFTER',
+    baHint: 'Compare side by side, or switch with the Before and After buttons.',
+    baGroup: 'Compare before and after',
+    before: 'Before (original)',
+    after: 'After (improved)',
+    beforeTitle: 'BEFORE · ORIGINAL',
+    afterTitle: 'AFTER · IMPROVED',
+    noVariant: 'No improved version yet.',
+    method: 'Gentle correction only. Nothing is added to the photo.',
+    prepare: 'Improve this photo',
+    update: 'Use the new version in the film',
+    approve: 'Use in the film',
+    revert: 'Put the original back in the film',
+    discard: 'Discard improved version',
+    back: 'Back to memories',
+    inFilm: 'in the film',
+    footer: 'The film only uses an improved photo after you approve it. You can undo this at any time. Originals stay in your library.',
+  },
+  nl: {
+    waiting: 'Wacht',
+    processing: 'Foto wordt verbeterd…',
+    ready: 'Verbeterde versie klaar',
+    unavailable: 'Deze foto kon niet worden verbeterd. Het origineel blijft.',
+    discarded: 'Weggegooid. Het origineel blijft.',
+    noConsent: 'Zet fotoverbetering eerst aan.',
+    noFilm: 'Maak eerst de eerste film voordat je een verbeterde foto erin gebruikt.',
+    notReady: 'Wacht tot de verbeterde versie klaar is.',
+    notBound: 'Deze verbeterde foto wordt niet in de film gebruikt.',
+    failed: 'Bijwerken is niet gelukt. Probeer het opnieuw.',
+    readyInfo: 'Verbeterde versie klaar. Vergelijk voor en na en beslis dan.',
+    failInfo: 'De foto kon niet worden verbeterd. Het origineel is ongewijzigd.',
+    bound: 'De verbeterde foto wordt nu in de film gebruikt.',
+    restored: 'De originele foto staat weer in de film.',
+    discardedInfo: 'Verbeterde versie weggegooid. Het origineel blijft.',
+    discardedFilm: 'Verbeterde versie weggegooid en uit de film gehaald. Het origineel blijft.',
+    empty: 'Voeg eerst foto’s toe die klaar zijn.',
+    what: 'WAT DIT DOET',
+    does: 'Maakt kleine, omkeerbare correcties aan een foto: contrast, warmte en een beetje verscherping.',
+    doesNot: 'Er wordt geen detail verzonnen, er worden geen gezichten aangepast en ontbrekende delen worden niet hersteld. Je originele foto verandert nooit.',
+    consent: 'Fotoverbetering toestaan voor deze herdenking. Er wordt een verbeterde kopie naast het origineel gemaakt; jij vergelijkt en beslist of de film die gebruikt.',
+    ba: 'VOOR / NA',
+    baHint: 'Vergelijk naast elkaar, of wissel met de knoppen Voor en Na.',
+    baGroup: 'Voor en na vergelijken',
+    before: 'Voor (origineel)',
+    after: 'Na (verbeterd)',
+    beforeTitle: 'VOOR · ORIGINEEL',
+    afterTitle: 'NA · VERBETERD',
+    noVariant: 'Nog geen verbeterde versie.',
+    method: 'Alleen een kleine correctie. Er wordt niets aan de foto toegevoegd.',
+    prepare: 'Deze foto verbeteren',
+    update: 'Nieuwe versie in de film gebruiken',
+    approve: 'In de film gebruiken',
+    revert: 'Origineel terugzetten in de film',
+    discard: 'Verbeterde versie weggooien',
+    back: 'Terug naar herinneringen',
+    inFilm: 'in de film',
+    footer: 'De film gebruikt een verbeterde foto pas als jij die goedkeurt. Je kunt dit altijd terugdraaien. Originelen blijven in je bibliotheek.',
+  },
+};
+type EnhanceCopy = (typeof ENHANCE_COPY)['en'];
+
+function statusLabel(c: EnhanceCopy, status: string): string {
   switch (status) {
     case 'queued':
-      return 'Waiting';
+      return c.waiting;
     case 'processing':
-      return 'Preparing local improvement…';
+      return c.processing;
     case 'ready_local':
-      return 'Local improvement ready';
+      return c.ready;
     case 'unavailable':
-      return 'Local improvement unavailable — original kept';
+      return c.unavailable;
     case 'rejected':
-      return 'Discarded — original kept';
+      return c.discarded;
     default:
       return status;
   }
@@ -42,12 +127,18 @@ export function EnhancePanel({
   consentLocal,
   requests,
   hasTimeline,
+  locale = 'en',
 }: {
   memories: Memory[];
   consentLocal: boolean;
   requests: Request[];
   hasTimeline: boolean;
+  locale?: string;
 }) {
+  const c: EnhanceCopy =
+    locale === 'nl' || locale === 'en'
+      ? ENHANCE_COPY[locale]
+      : (enhanceLocales[locale as keyof typeof enhanceLocales] ?? ENHANCE_COPY.en);
   const router = useRouter();
   const [consent, setConsent] = useState(consentLocal);
   const [rows, setRows] = useState(requests);
@@ -104,14 +195,14 @@ export function EnhancePanel({
       if (!response.ok) {
         setError(
           payload.error === 'no_consent'
-            ? 'Grant local enhancement consent first.'
+            ? c.noConsent
             : payload.error === 'no_timeline' || payload.error === 'asset_not_in_timeline'
-              ? 'Arrange the first film before using an improved photograph in the film.'
+              ? c.noFilm
               : payload.error === 'not_ready'
-                ? 'Wait until local improvement is ready before using it in the film.'
+                ? c.notReady
                 : payload.error === 'not_bound'
-                  ? 'This improvement is not currently used in the film.'
-                  : 'Could not update enhancement.',
+                  ? c.notBound
+                  : c.failed,
         );
         return;
       }
@@ -128,32 +219,22 @@ export function EnhancePanel({
         setCompareMode('after');
         setInfo(
           payload.request?.status === 'ready_local'
-            ? 'Local improvement ready. Compare before and after, then decide.'
-            : payload.note ??
-                'Local improvement could not finish. The original photograph is unchanged.',
+            ? c.readyInfo
+            : c.failInfo,
         );
       }
       if (body.action === 'use_in_film') {
         setInfo(
-          payload.note ??
-            `Improved photograph bound into the film${
-              typeof payload.scenesUpdated === 'number'
-                ? ` (${payload.scenesUpdated} scene${payload.scenesUpdated === 1 ? '' : 's'})`
-                : ''
-            }. Local pixel correction only — generative restoration is not available.`,
+          c.bound,
         );
       }
       if (body.action === 'revert_film') {
-        setInfo(payload.note ?? 'Original photograph restored in the film.');
+        setInfo(c.restored);
       }
       if (body.action === 'reject') {
         setInfo(
-          payload.note ??
-            `Improvement discarded${payload.filmReverted ? ' and removed from the film' : ''}. Original kept.`,
+          payload.filmReverted ? c.discardedFilm : c.discardedInfo,
         );
-      }
-      if (payload.generative === true) {
-        setError('Unexpected generative claim blocked. Only local improvement is offered.');
       }
       router.refresh();
     });
@@ -163,8 +244,7 @@ export function EnhancePanel({
     return (
       <Card soft className="!p-7">
         <p className="m-0 text-[color:var(--muted)]">
-          Add ready photographs before requesting gentle local improvement. Generative reconstruction
-          is not available.
+          {c.empty}
         </p>
       </Card>
     );
@@ -175,15 +255,14 @@ export function EnhancePanel({
   return (
     <>
       <Card className="!p-5 mb-5" data-testid="enhance-capability">
-        <div className="text-[11px] font-bold tracking-[0.08em] text-[color:var(--accent)] mb-2">
-          WHAT THIS DOES
+        <div className="text-[12px] font-bold tracking-[0.08em] text-[color:var(--accent)] mb-2">
+          {c.what}
         </div>
         <p className="m-0 text-[14px] text-[color:var(--ink)]">
-          Available now: local, reversible photograph correction (contrast, warmth, gentle sharpen).
+          {c.does}
         </p>
-        <p className="mt-2 mb-0 text-[13px] text-[color:var(--muted)]">
-          Not available: generative restoration, invented detail, face synthesis, or video
-          post-processing. Those stay off — we will not present them as ready.
+        <p className="mt-2 mb-0 text-[14px] text-[color:var(--muted)]">
+          {c.doesNot}
         </p>
       </Card>
 
@@ -196,43 +275,41 @@ export function EnhancePanel({
             onChange={(e) => post({ action: 'consent', granted: e.target.checked })}
           />
           <span>
-            Allow local, reversible photo improvement on this tribute. Film styles already apply a
-            presentation look in preview/render — this only creates a separate library variant you can
-            compare and reject. Originals are never overwritten.
+            {c.consent}
           </span>
         </label>
       </Card>
 
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <div className="text-[11px] font-bold tracking-[0.08em] text-[color:var(--accent)]">
-            BEFORE / AFTER
+          <div className="text-[12px] font-bold tracking-[0.08em] text-[color:var(--accent)]">
+            {c.ba}
           </div>
-          <p className="m-0 mt-1 text-[13px] text-[color:var(--muted)]">
-            Side-by-side compare, or toggle with Before/After (keys O / V or arrow keys).
+          <p className="m-0 mt-1 text-[14px] text-[color:var(--muted)]">
+            {c.baHint}
           </p>
         </div>
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Before and after compare">
+        <div className="flex flex-wrap gap-2" role="group" aria-label={c.baGroup}>
           <Button
             variant={compareMode === 'before' ? 'primary' : 'secondary'}
             onClick={() => setCompareMode('before')}
           >
-            Before (original)
+            {c.before}
           </Button>
           <Button
             variant={compareMode === 'after' ? 'primary' : 'secondary'}
             disabled={!afterReady}
             onClick={() => setCompareMode('after')}
           >
-            After (local)
+            {c.after}
           </Button>
         </div>
       </div>
 
       <div className="grid gap-5 md:grid-cols-2 mb-5">
         <Card className="!p-4" data-testid="enhance-before">
-          <div className="text-[11px] font-bold text-[color:var(--accent)] mb-3">
-            BEFORE · ORIGINAL (IMMUTABLE)
+          <div className="text-[12px] font-bold text-[color:var(--accent)] mb-3">
+            {c.beforeTitle}
           </div>
           <div
             className={`relative h-[280px] rounded-[10px] overflow-hidden ${
@@ -241,11 +318,11 @@ export function EnhancePanel({
           >
             <Image src={selected.imagePath} alt="" fill className="object-cover" sizes="480px" />
           </div>
-          <p className="text-[13px] text-[color:var(--muted)] mt-3 mb-0">{selected.title}</p>
+          <p className="text-[14px] text-[color:var(--muted)] mt-3 mb-0">{selected.title}</p>
         </Card>
         <Card className="!p-4" data-testid="enhance-after">
-          <div className="text-[11px] font-bold text-[color:var(--accent)] mb-3">
-            AFTER · LOCAL PIXEL CORRECTION
+          <div className="text-[12px] font-bold text-[color:var(--accent)] mb-3">
+            {c.afterTitle}
           </div>
           {readyVariant ? (
             <div
@@ -253,7 +330,6 @@ export function EnhancePanel({
                 compareMode === 'after' ? 'ring-2 ring-[color:var(--accent)]' : ''
               }`}
             >
-              {/* eslint-disable-next-line @next/next/no-img-element -- dynamic local variant route */}
               <img
                 src={`/api/enhancement/variant/${readyVariant.id}`}
                 alt=""
@@ -262,11 +338,11 @@ export function EnhancePanel({
             </div>
           ) : (
             <div className="relative h-[280px] rounded-[10px] overflow-hidden bg-[color:var(--bg)] grid place-items-center px-6 text-center text-[color:var(--muted)]">
-              No improved variant yet. We never invent a generative before/after.
+              {c.noVariant}
             </div>
           )}
-          <p className="text-[13px] text-[color:var(--muted)] mt-3 mb-0">
-            Method: deterministic local correction — no synthesised detail
+          <p className="text-[14px] text-[color:var(--muted)] mt-3 mb-0">
+            {c.method}
           </p>
         </Card>
       </div>
@@ -291,7 +367,7 @@ export function EnhancePanel({
           disabled={pending || !consent}
           onClick={() => post({ action: 'request', memoryId: selected.id })}
         >
-          Prepare local improvement
+          {c.prepare}
         </Button>
         <Button
           variant="secondary"
@@ -300,7 +376,7 @@ export function EnhancePanel({
             readyVariant ? post({ action: 'use_in_film', requestId: readyVariant.id }) : undefined
           }
         >
-          {readyVariant?.approvedForFilm ? 'Update film with improvement' : 'Approve for film'}
+          {readyVariant?.approvedForFilm ? c.update : c.approve}
         </Button>
         <Button
           variant="secondary"
@@ -309,7 +385,7 @@ export function EnhancePanel({
             readyVariant ? post({ action: 'revert_film', requestId: readyVariant.id }) : undefined
           }
         >
-          Revert film to original
+          {c.revert}
         </Button>
         <Button
           variant="ghost"
@@ -318,33 +394,31 @@ export function EnhancePanel({
             readyVariant ? post({ action: 'reject', requestId: readyVariant.id }) : undefined
           }
         >
-          Discard improvement
+          {c.discard}
         </Button>
         <Button href="/memories" variant="ghost">
-          Back to memories
+          {c.back}
         </Button>
       </div>
-      <p className="text-[13px] text-[color:var(--muted)] mt-4">
-        Family sign-off is required before a local improvement enters the film. You can reverse that
-        binding at any time. Originals stay in the library.
+      <p className="text-[14px] text-[color:var(--muted)] mt-4">
+        {c.footer}
       </p>
       {info ? (
-        <p className="text-[13px] mt-2" role="status">
+        <p className="text-[14px] mt-2" role="status">
           {info}
         </p>
       ) : null}
       {error ? (
-        <p className="text-[13px] text-[color:var(--accent)] mt-2" role="alert">
+        <p className="text-[14px] text-[color:var(--accent)] mt-2" role="alert">
           {error}
         </p>
       ) : null}
       {selectedRows.length > 0 ? (
-        <ul className="list-none p-0 mt-4 grid gap-2 text-[13px] text-[color:var(--muted)]">
+        <ul className="list-none p-0 mt-4 grid gap-2 text-[14px] text-[color:var(--muted)]">
           {selectedRows.slice(0, 8).map((r) => (
             <li key={r.id} data-testid={`enhance-status-${r.status}`}>
-              {statusLabel(r.status)}
-              {r.approvedForFilm ? ' · in film' : ''}
-              {r.note ? ` · ${r.note}` : ''}
+              {statusLabel(c, r.status)}
+              {r.approvedForFilm ? ` · ${c.inFilm}` : ''}
             </li>
           ))}
         </ul>

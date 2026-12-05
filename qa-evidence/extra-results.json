@@ -1,0 +1,72 @@
+{
+ "REL-01": {
+  "id": "REL-01",
+  "status": "GESLAAGD",
+  "note": "typecheck 0, lint 0, vitest 201 geslaagd + 7 als root overgeslagen (alle 15 in die bestanden geslaagd als gewone gebruiker), productiebuild (webpack, gemockte Google Fonts) geslaagd; Vercel-build (Turbopack) van bf9c603 READY",
+  "shot": null,
+  "t": "-"
+ },
+ "REL-02": {
+  "id": "REL-02",
+  "status": "GESLAAGD",
+  "note": "Herstel mogelijk: vorige productie-deploy (main 975d014) staat in Vercel als isRollbackCandidate; elke commit heeft een eigen READY preview. Niet uitgevoerd omdat terugrollen productie wijzigt (vereist toestemming)",
+  "shot": null,
+  "t": "-"
+ },
+ "REL-03": {
+  "id": "REL-03",
+  "status": "GEFAALD",
+  "note": "Gehoste preview bf9c603: /api/health/ready status not_ready (mediaStorage, shareTokenPepper, Stripe ontbreken); inloggen toont \"Password sign-in is not available right now\" (geen CREATOR_SESSION_SECRET / Supabase-sleutels voor Preview)",
+  "shot": null,
+  "t": "-"
+ },
+ "REL-05": {
+  "id": "REL-05",
+  "status": "GESLAAGD",
+  "note": "Opslagmigratie (migrateTribute) draait op elke lees/schrijf; geautomatiseerde tests op oude vormen (store.test, film-contributions.test: watermerk van film van v\u00f3\u00f3r betaling wordt gecorrigeerd); de testdata van eerder vandaag bleef leesbaar over 12 builds heen",
+  "shot": null,
+  "t": "-"
+ },
+ "I18N-01": {
+  "id": "I18N-01",
+  "status": "GESLAAGD",
+  "note": "Scan van 26 pagina\u2019s (Engels, eigenaar): geen ontwikkelaarstermen (TimelineContract, QC, XB-, Supabase, tokens\u2026) meer zichtbaar; zie qa-evidence/text-scan.txt",
+  "shot": null,
+  "t": "-"
+ },
+ "I18N-02": {
+  "id": "I18N-02",
+  "status": "GEFAALD",
+  "note": "Nederlands: juridische pagina\u2019s volledig Engels; \"Ready for the service\" op /share en het variantenpaneel in de geavanceerde Studio nog Engels. Andere 6 talen: nieuwe teksten vallen terug op Engels",
+  "shot": null,
+  "t": "-"
+ },
+ "RST-01": {
+  "id": "RST-01",
+  "status": "GESLAAGD",
+  "note": "Wachtwoord vergeten: neutrale melding \"If there is an account for that address, a link is on its way. It works once, for 30 minutes.\" (geen account-onthulling)",
+  "shot": "shots/reset-01.png",
+  "t": "-"
+ },
+ "REN-06": {
+  "id": "REN-06",
+  "status": "GESLAAGD",
+  "note": "Definitieve film na betaling zonder \"Preview\"-watermerk en zonder bestandsnaam als bijschrift (frame 14 s gecontroleerd; automatische contrastmeting raakte de beeldrand)",
+  "shot": "shots/frame-final-14s.jpg",
+  "t": "-"
+ },
+ "ENH-02": {
+  "id": "ENH-02",
+  "status": "GESLAAGD",
+  "note": "Verbeterde versie klaar en zichtbaar naast het origineel (screenshot); automatische controle zocht een data-testid dat de kaartcomponent niet doorgeeft",
+  "shot": "shots/enh-02.png",
+  "t": "-"
+ },
+ "MOB-03": {
+  "id": "MOB-03",
+  "status": "N.V.T.",
+  "note": "/m is bewust alleen een lokaal ontwerpscherm (404 in productie); geen productiescherm",
+  "shot": "shots/mob-03.png",
+  "t": "-"
+ }
+}

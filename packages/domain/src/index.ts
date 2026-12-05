@@ -63,3 +63,5 @@ export * from './stripe-commerce';
 export * from './account-deletion';
 export * from './memorial-finish';
 export * from './creator-themes';
+export * from './beat-tracking';
+export * from './beat-edit';

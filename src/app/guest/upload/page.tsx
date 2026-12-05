@@ -1,3 +1,5 @@
+import { notFound } from 'next/navigation';
+import { isLocalCreatorEnv } from '@/server/env';
 import Link from 'next/link';
 import { GuestShell } from '@/components/GuestShell';
 import { project } from '@/lib/copy';
@@ -5,6 +7,8 @@ import { creatorT } from '@/lib/creator-ui-messages';
 import { resolveCreatorLocaleWithTribute } from '@/server/locale';
 
 export default async function GuestUploadPage() {
+  // Design preview only (it does not save anything); the real guest flow lives on /guest.
+  if (!isLocalCreatorEnv()) notFound();
   const locale = await resolveCreatorLocaleWithTribute(null);
 
   return (
@@ -22,7 +26,7 @@ export default async function GuestUploadPage() {
         <div className="card mb-4 !p-6">
           <div className="text-[35px] text-[color:var(--accent)] mb-2">＋</div>
           <div className="font-medium text-[20px] mb-1">{creatorT(locale, 'creator.guest.uploadChoose')}</div>
-          <p className="text-[13px] text-[color:var(--muted)] m-0">
+          <p className="text-[14px] text-[color:var(--muted)] m-0">
             {creatorT(locale, 'creator.guest.uploadFormats')}
           </p>
         </div>

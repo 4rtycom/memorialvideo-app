@@ -56,6 +56,16 @@ describe('private media reads', () => {
     const tribute = await actor.runWithAccount(owner.accountId, () =>
       store.createTribute({ displayName: 'Media Person' }),
     );
+    // Same order as the real upload flow: the memory record exists before its bytes.
+    await actor.runWithAccount(owner.accountId, () =>
+      store.addMemory(tribute.publicId, {
+        id: 'mem_abcdef0123456789',
+        title: 'Photo',
+        contentType: 'image/jpeg',
+        awaitBytes: true,
+        imagePath: media.mediaPublicPath(tribute.publicId, 'mem_abcdef0123456789'),
+      } as never),
+    );
     const upload = await media.createUploadSession({
       tributePublicId: tribute.publicId,
       assetId: 'mem_abcdef0123456789',
@@ -74,6 +84,20 @@ describe('private media reads', () => {
       params: Promise.resolve({ tributeId: tribute.publicId, assetId: 'mem_abcdef0123456789' }),
     });
     expect(allowed.status).toBe(200);
+
+    // Bytes without a memory record (e.g. a removed memory) are not served.
+    const stray = await media.createUploadSession({
+      tributePublicId: tribute.publicId,
+      assetId: 'mem_0000000000000000',
+      contentType: 'image/jpeg',
+      byteSize: 4,
+    });
+    await media.appendUploadChunk(stray.uploadId, 0, Buffer.from([0xff, 0xd8, 0xff, 0xd9]));
+    await media.finalizeUploadToMedia(stray.uploadId);
+    const orphan = await route.GET(new Request('http://127.0.0.1:3002/api/media'), {
+      params: Promise.resolve({ tributeId: tribute.publicId, assetId: 'mem_0000000000000000' }),
+    });
+    expect(orphan.status).toBe(404);
 
     jar.set(
       'mv_creator_account',

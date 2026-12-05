@@ -5,6 +5,26 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import type { EmailOtpType } from '@supabase/supabase-js';
 import { createSupabaseBrowser } from '@/lib/supabase/browser';
 import Link from 'next/link';
+import type { LaunchLanguage } from '@memorialvideo/contracts';
+import { viewerLanguage } from '@/lib/client-locale';
+import { creatorT } from '@/lib/creator-ui-messages';
+
+function useViewerLanguage(): LaunchLanguage {
+  const [language, setLanguage] = useState<LaunchLanguage>('en');
+  useEffect(() => setLanguage(viewerLanguage()), []);
+  return language;
+}
+
+function Working() {
+  const language = useViewerLanguage();
+  return (
+    <main className="app-shell">
+      <div className="content">
+        <p role="status">{creatorT(language, 'creator.authCallback.working')}</p>
+      </div>
+    </main>
+  );
+}
 
 const OTP_TYPES = new Set<EmailOtpType>([
   'signup',
@@ -29,13 +49,7 @@ function safeNext(path: string | null): string {
 export default function AuthCallbackPage() {
   return (
     <Suspense
-      fallback={
-        <main className="app-shell">
-          <div className="content">
-            <p role="status">Completing sign-in…</p>
-          </div>
-        </main>
-      }
+      fallback={<Working />}
     >
       <AuthCallbackClient />
     </Suspense>
@@ -47,6 +61,7 @@ function AuthCallbackClient() {
   const searchParams = useSearchParams();
   const next = safeNext(searchParams.get('next'));
   const [failed, setFailed] = useState(false);
+  const language = useViewerLanguage();
 
   useEffect(() => {
     void (async () => {
@@ -81,21 +96,15 @@ function AuthCallbackClient() {
     return (
       <main className="app-shell">
         <div className="content">
-          <h1 className="hero">We could not finish signing you in.</h1>
-          <p className="lede">Your tribute work is still safe. Please try again.</p>
+          <h1 className="hero">{creatorT(language, 'creator.authCallback.failedTitle')}</h1>
+          <p className="lede">{creatorT(language, 'creator.authCallback.failedBody')}</p>
           <Link className="btn btn-primary" href="/sign-in">
-            Back to sign-in
+            {creatorT(language, 'creator.authCallback.back')}
           </Link>
         </div>
       </main>
     );
   }
 
-  return (
-    <main className="app-shell">
-      <div className="content">
-        <p role="status">Completing sign-in…</p>
-      </div>
-    </main>
-  );
+  return <Working />;
 }

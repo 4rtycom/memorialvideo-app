@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 import type { LaunchLanguage } from '@memorialvideo/contracts';
-import { MEMORIAL_PACK_PACKAGE_KEY, type ProposedPlanId } from '@memorialvideo/domain';
+import { MEMORIAL_PACK_PACKAGE_KEY, type ProposedPlanId } from '@memorialvideo/domain/client';
 import { Button, ErrorState } from '@/components/ui';
 import { creatorT } from '@/lib/creator-ui-messages';
 
@@ -16,13 +16,13 @@ type PanelMode = 'local_fake' | 'stripe' | 'unavailable';
 export type PackRecommendationView = {
   selectedPlanId: ProposedPlanId;
   requiredPlanId: ProposedPlanId;
-  reason: 'within_allowance' | 'over_ten_minutes' | 'over_twenty_minutes';
+  reason: 'within_allowance' | 'over_allowance';
   autoUpgraded: boolean;
   previousPlanId: ProposedPlanId | null;
   filmDurationSeconds: number;
   filmClock: string;
   exceedsTopTierAllowance: boolean;
-  checkoutBlock: null | 'stripe_not_configured';
+  checkoutBlock: null | 'film_too_long' | 'stripe_not_configured';
   /** What drives the projected length shown before purchase. */
   drivingSource?: 'visual' | 'music' | 'equal' | 'none';
   songCount?: number;
@@ -37,34 +37,18 @@ export type PackRecommendationView = {
   }>;
 };
 
-function upgradeExplanation(
+/** Notice when the projected film runs past the 30 minutes included (purchase is then blocked). */
+function overAllowanceNotice(
   locale: LaunchLanguage,
   recommendation: PackRecommendationView,
 ): string | null {
-  if (!recommendation.autoUpgraded) {
+  if (!recommendation.exceedsTopTierAllowance) {
     return null;
   }
-  if (
-    recommendation.drivingSource === 'music' &&
-    (recommendation.songCount ?? 0) >= 2 &&
-    recommendation.reason === 'over_ten_minutes'
-  ) {
-    return creatorT(locale, 'creator.pack.upgradeSongsOver10');
-  }
-  if (
-    recommendation.drivingSource === 'music' &&
-    (recommendation.songCount ?? 0) >= 2 &&
-    recommendation.reason === 'over_twenty_minutes'
-  ) {
+  if (recommendation.drivingSource === 'music' && (recommendation.songCount ?? 0) >= 2) {
     return creatorT(locale, 'creator.pack.upgradeSongsOver20');
   }
-  if (recommendation.reason === 'over_twenty_minutes') {
-    return creatorT(locale, 'creator.pack.upgradeOver20');
-  }
-  if (recommendation.reason === 'over_ten_minutes') {
-    return creatorT(locale, 'creator.pack.upgradeOver10');
-  }
-  return null;
+  return creatorT(locale, 'creator.pack.upgradeOver20');
 }
 
 export function MemorialPackPanel({
@@ -87,9 +71,6 @@ export function MemorialPackPanel({
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [unavailable, setUnavailable] = useState(false);
-  const [selectedPlanId, setSelectedPlanId] = useState<ProposedPlanId>(
-    packRecommendation?.selectedPlanId ?? 'memorial-tribute',
-  );
 
   const mode: PanelMode = stripeConfigured
     ? 'stripe'
@@ -97,10 +78,10 @@ export function MemorialPackPanel({
       ? 'local_fake'
       : 'unavailable';
 
-  const explanation = packRecommendation ? upgradeExplanation(locale, packRecommendation) : null;
-  const selectedPlan =
-    packRecommendation?.plans.find((plan) => plan.id === selectedPlanId) ??
-    packRecommendation?.plans.find((plan) => plan.id === packRecommendation.selectedPlanId);
+  const explanation = packRecommendation ? overAllowanceNotice(locale, packRecommendation) : null;
+  // There is one product; the server always resolves the same id.
+  const selectedPlan = packRecommendation?.plans[0];
+  const filmTooLong = packRecommendation?.checkoutBlock === 'film_too_long';
 
   function fulfillLocal() {
     setError(null);
@@ -112,37 +93,18 @@ export function MemorialPackPanel({
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify(projectPublicId ? { projectPublicId } : {}),
       });
+      if (response.status === 409) {
+        const failed = (await response.json().catch(() => ({}))) as { error?: string };
+        if (failed.error === 'film_too_long') {
+          router.refresh();
+          return;
+        }
+      }
       if (!response.ok) {
         setError(creatorT(locale, 'creator.pack.checkoutFailed'));
         return;
       }
       setMessage(creatorT(locale, 'creator.pack.active'));
-      router.refresh();
-    });
-  }
-
-  function selectPlan(planId: ProposedPlanId) {
-    setError(null);
-    setMessage(null);
-    startTransition(async () => {
-      const response = await fetch('/api/checkout/select-pack', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ planId, projectPublicId }),
-      });
-      const body = (await response.json().catch(() => ({}))) as {
-        error?: string;
-        recommendation?: { selectedPlanId?: ProposedPlanId };
-      };
-      if (!response.ok) {
-        setError(creatorT(locale, 'creator.pack.checkoutFailed'));
-        return;
-      }
-      if (body.recommendation?.selectedPlanId) {
-        setSelectedPlanId(body.recommendation.selectedPlanId);
-      } else {
-        setSelectedPlanId(planId);
-      }
       router.refresh();
     });
   }
@@ -159,7 +121,6 @@ export function MemorialPackPanel({
         body: JSON.stringify({
           orderId: newOrderId(),
           packageKey: MEMORIAL_PACK_PACKAGE_KEY,
-          consumerPackId: selectedPlanId,
           projectPublicId,
           successUrl: `${origin}/share?checkout=success`,
           cancelUrl: `${origin}/share?checkout=cancel`,
@@ -174,6 +135,11 @@ export function MemorialPackPanel({
       };
       if (response.status === 503 || body.error === 'stripe_not_configured') {
         setUnavailable(true);
+        return;
+      }
+      if (body.error === 'film_too_long') {
+        // The film grew past 30 minutes since this page loaded: show the notice.
+        router.refresh();
         return;
       }
       if (!response.ok) {
@@ -196,15 +162,29 @@ export function MemorialPackPanel({
     return (
       <div className="border-t border-[color:var(--border)] pt-5 mt-5">
         <h3 className="serif text-[23px] m-0 mb-2">
-          {selectedPlan?.displayName ?? 'Memorial Pack'}
+          {selectedPlan?.displayName ?? creatorT(locale, 'creator.pack.fallbackName')}
         </h3>
         <p className="text-[14px] text-[color:var(--muted)] m-0">{creatorT(locale, 'creator.pack.active')}</p>
         {packRecommendation ? (
-          <p className="text-[13px] text-[color:var(--muted)] mt-2 mb-0">
+          <p className="text-[14px] text-[color:var(--muted)] mt-2 mb-0">
             {creatorT(locale, 'creator.pack.projectedLength')}: {packRecommendation.filmClock} ·{' '}
             {creatorT(locale, 'creator.pack.allowance')}: {selectedPlan?.filmMinutes ?? '—'} min
           </p>
         ) : null}
+      </div>
+    );
+  }
+
+  // No payment provider on this host: do not offer plans or prices the visitor cannot buy.
+  if (mode === 'unavailable') {
+    return (
+      <div className="border-t border-[color:var(--border)] pt-5 mt-5" data-testid="pack-unavailable">
+        <h3 className="serif text-[23px] m-0 mb-2">
+          {creatorT(locale, 'creator.pack.stripeUnavailable')}
+        </h3>
+        <p className="text-[14px] text-[color:var(--muted)] m-0">
+          {creatorT(locale, 'creator.pack.stripeUnavailableBody')}
+        </p>
       </div>
     );
   }
@@ -220,7 +200,7 @@ export function MemorialPackPanel({
             {creatorT(locale, 'creator.pack.projectedLength')}:{' '}
             <strong className="font-medium">{packRecommendation.filmClock}</strong>
           </p>
-          <p className="text-[13px] text-[color:var(--muted)] m-0 mb-3">
+          <p className="text-[14px] text-[color:var(--muted)] m-0 mb-3">
             {packRecommendation.drivingSource === 'music'
               ? creatorT(locale, 'creator.pack.projectedFromSongs').replace(
                   '{count}',
@@ -232,77 +212,35 @@ export function MemorialPackPanel({
               : ''}
           </p>
           {explanation ? (
-            <p className="text-[14px] m-0 mb-3" role="status" data-testid="pack-upgrade-explanation">
+            <p
+              className={`text-[14px] m-0 mb-3 ${filmTooLong ? 'font-medium' : ''}`}
+              role="status"
+              data-testid="pack-upgrade-explanation"
+            >
               {explanation}
             </p>
           ) : null}
-          <p className="text-[13px] text-[color:var(--muted)] m-0 mb-3">
+          <p className="text-[14px] text-[color:var(--muted)] m-0 mb-3">
             {creatorT(locale, 'creator.pack.noSilentShorten')}
           </p>
-          <div
-            className="grid gap-2"
-            role="radiogroup"
-            aria-label={creatorT(locale, 'creator.pack.chooseTitle')}
-            onKeyDown={(event) => {
-              if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp' && event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') {
-                return;
-              }
-              const required = packRecommendation.requiredPlanId;
-              const requiredIndex = packRecommendation.plans.findIndex((p) => p.id === required);
-              const enabled = packRecommendation.plans.filter(
-                (plan) => packRecommendation.plans.findIndex((p) => p.id === plan.id) >= requiredIndex,
-              );
-              if (enabled.length === 0) return;
-              const index = Math.max(
-                0,
-                enabled.findIndex((plan) => plan.id === selectedPlanId),
-              );
-              const delta = event.key === 'ArrowDown' || event.key === 'ArrowRight' ? 1 : -1;
-              const next = enabled[(index + delta + enabled.length) % enabled.length];
-              if (!next) return;
-              event.preventDefault();
-              selectPlan(next.id);
-              document.getElementById(`pack-plan-${next.id}`)?.focus();
-            }}
-          >
-            {packRecommendation.plans.map((plan) => {
-              const required = packRecommendation.requiredPlanId;
-              const requiredIndex = packRecommendation.plans.findIndex((p) => p.id === required);
-              const planIndex = packRecommendation.plans.findIndex((p) => p.id === plan.id);
-              const tooLow = planIndex < requiredIndex;
-              const selected = selectedPlanId === plan.id;
-              return (
-                <button
-                  key={plan.id}
-                  id={`pack-plan-${plan.id}`}
-                  type="button"
-                  role="radio"
-                  aria-checked={selected}
-                  tabIndex={selected ? 0 : -1}
-                  disabled={pending || tooLow}
-                  onClick={() => selectPlan(plan.id)}
-                  className={`text-left rounded-[10px] border px-4 py-3 transition ${
-                    selected
-                      ? 'border-[color:var(--accent)] bg-[color:var(--cinema-panel)]'
-                      : 'border-[color:var(--border)] bg-transparent'
-                  } ${tooLow ? 'opacity-45' : ''}`}
-                >
-                  <div className="flex items-baseline justify-between gap-3">
-                    <span className="serif text-[18px]">{plan.displayName}</span>
-                    <span className="text-[14px]">€{plan.amountEur}</span>
-                  </div>
-                  <p className="text-[13px] text-[color:var(--muted)] m-0 mt-1">
-                    {creatorT(locale, 'creator.pack.upToMinutes').replace('{minutes}', String(plan.filmMinutes))}
-                    {tooLow ? ` · ${creatorT(locale, 'creator.pack.tooShortForFilm')}` : ''}
-                  </p>
-                </button>
-              );
-            })}
-          </div>
+          {selectedPlan ? (
+            <div
+              className="rounded-[10px] border border-[color:var(--accent)] bg-[color:var(--cinema-panel)] px-4 py-3"
+              data-testid="pack-product"
+            >
+              <div className="flex items-baseline justify-between gap-3">
+                <span className="serif text-[18px]">{selectedPlan.displayName}</span>
+                <span className="text-[14px]">€{selectedPlan.amountEur}</span>
+              </div>
+              <p className="text-[14px] text-[color:var(--muted)] m-0 mt-1">
+                {creatorT(locale, 'creator.pack.upToMinutes').replace('{minutes}', String(selectedPlan.filmMinutes))}
+              </p>
+            </div>
+          ) : null}
         </div>
       ) : null}
 
-      {mode === 'stripe' ? (
+      {mode === 'stripe' && !filmTooLong ? (
         <Button
           onClick={startStripeCheckout}
           variant="secondary"
@@ -310,21 +248,21 @@ export function MemorialPackPanel({
         >
           {pending
             ? '…'
-            : `${creatorT(locale, 'creator.pack.buyStripe')} · ${selectedPlan?.displayName ?? 'Memorial Pack'} · €${selectedPlan?.amountEur ?? '—'}  ↗`}
+            : `${creatorT(locale, 'creator.pack.buyStripe')} · ${selectedPlan?.displayName ?? creatorT(locale, 'creator.pack.fallbackName')} · €${selectedPlan?.amountEur ?? '—'}`}
         </Button>
       ) : null}
 
-      {mode === 'local_fake' ? (
+      {mode === 'local_fake' && !filmTooLong ? (
         <Button
           onClick={fulfillLocal}
           variant="secondary"
           className={pending ? 'opacity-70 btn-block' : 'btn-block'}
         >
-          {pending ? '…' : `${creatorT(locale, 'creator.pack.activateLocal')}  ↗`}
+          {pending ? '…' : `${creatorT(locale, 'creator.pack.activateLocal')}`}
         </Button>
       ) : null}
 
-      {mode === 'unavailable' || unavailable ? (
+      {unavailable ? (
         <ErrorState
           title={creatorT(locale, 'creator.pack.stripeUnavailable')}
           body={creatorT(locale, 'creator.pack.stripeUnavailableBody')}
@@ -348,13 +286,13 @@ export function MemorialPackPanel({
       ) : null}
 
       {mode === 'local_fake' ? (
-        <p className="text-[13px] text-[color:var(--muted)] mt-3 mb-0">
+        <p className="text-[14px] text-[color:var(--muted)] mt-3 mb-0">
           {creatorT(locale, 'creator.pack.localOnlyNote')}
         </p>
       ) : null}
 
       {message ? (
-        <p className="text-[13px] mt-3 mb-0" role="status">
+        <p className="text-[14px] mt-3 mb-0" role="status">
           {message}
         </p>
       ) : null}

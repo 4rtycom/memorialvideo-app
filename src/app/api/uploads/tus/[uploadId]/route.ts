@@ -43,14 +43,18 @@ export async function PATCH(request: Request, { params }: Params) {
   }
   const offsetHeader = request.headers.get('Upload-Offset');
   const offset = offsetHeader ? Number(offsetHeader) : NaN;
-  if (!Number.isFinite(offset)) {
+  if (!Number.isInteger(offset) || offset < 0) {
     return NextResponse.json({ error: 'offset_required' }, { status: 400 });
   }
-  const buffer = Buffer.from(await request.arrayBuffer());
   const session = await readUploadSession(uploadId);
   if (!session || !(await callerCanAccessTribute(session.tributePublicId))) {
     return NextResponse.json({ error: 'not_found' }, { status: 404, headers: { 'Tus-Resumable': '1.0.0' } });
   }
+  const declaredLength = Number(request.headers.get('content-length') ?? '0');
+  if (Number.isFinite(declaredLength) && declaredLength > session.byteSize - session.offset) {
+    return NextResponse.json({ error: 'too_large' }, { status: 413, headers: { 'Tus-Resumable': '1.0.0' } });
+  }
+  const buffer = Buffer.from(await request.arrayBuffer());
   const result = await appendUploadChunk(uploadId, offset, buffer);
   if (!result.ok) {
     return NextResponse.json(

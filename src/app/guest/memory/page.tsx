@@ -1,3 +1,5 @@
+import { notFound } from 'next/navigation';
+import { isLocalCreatorEnv } from '@/server/env';
 import Link from 'next/link';
 import { GuestShell } from '@/components/GuestShell';
 import { project } from '@/lib/copy';
@@ -5,6 +7,8 @@ import { creatorT } from '@/lib/creator-ui-messages';
 import { resolveCreatorLocaleWithTribute } from '@/server/locale';
 
 export default async function GuestMemoryPage() {
+  // Design preview only (it does not save anything); the real guest flow lives on /guest.
+  if (!isLocalCreatorEnv()) notFound();
   const locale = await resolveCreatorLocaleWithTribute(null);
 
   return (

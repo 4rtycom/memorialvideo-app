@@ -1,37 +1,39 @@
 import Image from 'next/image';
+import { PageHeader } from '@/components/PageHeader';
 import { AppShell } from '@/components/AppShell';
 import { ErrorRecovery } from '@/components/ErrorRecovery';
 import { MembersActivityPanel } from '@/components/MembersActivityPanel';
-import { Button, Card, Eyebrow, Hero, Lede } from '@/components/ui';
+import { Button, Card } from '@/components/ui';
 import { creatorT } from '@/lib/creator-ui-messages';
-import { shellProject } from '@/lib/tribute-view';
+import { shellProject, coverPhotos, forNameLine, memoriesMeta } from '@/lib/tribute-view';
 import { resolveCreatorLocaleWithTribute } from '@/server/locale';
 import { loadActiveTribute } from '@/server/session';
 import { memoryCount, readyMemoryCount } from '@/server/store';
 
-const thumbs = [
-  '/fixtures/workspace-eleanor.png',
-  '/fixtures/workspace-couple.png',
-  '/fixtures/workspace-happy.png',
-  '/fixtures/workspace-family.png',
-];
+export const metadata = { title: 'Workspace' };
+
 
 export default async function WorkspacePage() {
   const tribute = await loadActiveTribute();
   const locale = await resolveCreatorLocaleWithTribute(tribute?.locale ?? null);
-  const shell = shellProject(tribute);
+  const shell = shellProject(tribute, locale);
   const count = tribute ? memoryCount(tribute) : 0;
   const readyCount = tribute ? readyMemoryCount(tribute) : 0;
 
   return (
     <AppShell brand={shell.brand} title={shell.title} ownerInitial={shell.ownerInitial} locale={locale}>
-      <Eyebrow>{creatorT(locale, 'creator.workspace.eyebrow')}</Eyebrow>
-      <Hero>{creatorT(locale, 'creator.workspace.hero')}</Hero>
-      <Lede>
-        {tribute
-          ? creatorT(locale, 'creator.workspace.ledeWith').replace('{name}', tribute.displayName)
-          : creatorT(locale, 'creator.workspace.ledeWithout')}
-      </Lede>
+      <PageHeader
+        title={creatorT(locale, 'creator.workspace.hero')}
+        subtitle={forNameLine(tribute, locale)}
+        meta={memoriesMeta(tribute, locale)}
+        note={
+          tribute
+            ? creatorT(locale, 'creator.workspace.ledeWith').replace('{name}', tribute.displayName)
+            : creatorT(locale, 'creator.workspace.ledeWithout')
+        }
+        photos={coverPhotos(tribute)}
+        initial={tribute?.displayName.slice(0, 1)}
+      />
 
       <div className="grid gap-5 lg:grid-cols-[1.9fr_1fr]">
         <Card className="!p-7">
@@ -40,12 +42,15 @@ export default async function WorkspacePage() {
             {creatorT(locale, 'creator.workspace.gatherBody')}
           </p>
           <div className="flex gap-3 mb-6 overflow-x-auto min-w-0 max-w-full">
-            {(tribute?.memories.length
-              ? tribute.memories.slice(0, 4).map((m) => m.imagePath)
-              : thumbs
-            ).map((src) => (
+            {(() => {
+              const shown = (tribute?.memories ?? [])
+                .filter((m) => m.ingestStatus === 'READY' && !m.contentType?.startsWith('audio/') && !m.contentType?.startsWith('video/'))
+                .slice(0, 4)
+                .map((m) => m.imagePath);
+              return shown.length ? shown : ['/brand/soft-light.svg'];
+            })().map((src) => (
               <div key={src} className="relative w-[125px] h-[120px] shrink-0 rounded-[9px] overflow-hidden">
-                <Image src={src} alt="" fill className="object-cover" sizes="125px" />
+                <Image src={src} alt="" fill className="object-cover" sizes="125px" unoptimized={src.endsWith('.svg')} />
               </div>
             ))}
           </div>
@@ -69,9 +74,6 @@ export default async function WorkspacePage() {
           <p className="text-[color:var(--muted)] mb-8">
             {creatorT(locale, 'creator.workspace.inviteBody')}
           </p>
-          <div className="bg-white rounded-[11px] min-h-[71px] flex items-center px-4 mb-5 text-[15px]">
-            ⌁   {tribute ? `memorialvideo.app/add/${tribute.publicId.slice(0, 12)}…` : 'memorialvideo.app/add/…'}
-          </div>
           <Button href="/contributors" className="btn-block">
             {creatorT(locale, 'creator.workspace.copyInvite')}
           </Button>
@@ -90,13 +92,14 @@ export default async function WorkspacePage() {
           <Card key={n} soft={i > 0} className="!p-5">
             <div className="text-[12px] font-bold text-[color:var(--accent)] mb-1">{n}</div>
             <div className="serif text-[18px] mb-2">{creatorT(locale, titleKey)}</div>
-            <p className="text-[13px] text-[color:var(--muted)] m-0">{creatorT(locale, bodyKey)}</p>
+            <p className="text-[14px] text-[color:var(--muted)] m-0">{creatorT(locale, bodyKey)}</p>
           </Card>
         ))}
       </div>
 
       {tribute ? (
         <MembersActivityPanel
+          locale={locale}
           initialMembers={tribute.members.map((m) => ({
             id: m.id,
             label: m.label,
@@ -114,7 +117,7 @@ export default async function WorkspacePage() {
       ) : (
         <div className="mt-8">
           <ErrorRecovery
-            label="EMPTY WORKSPACE"
+            label={creatorT(locale, 'creator.common.emptyLabel')}
             title={creatorT(locale, 'creator.workspace.emptyTitle')}
             body={creatorT(locale, 'creator.workspace.emptyBody')}
             primaryHref="/setup"

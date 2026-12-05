@@ -16,7 +16,7 @@ export async function GET() {
         userUploadEnabled: false,
         note: 'Music catalog disabled (MUSIC_CATALOG_ENABLED=false).',
       },
-      { status: 404 },
+      { status: 200 },
     );
   }
   const suggested = suggestedTributeTrack();

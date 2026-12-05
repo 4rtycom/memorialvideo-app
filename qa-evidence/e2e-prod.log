@@ -1,0 +1,106 @@
+== f01_account
+[GESLAAGD] AUTH-01 leeg formulier: browser blokkeert leeg e-mailveld (required) (shots/auth-01-empty.png)
+[GESLAAGD] AUTH-02 wachtwoord < 10 tekens: te kort wachtwoord geweigerd met melding (shots/auth-02-short.png)
+[GESLAAGD] AUTH-03 ongeldig e-mailadres: browser weigert ongeldig e-mailadres (shots/auth-03-bademail.png)
+[GESLAAGD] AUTH-04 account aanmaken: na aanmaken door naar / (shots/auth-04-registered.png)
+[GESLAAGD] AUTH-05 dubbel account: tweede registratie met zelfde e-mail geweigerd met melding (shots/auth-05-dup.png)
+[GESLAAGD] AUTH-06 verkeerd wachtwoord: verkeerd wachtwoord geweigerd: YOUR ACCOUNT  Sign in to your private workspace.  A password keeps this memorial private. We do not write your email int (shots/auth-06-wrongpw.png)
+[GESLAAGD] AUTH-07 inloggen: ingelogd, naar / (shots/auth-07-signedin.png)
+[GESLAAGD] AUTH-console: alleen verwachte 409 (dubbel account) en 401 (verkeerd wachtwoord)
+== f02_setup
+[GESLAAGD] SET-01 start via navigatie: knop op Overzicht opent /setup (shots/set-01.png)
+[GESLAAGD] SET-02 naam leeg: Continue uitgeschakeld zolang naam leeg is, met hint (shots/set-02.png)
+[GESLAAGD] SET-03 alleen spaties: alleen spaties telt als leeg (shots/set-03.png)
+[GESLAAGD] SET-04 grens naam 160: invoer afgekapt op 160 tekens (shots/set-04.png)
+== f03_workspace_upload
+[GESLAAGD] WS-01 geen ontwikkelaarstekst: werkruimte zonder technische teksten of nep-adres (shots/ws-01.png)
+[GESLAAGD] WS-02 familielid toevoegen: familielid verschijnt in lijst (shots/ws-02.png)
+[GESLAAGD] WS-03 familielid na verversen: familielid blijft na verversen (shots/ws-03.png)
+[GESLAAGD] WS-04 familielid verwijderen: verwijderd en zo opgeslagen (shots/ws-04.png)
+[GESLAAGD] UP-01 naar Herinneringen: knop opent /memories (shots/up-01.png)
+[GESLAAGD] UP-02 5 foto's + video uploaden: na verversen 5 foto's zichtbaar geladen, 1 video (shots/up-02.png)
+== f04_library
+[GESLAAGD] UP-01 naar Herinneringen: knop op werkruimte opent /memories (shots/up-01.png)
+[GESLAAGD] UP-03 nepbestand (.jpg zonder beeld): geweigerd met "type niet ondersteund", geen zinloze Opnieuw-knop (shots/up-03.png)
+[GESLAAGD] UP-04 .exe-bestand: .exe geweigerd met duidelijke melding (shots/up-04.png)
+[GESLAAGD] UP-05 kapot bestand als "Needs attention", te verwijderen: .exe nooit in bibliotheek; kapotte .jpg als "Needs attention" en daarna verwijderd (6 over) (shots/up-05.png)
+[GESLAAGD] LIB-01 zoeken: zoeken op "foto3" toont 1 kaart (shots/lib-01.png)
+[GESLAAGD] LIB-02 zoeken zonder resultaat: lege toestand "No memories match" (shots/lib-02.png)
+[GESLAAGD] LIB-03 sorteren op titel: volgorde clip, foto1, foto2, foto3, foto4, foto5 (shots/lib-03.png)
+[GESLAAGD] LIB-04 oudste eerst: eerste is foto1: foto1, foto2, foto3, foto4, foto5, clip (shots/lib-04.png)
+[GESLAAGD] LIB-05 filter Klaar voor film: filter toont 6 klare herinneringen (shots/lib-05.png)
+[GESLAAGD] A11Y-01 toetsenbord focus Herinneringen: 25/25 elementen tonen zichtbare focus (shots/a11y-01.png)
+[GESLAAGD] LIB-console: console: Failed to load resource: the server responded with a status of 415 (Unsupported Media Type)
+== f05_guest
+[GESLAAGD] INV-01 Kopieer uit zonder link: Kopieer-knop uit en zichtbaar grijs zolang er geen link is (shots/inv-01.png)
+[GESLAAGD] INV-02 uitnodiging maken: link gemaakt: http://localhost:3000/guest#t=[verwijderd] (shots/inv-02.png)
+[GESLAAGD] INV-03 link kopiëren: klembord bevat de link, knop toont "Copied" (shots/inv-03.png)
+[GESLAAGD] INV-04 verzameling open: status: Collection open — invited guests can add memories. (shots/inv-04.png)
+[GESLAAGD] GST-01 gast opent link (mobiel): gast ziet de naam van de herdenking op /guest (shots/gst-01.png)
+[GESLAAGD] GST-02 gast geen toegang tot eigenaar: gast ziet de bibliotheek van de eigenaar niet (shots/gst-02.png)
+== f06_guest2
+[GESLAAGD] GST-03 token uit adresbalk: token na openen uit de adresbalk gehaald (shots/gst-03.png)
+[GESLAAGD] GST-04 verversen na openen: na verversen gaat de gast gewoon verder (shots/gst-04.png)
+[GESLAAGD] GST-05 gast uploadt foto: upload bevestigd: THANK YOU  Your memory has been received.  The family will review it privately before anything is added to the film.  Ge (shots/gst-05.png)
+[GESLAAGD] REV-01 eigenaar ziet bijdrage: bijdrage van Sophie met notitie zichtbaar ter beoordeling (shots/rev-01.png)
+[GESLAAGD] REV-02 bijdrage accepteren: status na verversen: geaccepteerd (shots/rev-02.png)
+[GESLAAGD] REV-03 bijdrage in bibliotheek: geaccepteerde gastfoto staat in de bibliotheek (shots/rev-03.png)
+[GESLAAGD] INV-05 verzameling sluiten blokkeert gast: gast ziet "Contributions are closed for now." (shots/inv-05.png)
+[GESLAAGD] INV-06 ingetrokken link: nieuwe gast met ingetrokken link wordt geweigerd: INVITATION  Unable to open  This invitation was revoked.  Your contribution was  (shots/inv-06.png)
+[GESLAAGD] GST-console: gast-console: Failed to load resource: the server responded with a status of 409 (Conflict)
+== f07_isolation
+[GESLAAGD] SEC-01 vreemde tribute via cookie: ander account met gestolen tribute-id: status 200, tribute: null (geen gegevens)
+[GESLAAGD] SEC-02 vreemde media: ander account krijgt 404 op media-URL van A
+[GESLAAGD] SEC-03 vreemde tribute verwijderen: verwijderen door ander account geweigerd (404)
+[GESLAAGD] SEC-04 vreemde herinnering verwijderen: geweigerd (404)
+[GESLAAGD] SEC-05 vreemde bibliotheek in UI: ander account ziet niets van A in de interface (shots/sec-05.png)
+[GESLAAGD] SEC-06 media zonder inloggen: anoniem 401
+[GESLAAGD] SEC-07 anoniem met tribute-cookie: anoniem met tribute-cookie: status 200, tribute: null
+[GESLAAGD] SEC-08 eigenaar nog intact: A heeft nog al zijn herinneringen
+== f08_film
+[GESLAAGD] FILM-01 eerste film samenstellen: na openen van de pagina start het vanzelf; klaar in ±2s met knop "Watch" (shots/film-01.png)
+[GESLAAGD] FILM-02 film en hoofdstukken zichtbaar: speler en hoofdstukkenlijst getoond (shots/film-02.png)
+[GESLAAGD] FILM-04 film blijft na verversen: film nog aanwezig na verversen (shots/film-04.png)
+[GESLAAGD] FILM-console: console: geen
+== f09_editor
+[GESLAAGD] REV-04 Keep aside / Add to film wijzigt bestaande film: in film → na "Keep aside" eruit → na "Add to film" er weer in (shots/rev-04.png)
+[GESLAAGD] ED-01 geen technische tekst: editor zonder technische termen (shots/ed-01.png)
+[GEFAALD] ED-02 openingswoorden opslaan: veld "Voor altijd in ons hart", film "Margaretha "Greet" van den Berg" (shots/ed-02.png)
+[GESLAAGD] ED-03 grens openingswoorden 180: invoer begrensd op 180 tekens (shots/ed-03.png)
+[GESLAAGD] ED-04 lege openingswoorden: leeg opslaan laat een geldige titel staan: "Margaretha "Greet" van den Berg" (shots/ed-04.png)
+[GESLAAGD] ED-05 langer tonen: moment 02 van 126 naar 156 frames, versie ? (shots/ed-05.png)
+[GESLAAGD] ED-06 later plaatsen: moment schuift van plaats 2 naar 3 (shots/ed-06.png)
+[GESLAAGD] ED-07 ongedaan maken: ongedaan maken zet het moment terug op plaats 2 (shots/ed-07.png)
+[GESLAAGD] ED-08 dubbelklik opslaan: dubbelklik geeft geen conflictmelding (shots/ed-08.png)
+[GESLAAGD] ED-09 gelijktijdig bewerken: tweede tabblad krijgt nette melding "Someone else changed the film…" (shots/ed-09.png)
+[GESLAAGD] ED-console: console: geen
+== f10_misc
+[GESLAAGD] MOB-01 geen horizontale overflow (390px): 15 eigenaarspagina's passen op 390px breed (shots/mob-01.png)
+[GESLAAGD] MOB-02 navigatie bereikbaar op mobiel: link naar Herinneringen zichtbaar op mobiel (shots/mob-02.png)
+[GESLAAGD] LOC-01 taal wisselen naar Nederlands: pagina wisselt naar Nederlands (shots/loc-01.png)
+[GESLAAGD] LOC-02 taal blijft bewaard: na navigeren blijft Nederlands (shots/loc-02.png)
+[GESLAAGD] ACC-01 accountpagina toont herdenking: herdenking met aantal herinneringen zichtbaar (e-mailadres wordt niet getoond; geen eis) (shots/acc-01.png)
+[GESLAAGD] MISC-console: console: geen
+== f11_delete
+[GESLAAGD] DEL-00 voorbereiding: tweede herdenking met 1 foto aangemaakt
+[GESLAAGD] DEL-01 verwijderen annuleren: annuleren laat de herinnering staan (shots/del-01.png)
+[GESLAAGD] DEL-02 herinnering verwijderen: na bevestigen weg uit bibliotheek en media niet meer bereikbaar (404) (shots/del-02.png)
+['Sign out', 'Active', 'Delete', 'Cancel', 'Delete permanently']
+[GESLAAGD] DEL-03a bevestigen vraagt naam: Delete permanently blijft uit tot de naam is getypt (shots/del-03a.png)
+[GESLAAGD] DEL-03b verkeerde naam: verkeerde naam houdt de knop uit (shots/del-03b.png)
+[GESLAAGD] DEL-03 herdenking verwijderen: herdenking weg uit account en API na bevestiging (shots/del-03.png)
+[GESLAAGD] AUTH-08 uitloggen: na uitloggen geen toegang meer tot gegevens (shots/auth-08.png)
+== f17_keys
+[GESLAAGD] KEY-01 inloggen met alleen toetsenbord: Tab naar e-mail (11 stappen, elke stap zichtbare focus), Enter logt in (shots/key-01.png)
+[GESLAAGD] KEY-02 setup met toetsenbord: naam typen + Enter maakt de herdenking aan (shots/key-02.png)
+[GESLAAGD] KEY-03 foutmelding voorgelezen: foutmelding staat in een role=alert/aria-live gebied: "Waiting to save | We could not sign you in. Check the email " (shots/key-03.png)
+== f18_rest_prod
+[GESLAAGD] SET-05 setup-gegevens opgeslagen: naam, jaren en "over hen" staan na het aanmaken in de opslag
+[GESLAAGD] PPL-01 namen aanzetten en toevoegen: namen aan, "Tante Maria" bewaard na verversen (shots/ppl-01.png)
+[GESLAAGD] FILM-03 film speelt af in de app: speler loopt (tijd 0:03 / 0:37) (shots/film-03.png)
+[GEFAALD] MOB-03 mobiele start /m: overflow 0 (shots/mob-03.png)
+[GESLAAGD] LEG-01 juridische pagina’s: /privacy 200 1312 tekens (concept); /terms 200 1223 tekens (concept); /cookies 200 570 tekens (concept) (shots/leg-01.png)
+[GESLAAGD] DEMO-01 ontwerpvoorbeelden niet bereikbaar in productie: statussen [404, 404, 404, 404] (shots/demo-01.png)
+[GESLAAGD] NF-01 onbekende URL: 404 met pagina: "404
+[GESLAAGD] ACC-02 wisselen tussen herdenkingen: na "Open" is Margaretha weer de actieve herdenking (shots/acc-02.png)
+[GESLAAGD] REST-console: console: geen

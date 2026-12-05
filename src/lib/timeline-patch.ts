@@ -1,4 +1,6 @@
-import { mapAutosaveHttpToUi, type AutosaveUiState } from '@memorialvideo/domain';
+import { LAUNCH_LANGUAGES, type LaunchLanguage } from '@memorialvideo/contracts';
+import { creatorT } from '@/lib/creator-ui-messages';
+import { mapAutosaveHttpToUi, type AutosaveUiState } from '@memorialvideo/domain/client';
 import {
   clearShellSaveRetry,
   reportShellSaveFromAutosave,
@@ -66,19 +68,11 @@ export async function patchTimeline(
   }
 }
 
-export function autosaveLabel(ui: AutosaveUiState): string {
-  switch (ui) {
-    case 'saving':
-      return 'Saving…';
-    case 'saved':
-      return 'Saved';
-    case 'conflict':
-      return 'Newer version on server — reload to continue';
-    case 'failed':
-      return 'Could not save — previous timeline is safe';
-    case 'offline':
-      return 'Offline — changes not saved';
-    default:
-      return 'Local edits';
-  }
+export function autosaveLabel(ui: AutosaveUiState, locale: string = 'en'): string {
+  const language = (LAUNCH_LANGUAGES as readonly string[]).includes(locale) ? (locale as LaunchLanguage) : 'en';
+  const key =
+    ui === 'saving' || ui === 'saved' || ui === 'conflict' || ui === 'failed' || ui === 'offline'
+      ? (`creator.autosave.${ui}` as const)
+      : 'creator.autosave.idle';
+  return creatorT(language, key);
 }

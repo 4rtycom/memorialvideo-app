@@ -86,28 +86,36 @@ describe('stripe commerce mapping', () => {
     ).toBe(false);
   });
 
-  it('requires all three consumer pack Price IDs before checkout is configured', () => {
+  it('requires the single product Price ID before checkout is configured', () => {
     expect(
       stripeConsumerPackCheckoutConfigured({
         secretKey: 'sk_test_xxxxxxxxxx',
         webhookSecret: 'whsec_xxxxxxxxxx',
-        priceIds: {
-          'memorial-tribute': 'price_tribute',
-          'life-story': 'price_life',
-          'forever-legacy': 'price_legacy',
-        },
+        priceId: 'price_single',
       }),
     ).toBe(true);
     expect(
       stripeConsumerPackCheckoutConfigured({
         secretKey: 'sk_test_xxxxxxxxxx',
         webhookSecret: 'whsec_xxxxxxxxxx',
-        priceIds: {
-          'memorial-tribute': 'price_tribute',
-          'life-story': 'price_life',
-          'forever-legacy': undefined,
-        },
+        priceId: undefined,
       }),
     ).toBe(false);
+  });
+
+  it('maps legacy pack ids in webhook metadata onto the single product', () => {
+    const parsed = parseStripeCommerceEvent({
+      id: 'evt_legacy',
+      type: 'checkout.session.completed',
+      data: {
+        object: {
+          id: 'cs_legacy',
+          payment_status: 'paid',
+          client_reference_id: 'ord_legacy_0001',
+          metadata: { consumer_pack_id: 'forever-legacy' },
+        },
+      },
+    });
+    expect(parsed.ok && parsed.consumerPackId).toBe('life-story');
   });
 });

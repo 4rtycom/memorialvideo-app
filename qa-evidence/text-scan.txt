@@ -1,0 +1,23 @@
+### en /share
+   DEV: Blocking · The venue pack is not complete yet
+### nl /film/studio
+   EN : Make a version for another screen — upright for phones, square, or a shorter cut. Preview it, then u
+### nl /share
+   EN : Ready for the service
+### nl /privacy
+   EN : When you create a tribute we store the name you enter, the photos, videos and music you add, the wor
+   EN : If you sign in, we store your email address so you can come back to your tributes.
+   EN : Tributes are private by default. Only you, and people you invite, can see what is in them. Nothing i
+   EN : We do not sell your data and we do not use your photos or films to advertise.
+   EN : We use hosting and storage providers to keep your files, and a payment provider (Stripe) when you bu
+   EN : You can delete a tribute at any time from the account page. Deleting removes the tribute together wi
+   EN : You can ask to see, correct, export or erase the personal data we hold about you, and you can object
+### nl /terms
+   EN : MemorialVideo helps you gather photos, videos and music into a film to remember someone. You stay in
+   EN : You confirm that you have the right to use the photos, videos and music you upload, or that you have
+   EN : Some music cannot be included in a film you share or play in public. The app tells you when a track 
+   EN : A Memorial Pack is a one-time purchase that unlocks the features listed when you buy it. Payments ar
+   EN : We may improve or change the service. We take care of your files, but you should keep your own copy 
+### nl /cookies
+   EN : Only the cookies the service needs
+   EN : Guest session: lets a family member who opened an invitation link add memories without an account.

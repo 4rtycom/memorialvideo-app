@@ -1,4 +1,5 @@
 import { AppShell } from '@/components/AppShell';
+import { memoryLibraryLocales } from '@/components/copy/memory-library-locales';
 import { ContributorReviewList } from '@/components/ContributorReviewList';
 import { Card, Eyebrow, Hero, Lede } from '@/components/ui';
 import { creatorT } from '@/lib/creator-ui-messages';
@@ -7,10 +8,19 @@ import { memoryView } from '@/server/ingest';
 import { resolveCreatorLocaleWithTribute } from '@/server/locale';
 import { loadActiveTribute } from '@/server/session';
 
+const NL_STATUS: Record<string, string> = {
+  ready: 'Klaar voor de film',
+  needs_attention: 'Vraagt aandacht',
+  error: 'Vraagt aandacht',
+  uploading: 'Uploaden',
+  processing: 'Wordt voorbereid',
+  queued: 'Wacht',
+};
+
 export default async function ReviewPage() {
   const tribute = await loadActiveTribute();
   const locale = await resolveCreatorLocaleWithTribute(tribute?.locale ?? null);
-  const shell = shellProject(tribute);
+  const shell = shellProject(tribute, locale);
   const incoming = (tribute?.memories ?? [])
     .filter((m) => m.source === 'contributor')
     .map((m) => {
@@ -19,10 +29,14 @@ export default async function ReviewPage() {
         id: m.id,
         title: m.title,
         imagePath: m.imagePath,
+        ready: view.uiStatus === 'ready',
         contributorName: m.contributorName,
         contributorNote: m.contributorNote,
         reviewState: m.reviewState ?? 'pending',
-        label: view.label,
+        label:
+          locale === 'nl'
+            ? (NL_STATUS[view.uiStatus] ?? view.label)
+            : (memoryLibraryLocales[locale as keyof typeof memoryLibraryLocales]?.status[view.uiStatus] ?? view.label),
       };
     });
   const pendingCount = incoming.filter((m) => m.reviewState === 'pending').length;
@@ -54,7 +68,7 @@ export default async function ReviewPage() {
       </Card>
 
       <ContributorReviewList items={incoming} locale={locale} />
-      <p className="text-[13px] text-[color:var(--muted)] mt-6">
+      <p className="text-[14px] text-[color:var(--muted)] mt-6">
         {creatorT(locale, 'creator.review.duplicatesNote')}
       </p>
     </AppShell>

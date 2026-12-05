@@ -5,34 +5,26 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 function sign(payload: string, secret: string, timestamp = Math.floor(Date.now() / 1000).toString()): string {
-  const secretBytes = secret.startsWith('whsec_')
-    ? Buffer.from(secret.slice('whsec_'.length), 'base64')
-    : Buffer.from(secret);
-  const digest = createHmac('sha256', secretBytes).update(`${timestamp}.${payload}`).digest('hex');
+  // Same scheme as stripe-node: the signing secret is the HMAC key as-is, prefix included.
+  const digest = createHmac('sha256', secret).update(`${timestamp}.${payload}`, 'utf8').digest('hex');
   return `t=${timestamp},v1=${digest}`;
 }
 
 const MOCK_SECRET = 'sk_test_mock_creator_checkout_key';
 const MOCK_WEBHOOK = `whsec_${Buffer.from('creator_webhook_secret_value').toString('base64')}`;
-const MOCK_PRICE_TRIBUTE = 'price_mock_memorial_tribute';
-const MOCK_PRICE_LIFE = 'price_mock_life_story';
-const MOCK_PRICE_LEGACY = 'price_mock_forever_legacy';
+const MOCK_PRICE_LIFE = 'price_mock_single_product';
 
 function clearStripeEnv() {
   delete process.env.STRIPE_SECRET_KEY;
   delete process.env.STRIPE_WEBHOOK_SECRET;
-  delete process.env.STRIPE_MEMORIAL_PACK_PRICE_ID;
-  delete process.env.STRIPE_PRICE_MEMORIAL_TRIBUTE;
+  delete process.env.STRIPE_PRICE_ID;
   delete process.env.STRIPE_PRICE_LIFE_STORY;
-  delete process.env.STRIPE_PRICE_FOREVER_LEGACY;
 }
 
 function setStripeEnv() {
   process.env.STRIPE_SECRET_KEY = MOCK_SECRET;
   process.env.STRIPE_WEBHOOK_SECRET = MOCK_WEBHOOK;
-  process.env.STRIPE_PRICE_MEMORIAL_TRIBUTE = MOCK_PRICE_TRIBUTE;
-  process.env.STRIPE_PRICE_LIFE_STORY = MOCK_PRICE_LIFE;
-  process.env.STRIPE_PRICE_FOREVER_LEGACY = MOCK_PRICE_LEGACY;
+  process.env.STRIPE_PRICE_ID = MOCK_PRICE_LIFE;
 }
 
 describe('creator Stripe checkout surface', () => {
@@ -115,23 +107,22 @@ describe('creator Stripe checkout surface', () => {
       expect(body.stripeConfigured).toBe(false);
       expect(body.retryable).toBe(true);
       expect(body.blockers?.xb005_stripe).toBe(true);
-      expect(body.requiredEnv).toEqual(
-        expect.arrayContaining([
-          'STRIPE_SECRET_KEY',
-          'STRIPE_WEBHOOK_SECRET',
-          'STRIPE_PRICE_MEMORIAL_TRIBUTE',
-          'STRIPE_PRICE_LIFE_STORY',
-          'STRIPE_PRICE_FOREVER_LEGACY',
-        ]),
-      );
+      expect(body.requiredEnv).toEqual([
+        'STRIPE_SECRET_KEY',
+        'STRIPE_WEBHOOK_SECRET',
+        'STRIPE_PRICE_ID',
+      ]);
 
       const ready = await import('../app/api/health/ready/route');
-      const readyRes = await ready.GET();
+      const readyRes = await ready.GET(new Request("http://localhost/api/health/ready"));
       const readyBody = (await readyRes.json()) as {
         stripeConfigured?: boolean;
         checkoutProviderMode?: string;
         blockers?: { xb005_stripe?: boolean };
+        status?: string;
       };
+      // Regression: a missing payment provider must not report the app as ready.
+      expect(readyBody.status).toBe('not_ready');
       expect(readyBody.stripeConfigured).toBe(false);
       expect(readyBody.checkoutProviderMode).toBe('unavailable');
       expect(readyBody.blockers?.xb005_stripe).toBe(true);
@@ -249,12 +240,26 @@ describe('creator Stripe checkout surface', () => {
     expect(replayBody.orderStatus).toBe('PAID');
   });
 
-  it('does not treat consumer packs as stripe_not_wired when Stripe is configured', async () => {
+  it('falls back to the old Life Story price name when STRIPE_PRICE_ID is unset', async () => {
+    process.env.STRIPE_SECRET_KEY = MOCK_SECRET;
+    process.env.STRIPE_WEBHOOK_SECRET = MOCK_WEBHOOK;
+    process.env.STRIPE_PRICE_LIFE_STORY = MOCK_PRICE_LIFE;
+    const stripe = await import('./stripe-checkout');
+    expect(stripe.isStripeMemorialPackConfigured()).toBe(true);
+    expect(stripe.consumerPackPriceId()).toBe(MOCK_PRICE_LIFE);
+  });
+
+  it('charges the single €49 product even when an order still carries a legacy pack id', async () => {
     setStripeEnv();
     process.env.APP_ENV = 'preview';
 
     const store = await import('./store');
-    const created = await store.createTribute({ displayName: 'Forever Legacy Buyer' });
+    const created = await store.createTribute({ displayName: 'Legacy Id Buyer' });
+    // A tribute saved under the earlier three-pack line-up still loads, as the single product.
+    await store.updateTribute(created.publicId, {
+      selectedConsumerPackId: 'forever-legacy' as never,
+    });
+    expect((await store.getTribute(created.publicId))?.selectedConsumerPackId).toBe('life-story');
 
     const fetchFn = vi.fn(async () =>
       Response.json({
@@ -268,7 +273,7 @@ describe('creator Stripe checkout surface', () => {
       {
         orderId: 'ord_mock_legacy_01',
         projectPublicId: created.publicId,
-        consumerPackId: 'forever-legacy',
+        consumerPackId: 'life-story',
         successUrl: 'https://example.com/share?checkout=success',
         cancelUrl: 'https://example.com/share?checkout=cancel',
       },
@@ -276,14 +281,14 @@ describe('creator Stripe checkout surface', () => {
     );
     expect(started).toMatchObject({
       mode: 'stripe',
-      consumerPackId: 'forever-legacy',
+      consumerPackId: 'life-story',
     });
     const [, sessionInit] = fetchFn.mock.calls[0] as unknown as [
       string,
       { body: URLSearchParams | string },
     ];
     expect(String(sessionInit.body)).toContain(
-      `line_items%5B0%5D%5Bprice%5D=${MOCK_PRICE_LEGACY}`,
+      `line_items%5B0%5D%5Bprice%5D=${MOCK_PRICE_LIFE}`,
     );
   });
 
@@ -317,5 +322,14 @@ describe('creator Stripe checkout surface', () => {
         secret: MOCK_WEBHOOK,
       }),
     ).toBe(false);
+    // Secret rotation: Stripe sends several v1 signatures; one valid match is enough.
+    const valid = sign(payload, MOCK_WEBHOOK, now);
+    expect(
+      stripe.verifyStripeSignature({
+        payload,
+        signatureHeader: `t=${now},v1=deadbeef,${valid.split(',').find((p) => p.startsWith('v1='))}`,
+        secret: MOCK_WEBHOOK,
+      }),
+    ).toBe(true);
   });
 });

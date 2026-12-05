@@ -54,9 +54,8 @@ export function projectedFilmLengthForTribute(tribute: Tribute | null): Projecte
 }
 
 /**
- * Duration used for pack floors: max(visual timeline, full favourite-song sum).
- * Three identified songs without known lengths use the cherished-song estimate
- * so families see Life Story before purchase instead of a surprise at checkout.
+ * Projected film length: max(visual timeline, full favourite-song sum).
+ * Three identified songs without known lengths use the cherished-song estimate.
  */
 export function packDurationSecondsFromTribute(tribute: Tribute | null): number {
   return projectedFilmLengthForTribute(tribute).projectedDurationSeconds;
@@ -79,8 +78,8 @@ export type ConsumerPackView = {
 };
 
 /**
- * Resolve pack recommendation and persist auto-upgrade when projected duration
- * crosses 10:00 or 20:00. Never charges — payment starts only via /api/checkout.
+ * Resolve the (single) product for the projected length and keep the stored
+ * selection in step. Never charges — payment starts only via /api/checkout.
  */
 export async function syncConsumerPackForFilmDuration(
   publicId: string,
@@ -124,7 +123,6 @@ export async function selectConsumerPack(
     return null;
   }
   const projection = projectedFilmLengthForTribute(tribute);
-  // Duration floor still applies — cannot select below the required tier.
   const recommendation = resolvePackForFilmDuration({
     filmDurationSeconds: projection.projectedDurationSeconds,
     selectedPlanId: planId,

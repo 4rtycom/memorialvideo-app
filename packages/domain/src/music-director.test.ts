@@ -11,9 +11,24 @@ import {
 } from './music-director';
 
 describe('music director (MV-AUD-003)', () => {
-  it('defaults to Opening, Memories, Farewell', () => {
+  it('defaults to entrance, songs 1-4 and exit', () => {
     const plan = defaultMusicDirectorPlan();
-    expect(plan.slots.map((slot) => slot.id)).toEqual(['opening', 'memories', 'farewell']);
+    expect(plan.slots.map((slot) => slot.id)).toEqual([
+      'opening',
+      'memories',
+      'song2',
+      'song3',
+      'song4',
+      'farewell',
+    ]);
+    expect(plan.slots.map((slot) => slot.label)).toEqual([
+      'Entrance',
+      'Song 1',
+      'Song 2',
+      'Song 3',
+      'Song 4',
+      'Exit',
+    ]);
     expect(plan.slots.every((slot) => slot.sourceState === 'empty')).toBe(true);
   });
 

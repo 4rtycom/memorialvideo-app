@@ -1,4 +1,4 @@
-import { access, mkdir, readFile, rename, writeFile } from 'node:fs/promises';
+import { access, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { ASSET_STATUS } from '@memorialvideo/contracts';
 import {
@@ -35,8 +35,17 @@ import {
   type PeopleConsent,
   type TimelineContract,
 } from '@memorialvideo/contracts';
-import { peopleProcessingAllowed, resolveCreatorThemeKey } from '@memorialvideo/domain';
+import {
+  LEGACY_CONSUMER_PACK_IDS,
+  peopleProcessingAllowed,
+  resolveCreatorThemeKey,
+  SINGLE_CONSUMER_PLAN_ID,
+  type ProposedPlanId,
+} from '@memorialvideo/domain';
 import { z } from 'zod';
+import { tributeLock, withStoreLock } from './store-lock';
+import { followsFamilySongs, resyncAfterPhotoChange } from './family-film-sync';
+import { META_KEY, shardBackend, tributeKey } from './store-shards';
 import { creatorEnv } from './env';
 import { isIngestTerminal, isVideoMemory, nextIngestStatus } from './ingest';
 import { mediaFilePath } from './media-storage';
@@ -46,13 +55,30 @@ import {
   assertPersistenceWritable,
   readKvStoreDocument,
   resolvePersistence,
-  writeKvStoreDocument,
 } from './persistence';
 import { actorAllowsTribute, currentAccountId } from './actor';
-import { applyFilmChoicesToTimeline, buildTimelineFromTribute } from './timeline';
+import { applyFilmChoicesToTimeline, buildTimelineFromTribute, withMemoryInFilm } from './timeline';
 import { lifeSpanLabel as lifeSpanFromLabels } from './tribute-helpers';
 
 const assetStatusSchema = z.enum(ASSET_STATUS);
+
+/** Hard cap per tribute; guests may fill only up to the guest cap so the family always keeps room. */
+export const MAX_MEMORIES_PER_TRIBUTE = 200;
+/** Song files for the Music Director (six moments, plus replaced versions). */
+export const MAX_SONG_UPLOADS_PER_TRIBUTE = 24;
+
+/** Song files live beside the memories but are not memories. */
+export function isSongUpload(memory: { purpose?: 'memory' | 'song' }): boolean {
+  return memory.purpose === 'song';
+}
+
+/** Stored product id: legacy pack ids map onto the single €49 product. */
+const consumerPackIdSchema = z
+  .enum(LEGACY_CONSUMER_PACK_IDS)
+  .nullable()
+  .default(null)
+  .transform((value): ProposedPlanId | null => (value === null ? null : SINGLE_CONSUMER_PLAN_ID));
+export const MAX_GUEST_FILLED_MEMORIES = 170;
 
 export const memoryAssetSchema = z.object({
   id: z.string().min(8).max(80),
@@ -65,8 +91,12 @@ export const memoryAssetSchema = z.object({
   checksumSha256: z.string().regex(/^[a-f0-9]{64}$/).optional(),
   /** Personal song uploads require an explicit rights confirmation. */
   rightsConfirmed: z.boolean().optional(),
+  /** `song`: a music file for the Music Director, not shown among the memories. */
+  purpose: z.enum(['memory', 'song']).optional(),
   /** Declared upload MIME — used to place short videos as TimelineContract video scenes. */
   contentType: z.string().max(120).optional(),
+  /** Byte size declared at authorize time; the hosted upload is verified against it. */
+  declaredByteSize: z.number().int().positive().max(40 * 1024 * 1024).optional(),
   /** Probed duration for video/mp4 (ms). Never invents length when absent. */
   durationMs: z.number().int().nonnegative().max(120_000).optional(),
   originalFilenameHint: z.string().max(80).optional(),
@@ -89,10 +119,19 @@ export const contributorInviteSchema = z.object({
   scope: z.enum(['upload_only', 'upload_and_comment']),
   expiresAt: z.string().min(10).max(40),
   useCount: z.number().int().min(0).default(0),
-  maxUses: z.number().int().positive().nullable().default(20),
+  maxUses: z.number().int().positive().nullable().default(200),
   revokedAt: z.string().min(10).max(40).nullable().default(null),
   createdAt: z.string().min(10).max(40),
 });
+
+/** Lists with a hard cap: make room by dropping revoked or expired entries (oldest last) before adding. */
+function makeRoom<T>(list: T[], max: number, isDead: (item: T) => boolean): T[] | null {
+  if (list.length < max) return list;
+  const live = list.filter((item) => !isDead(item));
+  return live.length < max ? live : null;
+}
+
+const isPast = (iso: string) => Date.parse(iso) <= Date.now();
 
 export type StoredContributorInvite = z.infer<typeof contributorInviteSchema>;
 
@@ -274,6 +313,7 @@ export const activityEventSchema = z.object({
     'collaboration_decision',
     'enhancement_film_bound',
     'enhancement_film_reverted',
+    'memory_removed',
     'enhancement_rejected',
   ]),
   /** Opaque correlation — no emails, tokens, filenames, captions. */
@@ -305,7 +345,10 @@ export const tributeSchema = z.object({
     .enum(['idle', 'preparing_memories', 'building_story', 'arranging_film', 'finishing', 'ready_to_review', 'blocked'])
     .default('idle'),
   collectionStatus: z.enum(['NOT_STARTED', 'OPEN', 'LOCKED']).default('NOT_STARTED'),
-  memories: z.array(memoryAssetSchema).max(200).default([]),
+  memories: z
+    .array(memoryAssetSchema)
+    .max(MAX_MEMORIES_PER_TRIBUTE + MAX_SONG_UPLOADS_PER_TRIBUTE)
+    .default([]),
   invites: z.array(contributorInviteSchema).max(50).default([]),
   shares: z.array(privateShareSchema).max(50).default([]),
   renderJobs: z.array(renderJobSchema).max(40).default([]),
@@ -388,13 +431,10 @@ export const tributeSchema = z.object({
   timelinePrevious: z.unknown().nullable().default(null),
   finalRendersUsed: z.number().int().nonnegative().default(0),
   /**
-   * Approved commercial pack selection (Memorial Tribute / Life Story / Forever Legacy).
-   * Auto-moved when finished film duration crosses 10:00 or 20:00 — not a PackageKey entitlement.
+   * Selected product. There is one (€49); ids from the earlier three-pack line-up
+   * are read and mapped onto it. Not a PackageKey entitlement.
    */
-  selectedConsumerPackId: z
-    .enum(['memorial-tribute', 'life-story', 'forever-legacy'])
-    .nullable()
-    .default(null),
+  selectedConsumerPackId: consumerPackIdSchema,
   entitlement: z
     .object({
       packageKey: z.literal(MEMORIAL_PACK_PACKAGE_KEY),
@@ -423,10 +463,7 @@ export const checkoutOrderSchema = z.object({
   orderId: z.string().min(8).max(80),
   projectPublicId: z.string().regex(/^mv_[a-f0-9]{16}$/i),
   packageKey: z.literal(MEMORIAL_PACK_PACKAGE_KEY),
-  consumerPackId: z
-    .enum(['memorial-tribute', 'life-story', 'forever-legacy'])
-    .nullable()
-    .default(null),
+  consumerPackId: consumerPackIdSchema,
   status: z.enum(['PENDING', 'PAID', 'FAILED', 'EXPIRED', 'REFUNDED', 'DISPUTED', 'PARTIALLY_REFUNDED']),
   providerCheckoutId: z.string().max(120).nullable().default(null),
   createdAt: z.string().min(10).max(40),
@@ -449,6 +486,9 @@ export const accountSchema = z.object({
   emailHash: z.string().regex(/^[a-f0-9]{64}$/),
   passwordHash: z.string().min(20).max(300),
   createdAt: z.string().min(10).max(40),
+  /** SHA-256 of the one-time password-reset token (the token itself is only ever emailed). */
+  resetTokenHash: z.string().regex(/^[a-f0-9]{64}$/).nullable().optional(),
+  resetExpiresAt: z.string().min(10).max(40).nullable().optional(),
 });
 
 export type CreatorAccount = z.infer<typeof accountSchema>;
@@ -475,8 +515,8 @@ export function guestSessionCookieName(): string {
   return GUEST_COOKIE;
 }
 
-export async function loadCreatorStore(): Promise<CreatorStore> {
-  return readStore();
+export async function loadCreatorStore(scope: StoreScope = {}): Promise<CreatorStore> {
+  return readStore(scope);
 }
 
 export async function saveCreatorStore(store: CreatorStore): Promise<void> {
@@ -491,9 +531,6 @@ function storePath(): string {
   return path.join(storeDir(), 'creator-store.json');
 }
 
-function emptyStore(): CreatorStore {
-  return { version: 5, tributes: {}, guestSessions: {}, orders: {}, paymentEvents: {}, accounts: {} };
-}
 
 function migrateMemory(raw: Record<string, unknown>): MemoryAsset {
   if (typeof raw.ingestStatus === 'string') {
@@ -582,9 +619,16 @@ function migrateTribute(raw: Record<string, unknown>): Tribute {
     timelineVersion: typeof raw.timelineVersion === 'number' ? raw.timelineVersion : raw.timeline ? 1 : 0,
     finalRendersUsed: typeof raw.finalRendersUsed === 'number' ? raw.finalRendersUsed : 0,
   });
+  // A paid tribute never carries the preview watermark into its film (local or Stripe fulfilment,
+  // including films arranged before the purchase). Previews stay watermarked by render kind.
+  const storedTimeline = (parsed.timeline as TimelineContract | null) ?? null;
+  const timeline =
+    storedTimeline && parsed.entitlement && storedTimeline.watermark
+      ? { ...storedTimeline, watermark: false }
+      : storedTimeline;
   return {
     ...parsed,
-    timeline: (parsed.timeline as TimelineContract | null) ?? null,
+    timeline,
     timelinePrevious: (parsed.timelinePrevious as TimelineContract | null) ?? null,
     guidedAudioPending: (parsed.guidedAudioPending as AudioMixContract | null) ?? null,
   };
@@ -634,97 +678,314 @@ function parseStoreDocument(rawText: string): CreatorStore {
   return storeSchema.parse({ version: 5, tributes, guestSessions, orders, paymentEvents, accounts });
 }
 
-async function readStoreUnscoped(): Promise<CreatorStore> {
+/* ------------------------------------------------------------------
+   Persistence (store v6): one meta record + one record per tribute.
+   See store-shards.ts. The v5 single document is read once to migrate
+   and then left untouched as a backup.
+   ------------------------------------------------------------------ */
+
+const tributeIndexEntrySchema = z.object({
+  owner: z.string().nullable().default(null),
+  invites: z.array(z.string()).default([]),
+  shares: z.array(z.string()).default([]),
+  updatedAt: z.string().default(''),
+});
+type TributeIndexEntry = z.infer<typeof tributeIndexEntrySchema>;
+
+const metaSchema = z.object({
+  version: z.literal(6),
+  index: z.record(z.string(), tributeIndexEntrySchema).default({}),
+  guestSessions: z.record(z.string(), z.unknown()).default({}),
+  orders: z.record(z.string(), z.unknown()).default({}),
+  paymentEvents: z.record(z.string(), z.unknown()).default({}),
+  accounts: z.record(z.string(), z.unknown()).default({}),
+});
+type StoreMeta = z.infer<typeof metaSchema>;
+
+type StoreSnapshot = {
+  /** Canonical JSON of each tribute as read, to write only what changed. */
+  tributes: Map<string, string>;
+  meta: StoreMeta;
+};
+
+const snapshots = new WeakMap<CreatorStore, StoreSnapshot>();
+
+function emptyMeta(): StoreMeta {
+  return { version: 6, index: {}, guestSessions: {}, orders: {}, paymentEvents: {}, accounts: {} };
+}
+
+function indexEntryFor(tribute: Tribute | z.infer<typeof tributeSchema>): TributeIndexEntry {
+  return {
+    owner: tribute.ownerAccountId ?? null,
+    invites: tribute.invites.map((invite) => invite.tokenHash),
+    shares: tribute.shares.map((share) => share.tokenHash),
+    updatedAt: tribute.updatedAt,
+  };
+}
+
+function canonicalTribute(tribute: unknown): string {
+  return JSON.stringify(tributeSchema.parse(tribute));
+}
+
+function parseRecords<T>(
+  raw: Record<string, unknown>,
+  schema: { safeParse: (value: unknown) => { success: true; data: T } | { success: false } },
+): Record<string, T> {
+  const out: Record<string, T> = {};
+  for (const [id, value] of Object.entries(raw)) {
+    const parsed = schema.safeParse(value);
+    if (parsed.success) out[id] = parsed.data;
+  }
+  return out;
+}
+
+/** The v5 single document, wherever it lived. Only read for migration. */
+async function readLegacyDocument(): Promise<string | null> {
   const persistence = await resolvePersistence();
   try {
     if (persistence.kind === 'database') {
       const { readSqlDocument } = await import('./sql-store');
-      const document = await readSqlDocument();
-      if (!document) {
-        return emptyStore();
-      }
-      return parseStoreDocument(document);
+      return await readSqlDocument();
     }
     if (persistence.kind === 'vercel_kv') {
-      const document = await readKvStoreDocument();
-      if (!document) {
-        return emptyStore();
-      }
-      return parseStoreDocument(document);
+      return await readKvStoreDocument();
     }
-    const rawText = await readFile(storePath(), 'utf8');
-    return parseStoreDocument(rawText);
+    return await readFile(storePath(), 'utf8');
   } catch (error) {
-    if (error instanceof PersistenceUnavailableError) {
+    if (error instanceof PersistenceUnavailableError) throw error;
+    return null;
+  }
+}
+
+let migration: Promise<void> | null = null;
+
+/** Test hook: forget that this process already checked the migration. */
+export function resetStoreMigrationForTests(): void {
+  migration = null;
+}
+
+/**
+ * First use after the v6 upgrade: copy every tribute of the v5 document into
+ * its own record and build the meta record. Runs once per process, under the
+ * store lock, and is safe to repeat (it only runs while no meta record exists).
+ */
+async function ensureMigrated(): Promise<void> {
+  if (!migration) {
+    migration = (async () => {
+      const backend = await shardBackend();
+      const existing = await backend.get([META_KEY]);
+      if (existing.has(META_KEY)) return;
+      await withStoreLock(async () => {
+        const again = await backend.get([META_KEY]);
+        if (again.has(META_KEY)) return;
+        const legacyText = await readLegacyDocument();
+        const meta = emptyMeta();
+        if (legacyText) {
+          const legacy = parseStoreDocument(legacyText);
+          const entries: Array<[string, string]> = [];
+          for (const [id, tribute] of Object.entries(legacy.tributes)) {
+            entries.push([tributeKey(id), canonicalTribute(tribute)]);
+            meta.index[id] = indexEntryFor(tribute);
+          }
+          await backend.put(entries);
+          meta.guestSessions = legacy.guestSessions;
+          meta.orders = legacy.orders;
+          meta.paymentEvents = legacy.paymentEvents;
+          meta.accounts = legacy.accounts;
+        }
+        await backend.put([[META_KEY, JSON.stringify(meta)]]);
+      }, ['migration']);
+    })().catch((error: unknown) => {
+      migration = null;
       throw error;
-    }
-    return emptyStore();
+    });
   }
+  await migration;
 }
 
-async function readStore(): Promise<CreatorStore> {
-  const store = await readStoreUnscoped();
-  const actor = currentAccountId();
-  if (!actor) {
-    return store;
-  }
-  const tributes: CreatorStore['tributes'] = {};
-  for (const [id, tribute] of Object.entries(store.tributes)) {
-    if (tribute.ownerAccountId === actor) {
-      tributes[id] = tribute;
-    }
-  }
-  return { ...store, tributes };
+async function readMeta(): Promise<StoreMeta> {
+  const backend = await shardBackend();
+  const records = await backend.get([META_KEY]);
+  const text = records.get(META_KEY);
+  if (!text) return emptyMeta();
+  const parsed = metaSchema.safeParse(JSON.parse(text));
+  return parsed.success ? parsed.data : emptyMeta();
 }
 
-async function persistStore(store: CreatorStore): Promise<void> {
-  const persistence = await assertPersistenceWritable();
-  const payload = `${JSON.stringify(storeSchema.parse(store), null, 2)}\n`;
-  if (persistence.kind === 'database') {
-    const { writeSqlDocument } = await import('./sql-store');
-    await writeSqlDocument(payload);
-    return;
-  }
-  if (persistence.kind === 'vercel_kv') {
-    await writeKvStoreDocument(payload);
-    return;
-  }
+export type StoreScope = {
+  /**
+   * Which tributes to load: a list of public ids (only those), or 'all'.
+   * Default: the signed-in account's tributes, or all when nobody is signed in.
+   */
+  tributes?: readonly string[] | 'all';
+};
+
+async function loadStore(scope: StoreScope, scoped: boolean): Promise<CreatorStore> {
+  let meta: StoreMeta;
   try {
-    await mkdir(storeDir(), { recursive: true });
-    const target = storePath();
-    const tmp = `${target}.${process.pid}.${Date.now()}.tmp`;
-    await writeFile(tmp, payload, 'utf8');
-    await rename(tmp, target);
+    await ensureMigrated();
+    meta = await readMeta();
   } catch (error) {
-    if (error instanceof PersistenceUnavailableError) {
-      throw error;
+    if (error instanceof PersistenceUnavailableError) throw error;
+    meta = emptyMeta();
+  }
+  const actor = scoped ? currentAccountId() : null;
+  let ids: string[];
+  if (Array.isArray(scope.tributes)) {
+    ids = scope.tributes.filter((id) => id in meta.index);
+  } else if (scope.tributes === 'all' || !actor) {
+    ids = Object.keys(meta.index);
+  } else {
+    ids = Object.entries(meta.index)
+      .filter(([, entry]) => entry.owner === actor)
+      .map(([id]) => id);
+  }
+
+  const snapshot: StoreSnapshot = { tributes: new Map(), meta };
+  const tributes: CreatorStore['tributes'] = {};
+  if (ids.length > 0) {
+    const backend = await shardBackend();
+    const records = await backend.get(ids.map(tributeKey));
+    for (const id of ids) {
+      const text = records.get(tributeKey(id));
+      if (!text) continue;
+      let tribute: Tribute;
+      try {
+        tribute = migrateTribute(JSON.parse(text) as Record<string, unknown>);
+      } catch {
+        continue;
+      }
+      // Signed-in requests only ever see their own tributes.
+      if (actor && tribute.ownerAccountId !== actor) continue;
+      tributes[id] = tribute;
+      snapshot.tributes.set(id, canonicalTribute(tribute));
     }
-    throw new PersistenceUnavailableError(
-      'Local file persistence is not writable on this host.',
-      { kind: 'unavailable', xb012: true },
-    );
+  }
+
+  const store = storeSchema.parse({
+    version: 5,
+    tributes,
+    guestSessions: parseRecords(meta.guestSessions, guestSessionSchema),
+    orders: parseRecords(meta.orders, checkoutOrderSchema),
+    paymentEvents: parseRecords(meta.paymentEvents, paymentEventSchema),
+    accounts: parseRecords(meta.accounts, accountSchema),
+  }) as CreatorStore;
+  snapshots.set(store, snapshot);
+  return store;
+}
+
+/** Everything, regardless of who is signed in (cron sweeps, asset index). */
+async function readStoreUnscoped(scope: StoreScope = { tributes: 'all' }): Promise<CreatorStore> {
+  return loadStore(scope, false);
+}
+
+/** What this request may see; pass `tributes` to load only those records. */
+async function readStore(scope: StoreScope = {}): Promise<CreatorStore> {
+  return loadStore(scope, true);
+}
+
+/** Apply this store's changes to a map in meta: added, changed and removed keys. */
+function mergeMap(
+  persisted: Record<string, unknown>,
+  before: Record<string, unknown> | undefined,
+  after: Record<string, unknown>,
+): Record<string, unknown> {
+  const out = { ...persisted };
+  const seen = new Set(Object.keys(after));
+  for (const [key, value] of Object.entries(after)) {
+    if (!before || JSON.stringify(before[key]) !== JSON.stringify(value)) out[key] = value;
+  }
+  if (before) {
+    for (const key of Object.keys(before)) {
+      if (!seen.has(key)) delete out[key];
+    }
+  }
+  return out;
+}
+
+/**
+ * A film that follows the family's songs is cut to the music again whenever its photos
+ * or clips change (added, removed, reordered, swapped) or its songs change, so the
+ * family never has to remember to do that. The change is applied to the tribute object
+ * itself, so callers return the synced film.
+ */
+function keepFamilySongsFilmsInSync(store: CreatorStore, snapshot: StoreSnapshot | undefined): void {
+  const now = new Date().toISOString();
+  for (const [id, raw] of Object.entries(store.tributes)) {
+    const tribute = migrateTribute(raw as unknown as Record<string, unknown>);
+    if (!followsFamilySongs(tribute.timeline)) continue;
+    const beforeJson = snapshot?.tributes.get(id);
+    const before = beforeJson ? migrateTribute(JSON.parse(beforeJson) as Record<string, unknown>) : null;
+    const synced = resyncAfterPhotoChange(before, tribute, now);
+    if (synced) (raw as { timeline: unknown }).timeline = synced;
   }
 }
 
+/**
+ * Write only what changed since this store was read: changed or new tribute
+ * records, the meta record when its maps or the index changed, and removal of
+ * tributes that were loaded and then deleted.
+ */
 async function writeStore(store: CreatorStore): Promise<void> {
-  const actor = currentAccountId();
-  if (!actor) {
-    await persistStore(store);
-    return;
-  }
-  const persisted = await readStoreUnscoped();
-  const tributes = { ...persisted.tributes };
-  for (const [id, tribute] of Object.entries(tributes)) {
-    if (tribute.ownerAccountId === actor) {
-      delete tributes[id];
+  await assertPersistenceWritable();
+  await ensureMigrated();
+  const backend = await shardBackend();
+  const snapshot = snapshots.get(store);
+  keepFamilySongsFilmsInSync(store, snapshot);
+  const checked = storeSchema.parse(store);
+
+  const puts: Array<[string, string]> = [];
+  const written: Array<[string, z.infer<typeof tributeSchema>]> = [];
+  for (const [id, tribute] of Object.entries(checked.tributes)) {
+    const json = canonicalTribute(tribute);
+    if (snapshot?.tributes.get(id) !== json) {
+      puts.push([tributeKey(id), json]);
+      written.push([id, tribute]);
     }
   }
-  for (const [id, tribute] of Object.entries(store.tributes)) {
-    if (tribute.ownerAccountId === actor) {
-      tributes[id] = tribute;
-    }
+  const deleted = snapshot
+    ? [...snapshot.tributes.keys()].filter((id) => !(id in checked.tributes))
+    : [];
+
+  if (puts.length > 0) await backend.put(puts);
+
+  // Merge with the meta as it is now, under its own short lock: changes to other
+  // memorials run in parallel and update the same meta record.
+  const before = snapshot?.meta;
+  const meta = await withStoreLock(async () => {
+    const current = await readMeta();
+    const next: StoreMeta = {
+      version: 6,
+      index: { ...current.index },
+      guestSessions: mergeMap(current.guestSessions, before?.guestSessions, checked.guestSessions),
+      orders: mergeMap(current.orders, before?.orders, checked.orders),
+      paymentEvents: mergeMap(current.paymentEvents, before?.paymentEvents, checked.paymentEvents),
+      accounts: mergeMap(current.accounts, before?.accounts, checked.accounts),
+    };
+    for (const [id, tribute] of written) next.index[id] = indexEntryFor(tribute);
+    for (const id of deleted) delete next.index[id];
+    const metaJson = JSON.stringify(next);
+    if (metaJson !== JSON.stringify(current)) await backend.put([[META_KEY, metaJson]]);
+    return next;
+  }, ['meta']);
+
+  if (deleted.length > 0) await backend.del(deleted.map(tributeKey));
+
+  // The same store object may be written again: it now matches what is stored.
+  snapshots.set(store, {
+    tributes: new Map(Object.entries(checked.tributes).map(([id, t]) => [id, canonicalTribute(t)])),
+    meta,
+  });
+}
+
+/** Tribute ids by invite or share token hash, from the index (no tribute reads). */
+async function tributeIdForToken(kind: 'invites' | 'shares', tokenHash: string): Promise<string | null> {
+  await ensureMigrated();
+  const meta = await readMeta();
+  for (const [id, entry] of Object.entries(meta.index)) {
+    if (entry[kind].includes(tokenHash)) return id;
   }
-  await persistStore({ ...store, tributes });
+  return null;
 }
 
 export type CreateTributeInput = {
@@ -736,7 +997,7 @@ export type CreateTributeInput = {
   locale?: Tribute['locale'];
 };
 
-export async function createTribute(input: CreateTributeInput): Promise<Tribute> {
+async function createTributeUnlocked(input: CreateTributeInput): Promise<Tribute> {
   const now = new Date().toISOString();
   const publicId = createProjectPublicId();
   if (!isProjectPublicId(publicId)) {
@@ -791,7 +1052,7 @@ export async function createTribute(input: CreateTributeInput): Promise<Tribute>
       updatedAt: now,
     }),
   );
-  const store = await readStore();
+  const store = await readStore({ tributes: [] });
   store.tributes[publicId] = tribute;
   await writeStore(store);
   return tribute;
@@ -801,7 +1062,7 @@ export async function getTribute(publicId: string): Promise<Tribute | null> {
   if (!isProjectPublicId(publicId)) {
     return null;
   }
-  const store = await readStore();
+  const store = await readStore({ tributes: [publicId] });
   const tribute = store.tributes[publicId];
   if (!tribute) {
     return null;
@@ -821,7 +1082,7 @@ export async function listTributes(): Promise<Tribute[]> {
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 }
 
-export async function updateTribute(
+async function updateTributeUnlocked(
   publicId: string,
   patch: Partial<
     Pick<
@@ -844,7 +1105,7 @@ export async function updateTribute(
     >
   >,
 ): Promise<Tribute | null> {
-  const store = await readStore();
+  const store = await readStore({ tributes: [publicId] });
   const existing = store.tributes[publicId];
   if (!existing) {
     return null;
@@ -903,7 +1164,7 @@ export async function updateTribute(
  * Atomically persist a Ceremony Music plan onto the TimelineContract AudioMix.
  * Single version bump — avoids film-choice rewrite racing with saveTimeline.
  */
-export async function persistCeremonyMusicApply(input: {
+async function persistCeremonyMusicApplyUnlocked(input: {
   publicId: string;
   plan: CeremonyMusicPlan;
   timeline: TimelineContract;
@@ -913,7 +1174,7 @@ export async function persistCeremonyMusicApply(input: {
   | { ok: true; tribute: Tribute }
   | { ok: false; reason: 'not_found' }
 > {
-  const store = await readStore();
+  const store = await readStore({ tributes: [input.publicId] });
   const existing = store.tributes[input.publicId];
   if (!existing) {
     return { ok: false, reason: 'not_found' };
@@ -949,11 +1210,54 @@ export async function persistCeremonyMusicApply(input: {
   return { ok: true, tribute: next };
 }
 
-export async function persistGuidedAudioPending(
+async function persistFamilySongsFilmUnlocked(input: {
+  publicId: string;
+  timeline: TimelineContract;
+  musicDirectorPlan: MusicDirectorPlan;
+}): Promise<{ ok: true; tribute: Tribute } | { ok: false; reason: 'not_found' }> {
+  const store = await readStore({ tributes: [input.publicId] });
+  const existing = store.tributes[input.publicId];
+  if (!existing) {
+    return { ok: false, reason: 'not_found' };
+  }
+  const current = migrateTribute(existing as unknown as Record<string, unknown>);
+  const now = new Date().toISOString();
+  const next = migrateTribute(
+    tributeSchema.parse({
+      ...current,
+      musicDirectorPlan: input.musicDirectorPlan,
+      musicRightsConfirmed: true,
+      timeline: input.timeline,
+      timelinePrevious: current.timeline,
+      timelineVersion: current.timelineVersion + 1,
+      updatedAt: now,
+      activity: [
+        activityEventSchema.parse({
+          id: `act_${crypto.randomUUID().replace(/-/g, '').slice(0, 12)}`,
+          code: 'ceremony_music_applied',
+          correlationId: hashTimeline(input.timeline).slice(0, 16),
+          createdAt: now,
+        }),
+        ...current.activity,
+      ].slice(0, 200),
+    }) as unknown as Record<string, unknown>,
+  );
+  store.tributes[input.publicId] = next;
+  await writeStore(store);
+  return { ok: true, tribute: next };
+}
+
+export function persistFamilySongsFilm(
+  ...args: Parameters<typeof persistFamilySongsFilmUnlocked>
+): ReturnType<typeof persistFamilySongsFilmUnlocked> {
+  return withStoreLock(() => persistFamilySongsFilmUnlocked(...args), [tributeLock(args[0].publicId)]);
+}
+
+async function persistGuidedAudioPendingUnlocked(
   publicId: string,
   mix: AudioMixContract,
 ): Promise<{ ok: true; tribute: Tribute } | { ok: false; reason: 'not_found' }> {
-  const store = await readStore();
+  const store = await readStore({ tributes: [publicId] });
   const existing = store.tributes[publicId];
   if (!existing) {
     return { ok: false, reason: 'not_found' };
@@ -971,11 +1275,11 @@ export async function persistGuidedAudioPending(
   return { ok: true, tribute: next };
 }
 
-export async function persistGuidedAudioApply(input: {
+async function persistGuidedAudioApplyUnlocked(input: {
   publicId: string;
   timeline: TimelineContract;
 }): Promise<{ ok: true; tribute: Tribute } | { ok: false; reason: 'not_found' }> {
-  const store = await readStore();
+  const store = await readStore({ tributes: [input.publicId] });
   const existing = store.tributes[input.publicId];
   if (!existing) {
     return { ok: false, reason: 'not_found' };
@@ -1049,7 +1353,7 @@ export function peopleIntelOverview(tribute: Tribute) {
   };
 }
 
-export async function updatePeopleConsent(
+async function updatePeopleConsentUnlocked(
   publicId: string,
   action: 'grant_local' | 'revoke' | 'delete_derived',
   expectedVersion?: number,
@@ -1057,7 +1361,7 @@ export async function updatePeopleConsent(
   | { ok: true; tribute: Tribute; overview: ReturnType<typeof peopleIntelOverview> }
   | { ok: false; reason: 'not_found' | 'conflict' }
 > {
-  const store = await readStore();
+  const store = await readStore({ tributes: [publicId] });
   const existing = store.tributes[publicId];
   if (!existing) {
     return { ok: false, reason: 'not_found' };
@@ -1123,14 +1427,14 @@ export async function updatePeopleConsent(
   return { ok: true, tribute: next, overview: peopleIntelOverview(next) };
 }
 
-export async function upsertPeopleProfile(
+async function upsertPeopleProfileUnlocked(
   publicId: string,
   input: { displayLabel: string; approvedForStory?: boolean; approvedForFilm?: boolean },
 ): Promise<
   | { ok: true; tribute: Tribute; overview: ReturnType<typeof peopleIntelOverview> }
   | { ok: false; reason: 'not_found' | 'consent_required' | 'invalid_label' }
 > {
-  const store = await readStore();
+  const store = await readStore({ tributes: [publicId] });
   const existing = store.tributes[publicId];
   if (!existing) {
     return { ok: false, reason: 'not_found' };
@@ -1173,6 +1477,7 @@ export type AddMemoryInput = {
   contentType?: string;
   byteSize?: number;
   rightsConfirmed?: boolean;
+  purpose?: 'memory' | 'song';
   durationMs?: number;
   /** When true, start as READY (fixture/local sample after job complete). Default starts UPLOADING. */
   alreadyReady?: boolean;
@@ -1185,10 +1490,19 @@ export type AddMemoryInput = {
   reviewState?: 'pending' | 'accepted' | 'declined';
 };
 
-export async function addMemory(publicId: string, input: AddMemoryInput): Promise<MemoryAsset | null> {
-  const store = await readStore();
+async function addMemoryUnlocked(publicId: string, input: AddMemoryInput): Promise<MemoryAsset | null> {
+  const store = await readStore({ tributes: [publicId] });
   const existing = store.tributes[publicId];
   if (!existing) {
+    return null;
+  }
+  const purpose = input.purpose ?? 'memory';
+  const counted = existing.memories.filter((item) => item.purpose !== 'song');
+  const songs = existing.memories.length - counted.length;
+  if (purpose === 'memory' && counted.length >= MAX_MEMORIES_PER_TRIBUTE) {
+    return null;
+  }
+  if (purpose === 'song' && songs >= MAX_SONG_UPLOADS_PER_TRIBUTE) {
     return null;
   }
   const now = new Date().toISOString();
@@ -1214,7 +1528,9 @@ export async function addMemory(publicId: string, input: AddMemoryInput): Promis
     failureCode,
     imagePath: input.imagePath?.trim() || '/fixtures/memory-a.png',
     contentType: input.contentType?.trim().slice(0, 120) || undefined,
+    declaredByteSize: input.byteSize && input.byteSize > 0 ? input.byteSize : undefined,
     rightsConfirmed: input.rightsConfirmed === true ? true : undefined,
+    purpose: purpose === 'song' ? 'song' : undefined,
     durationMs:
       typeof input.durationMs === 'number' && Number.isFinite(input.durationMs)
         ? Math.max(0, Math.round(input.durationMs))
@@ -1255,11 +1571,11 @@ export async function addMemory(publicId: string, input: AddMemoryInput): Promis
  * On PROCESSING → READY for stills: orient + cap long edge into a durable sibling JPEG.
  * HEIC is converted to JPEG at upload complete; videos skip still normalize.
  */
-export async function advanceIngestJobs(publicId: string): Promise<{
+async function advanceIngestJobsUnlocked(publicId: string): Promise<{
   tribute: Tribute | null;
   advanced: number;
 }> {
-  const store = await readStore();
+  const store = await readStore({ tributes: [publicId] });
   const existing = store.tributes[publicId];
   if (!existing) {
     return { tribute: null, advanced: 0 };
@@ -1278,7 +1594,7 @@ export async function advanceIngestJobs(publicId: string): Promise<{
       continue;
     }
     advanced += 1;
-    let nextMemory = memoryAssetSchema.parse({
+    const nextMemory = memoryAssetSchema.parse({
       ...memory,
       ingestStatus: nextStatus,
       updatedAt: now,
@@ -1318,12 +1634,12 @@ export async function advanceIngestJobs(publicId: string): Promise<{
   return { tribute: next, advanced };
 }
 
-export async function attachMemoryBytes(
+async function attachMemoryBytesUnlocked(
   publicId: string,
   memoryId: string,
   input: { imagePath: string; contentType?: string; durationMs?: number; checksumSha256?: string },
 ): Promise<MemoryAsset | null> {
-  const store = await readStore();
+  const store = await readStore({ tributes: [publicId] });
   const existing = store.tributes[publicId];
   if (!existing) {
     return null;
@@ -1369,12 +1685,12 @@ export async function attachMemoryBytes(
   return updated;
 }
 
-export async function markMemoryRejected(
+async function markMemoryRejectedUnlocked(
   publicId: string,
   memoryId: string,
   failureCode: AssetUiFailureCode = 'rejected',
 ): Promise<MemoryAsset | null> {
-  const store = await readStore();
+  const store = await readStore({ tributes: [publicId] });
   const existing = store.tributes[publicId];
   if (!existing) {
     return null;
@@ -1417,12 +1733,12 @@ export type SaveTimelineResult =
  * Persist TimelineContract with optimistic concurrency (Prompt 21).
  * Requires expectedVersion; never silently overwrites a newer revision.
  */
-export async function saveTimeline(
+async function saveTimelineUnlocked(
   publicId: string,
   timeline: TimelineContract,
   input: { expectedVersion?: number; clientUpdatedAt?: string } = {},
 ): Promise<SaveTimelineResult> {
-  const store = await readStore();
+  const store = await readStore({ tributes: [publicId] });
   const existing = store.tributes[publicId];
   if (!existing) {
     return { ok: false, reason: 'not_found', timelineVersion: 0, updatedAt: '' };
@@ -1494,11 +1810,11 @@ export async function saveTimeline(
   return { ok: true, tribute: next };
 }
 
-export async function undoTimeline(
+async function undoTimelineUnlocked(
   publicId: string,
   expectedVersion: number,
 ): Promise<SaveTimelineResult> {
-  const store = await readStore();
+  const store = await readStore({ tributes: [publicId] });
   const existing = store.tributes[publicId];
   if (!existing) {
     return { ok: false, reason: 'not_found', timelineVersion: 0, updatedAt: '' };
@@ -1539,11 +1855,68 @@ export async function undoTimeline(
   return { ok: true, tribute: next };
 }
 
-export async function retryFailedMemory(
+/**
+ * Owner removes a memory. Scenes that show it leave the current film too, so the film never
+ * points at a file that is gone; intro and closing scenes stay. Stored bytes are cleaned by the
+ * daily orphan sweep (hosted) because nothing references them any more.
+ */
+async function removeMemoryUnlocked(
+  publicId: string,
+  memoryId: string,
+): Promise<{ ok: true; removedScenes: number } | { ok: false; reason: 'not_found' | 'memory_not_found' }> {
+  const store = await readStore({ tributes: [publicId] });
+  const existing = store.tributes[publicId];
+  if (!existing) return { ok: false, reason: 'not_found' };
+  const current = migrateTribute(existing as unknown as Record<string, unknown>);
+  if (!current.memories.some((m) => m.id === memoryId)) {
+    return { ok: false, reason: 'memory_not_found' };
+  }
+  const now = new Date().toISOString();
+  let timeline = current.timeline;
+  let removedScenes = 0;
+  if (timeline) {
+    const kept = timeline.scenes.filter(
+      (scene) => !((scene.type === 'image' || scene.type === 'video') && scene.asset.assetId === memoryId),
+    );
+    removedScenes = timeline.scenes.length - kept.length;
+    if (removedScenes > 0) {
+      timeline = kept.length > 0 ? { ...timeline, scenes: kept } : null;
+    }
+  }
+  const next = migrateTribute(
+    tributeSchema.parse({
+      ...current,
+      memories: current.memories.filter((m) => m.id !== memoryId),
+      enhancementRequests: current.enhancementRequests.filter((row) => row.memoryId !== memoryId),
+      placementSuggestions: current.placementSuggestions.filter((row) => row.assetId !== memoryId),
+      storyChapters: current.storyChapters.map((chapter) => ({
+        ...chapter,
+        memoryIds: chapter.memoryIds.filter((id) => id !== memoryId),
+      })),
+      ...(removedScenes > 0
+        ? { timeline, timelinePrevious: current.timeline, timelineVersion: current.timelineVersion + 1 }
+        : {}),
+      updatedAt: now,
+      activity: [
+        activityEventSchema.parse({
+          id: `act_${crypto.randomUUID().replace(/-/g, '').slice(0, 12)}`,
+          code: 'memory_removed',
+          createdAt: now,
+        }),
+        ...current.activity,
+      ].slice(0, 200),
+    }) as unknown as Record<string, unknown>,
+  );
+  store.tributes[publicId] = next;
+  await writeStore(store);
+  return { ok: true, removedScenes };
+}
+
+async function retryFailedMemoryUnlocked(
   publicId: string,
   memoryId: string,
 ): Promise<MemoryAsset | null> {
-  const store = await readStore();
+  const store = await readStore({ tributes: [publicId] });
   const existing = store.tributes[publicId];
   if (!existing) {
     return null;
@@ -1600,13 +1973,13 @@ export type FirstFilmStage =
  * Explicit, durable first-film stage advance — no setTimeout fake processing.
  * On ready_to_review, publishes a validated TimelineContract snapshot.
  */
-export async function advanceFirstFilm(
+async function advanceFirstFilmUnlocked(
   publicId: string,
 ): Promise<
   | { ok: true; tribute: Tribute; stage: FirstFilmStage }
   | { ok: false; reason: 'not_found' | 'need_more_memories' | 'already_ready' | 'blocked' }
 > {
-  const store = await readStore();
+  const store = await readStore({ tributes: [publicId] });
   const existing = store.tributes[publicId];
   if (!existing) {
     return { ok: false, reason: 'not_found' };
@@ -1722,7 +2095,7 @@ export function entitlementView(tribute: Tribute | null): EntitlementView {
   };
 }
 
-export async function fulfillLocalMemorialPack(publicId: string): Promise<
+async function fulfillLocalMemorialPackUnlocked(publicId: string): Promise<
   | { ok: true; tribute: Tribute }
   | { ok: false; reason: 'not_local' | 'not_found' | 'already_active' }
 > {
@@ -1730,7 +2103,7 @@ export async function fulfillLocalMemorialPack(publicId: string): Promise<
   if (!canFulfillLocalFakeCheckout(env.APP_ENV)) {
     return { ok: false, reason: 'not_local' };
   }
-  const store = await readStore();
+  const store = await readStore({ tributes: [publicId] });
   const existing = store.tributes[publicId];
   if (!existing) {
     return { ok: false, reason: 'not_found' };
@@ -1763,15 +2136,15 @@ export async function fulfillLocalMemorialPack(publicId: string): Promise<
   return { ok: true, tribute: next };
 }
 
-export async function createPendingCheckoutOrder(input: {
+async function createPendingCheckoutOrderUnlocked(input: {
   orderId: string;
   projectPublicId: string;
-  consumerPackId?: 'memorial-tribute' | 'life-story' | 'forever-legacy' | null;
+  consumerPackId?: ProposedPlanId | null;
 }): Promise<
   | { ok: true; order: CheckoutOrder; alreadyPaid: boolean }
   | { ok: false; reason: 'not_found' | 'invalid_package' }
 > {
-  const store = await readStore();
+  const store = await readStore({ tributes: [input.projectPublicId] });
   const tribute = store.tributes[input.projectPublicId];
   if (!tribute) {
     return { ok: false, reason: 'not_found' };
@@ -1796,11 +2169,11 @@ export async function createPendingCheckoutOrder(input: {
   return { ok: true, order, alreadyPaid: false };
 }
 
-export async function attachCheckoutSessionId(
+async function attachCheckoutSessionIdUnlocked(
   orderId: string,
   providerCheckoutId: string,
 ): Promise<CheckoutOrder | null> {
-  const store = await readStore();
+  const store = await readStore({ tributes: [] });
   const order = store.orders[orderId];
   if (!order) {
     return null;
@@ -1818,18 +2191,20 @@ export async function attachCheckoutSessionId(
  * Idempotent Stripe webhook fulfillment — grants Memorial Pack via domain ceremony policy.
  * Never grants from browser redirect alone.
  */
-export async function applyStripeCheckoutCommerce(input: {
+async function applyStripeCheckoutCommerceUnlocked(input: {
   providerEventId: string;
   eventType: CommerceEventType;
   orderId: string;
   projectPublicId?: string | null;
   providerCheckoutId?: string | null;
-  consumerPackId?: 'memorial-tribute' | 'life-story' | 'forever-legacy' | null;
+  consumerPackId?: ProposedPlanId | null;
 }): Promise<
   | { ok: true; orderStatus: string; duplicate?: boolean }
   | { ok: false; reason: 'not_found' | 'persist_failed' }
 > {
-  const store = await readStore();
+  const head = await readStore({ tributes: [] });
+  const targetId = head.orders[input.orderId]?.projectPublicId ?? input.projectPublicId ?? null;
+  const store = targetId ? await readStore({ tributes: [targetId] }) : head;
   if (store.paymentEvents[input.providerEventId]) {
     const order = store.orders[input.orderId];
     return { ok: true, orderStatus: order?.status ?? 'duplicate', duplicate: true };
@@ -1928,7 +2303,7 @@ export async function applyStripeCheckoutCommerce(input: {
 /**
  * Eleanor fixture seed — local APP_ENV only. Never returned as a default production tribute.
  */
-export async function seedEleanorFixture(): Promise<
+async function seedEleanorFixtureUnlocked(): Promise<
   | { ok: true; tribute: Tribute }
   | { ok: false; reason: 'not_local' }
 > {
@@ -1996,7 +2371,7 @@ export async function seedEleanorFixture(): Promise<
   );
   const timeline = buildTimelineFromTribute(draft);
   const tribute = { ...draft, timeline, timelineVersion: 1 };
-  const store = await readStore();
+  const store = await readStore({ tributes: [] });
   store.tributes[publicId] = tribute;
   await writeStore(store);
   return { ok: true, tribute };
@@ -2007,11 +2382,11 @@ export function lifeSpanLabel(tribute: Tribute): string {
 }
 
 export function memoryCount(tribute: Tribute): number {
-  return tribute.memories.length;
+  return tribute.memories.filter((m) => m.purpose !== 'song').length;
 }
 
 export function readyMemoryCount(tribute: Tribute): number {
-  return tribute.memories.filter((m) => m.ingestStatus === 'READY').length;
+  return tribute.memories.filter((m) => m.ingestStatus === 'READY' && m.purpose !== 'song').length;
 }
 
 export function hasInFlightIngest(tribute: Tribute): boolean {
@@ -2021,13 +2396,17 @@ export function hasInFlightIngest(tribute: Tribute): boolean {
   });
 }
 
-export async function persistContributorInvite(
+async function persistContributorInviteUnlocked(
   publicId: string,
   invite: StoredContributorInvite,
 ): Promise<Tribute | null> {
-  const store = await readStore();
+  const store = await readStore({ tributes: [publicId] });
   const existing = store.tributes[publicId];
   if (!existing) {
+    return null;
+  }
+  const roomyInvites = makeRoom(existing.invites, 50, (row) => Boolean(row.revokedAt) || isPast(row.expiresAt));
+  if (!roomyInvites) {
     return null;
   }
   const now = new Date().toISOString();
@@ -2038,7 +2417,7 @@ export async function persistContributorInvite(
     tributeSchema.parse({
       ...existing,
       collectionStatus,
-      invites: [invite, ...existing.invites],
+      invites: [invite, ...roomyInvites],
       activity: [
         activityEventSchema.parse({
           id: `act_${crypto.randomUUID().replace(/-/g, '').slice(0, 12)}`,
@@ -2060,11 +2439,11 @@ export async function persistContributorInvite(
  * Prompt 06 / MV-072 — owner lock/open for contributor collection.
  * Uses domain `nextCollectionStatus`; guest redeem already denies LOCKED.
  */
-export async function setTributeCollectionStatus(
+async function setTributeCollectionStatusUnlocked(
   publicId: string,
   action: 'open' | 'lock',
 ): Promise<{ tribute: Tribute; collectionStatus: CollectionStatus } | null> {
-  const store = await readStore();
+  const store = await readStore({ tributes: [publicId] });
   const existing = store.tributes[publicId];
   if (!existing) {
     return null;
@@ -2093,11 +2472,11 @@ export async function setTributeCollectionStatus(
   return { tribute: next, collectionStatus };
 }
 
-export async function revokeContributorInvite(
+async function revokeContributorInviteUnlocked(
   publicId: string,
   inviteId: string,
 ): Promise<Tribute | null> {
-  const store = await readStore();
+  const store = await readStore({ tributes: [publicId] });
   const existing = store.tributes[publicId];
   if (!existing) {
     return null;
@@ -2129,7 +2508,9 @@ export async function revokeContributorInvite(
 export async function findInviteByTokenHash(
   tokenHash: string,
 ): Promise<{ tribute: Tribute; invite: StoredContributorInvite } | null> {
-  const store = await readStore();
+  const id = await tributeIdForToken('invites', tokenHash);
+  if (!id) return null;
+  const store = await readStore({ tributes: [id] });
   for (const tribute of Object.values(store.tributes)) {
     const migrated = migrateTribute(tribute as unknown as Record<string, unknown>);
     const invite = migrated.invites.find((row) => row.tokenHash === tokenHash);
@@ -2140,11 +2521,11 @@ export async function findInviteByTokenHash(
   return null;
 }
 
-export async function incrementInviteUse(
+async function incrementInviteUseUnlocked(
   publicId: string,
   inviteId: string,
 ): Promise<StoredContributorInvite | null> {
-  const store = await readStore();
+  const store = await readStore({ tributes: [publicId] });
   const existing = store.tributes[publicId];
   if (!existing) {
     return null;
@@ -2175,12 +2556,12 @@ export async function incrementInviteUse(
   return updated;
 }
 
-export async function createGuestSession(input: {
+async function createGuestSessionUnlocked(input: {
   inviteId: string;
   tributePublicId: string;
   expiresAt: string;
 }): Promise<GuestSession> {
-  const store = await readStore();
+  const store = await readStore({ tributes: [] });
   const now = new Date().toISOString();
   const session = guestSessionSchema.parse({
     sessionId: `gs_${crypto.randomUUID().replace(/-/g, '')}`,
@@ -2198,7 +2579,7 @@ export async function getGuestSession(sessionId: string): Promise<GuestSession |
   if (!sessionId || sessionId.length < 16) {
     return null;
   }
-  const store = await readStore();
+  const store = await readStore({ tributes: [] });
   const session = store.guestSessions[sessionId];
   if (!session) {
     return null;
@@ -2209,19 +2590,23 @@ export async function getGuestSession(sessionId: string): Promise<GuestSession |
   return session;
 }
 
-export async function persistPrivateShare(
+async function persistPrivateShareUnlocked(
   publicId: string,
   share: StoredPrivateShare,
 ): Promise<Tribute | null> {
-  const store = await readStore();
+  const store = await readStore({ tributes: [publicId] });
   const existing = store.tributes[publicId];
   if (!existing) {
+    return null;
+  }
+  const roomyShares = makeRoom(existing.shares, 50, (row) => Boolean(row.revokedAt) || isPast(row.expiresAt));
+  if (!roomyShares) {
     return null;
   }
   const next = migrateTribute(
     tributeSchema.parse({
       ...existing,
-      shares: [share, ...existing.shares],
+      shares: [share, ...roomyShares],
       updatedAt: new Date().toISOString(),
     }) as unknown as Record<string, unknown>,
   );
@@ -2230,11 +2615,11 @@ export async function persistPrivateShare(
   return next;
 }
 
-export async function revokePrivateShare(
+async function revokePrivateShareUnlocked(
   publicId: string,
   shareId: string,
 ): Promise<Tribute | null> {
-  const store = await readStore();
+  const store = await readStore({ tributes: [publicId] });
   const existing = store.tributes[publicId];
   if (!existing) {
     return null;
@@ -2266,7 +2651,9 @@ export async function revokePrivateShare(
 export async function findShareByTokenHash(
   tokenHash: string,
 ): Promise<{ tribute: Tribute; share: StoredPrivateShare } | null> {
-  const store = await readStore();
+  const id = await tributeIdForToken('shares', tokenHash);
+  if (!id) return null;
+  const store = await readStore({ tributes: [id] });
   for (const tribute of Object.values(store.tributes)) {
     const migrated = migrateTribute(tribute as unknown as Record<string, unknown>);
     const share = migrated.shares.find((row) => row.tokenHash === tokenHash);
@@ -2277,12 +2664,12 @@ export async function findShareByTokenHash(
   return null;
 }
 
-export async function setMemoryReviewState(
+async function setMemoryReviewStateUnlocked(
   publicId: string,
   memoryId: string,
   reviewState: 'accepted' | 'declined',
 ): Promise<MemoryAsset | null> {
-  const store = await readStore();
+  const store = await readStore({ tributes: [publicId] });
   const existing = store.tributes[publicId];
   if (!existing) {
     return null;
@@ -2303,10 +2690,18 @@ export async function setMemoryReviewState(
   if (!updated) {
     return null;
   }
+  // "Add to film" and "Keep aside" change the film itself when one exists.
+  const current = migrateTribute(existing as unknown as Record<string, unknown>);
+  const filmBefore = current.timeline;
+  const filmAfter = filmBefore ? withMemoryInFilm(filmBefore, updated, reviewState === 'accepted') : null;
+  const filmChanged = Boolean(filmBefore && filmAfter && filmAfter !== filmBefore);
   const next = migrateTribute(
     tributeSchema.parse({
       ...existing,
       memories,
+      ...(filmChanged
+        ? { timeline: filmAfter, timelinePrevious: filmBefore, timelineVersion: current.timelineVersion + 1 }
+        : {}),
       updatedAt: now,
     }) as unknown as Record<string, unknown>,
   );
@@ -2315,12 +2710,12 @@ export async function setMemoryReviewState(
   return updated;
 }
 
-export async function replaceRenderJobs(
+async function replaceRenderJobsUnlocked(
   publicId: string,
   renderJobs: StoredRenderJob[],
   extras: Partial<Pick<Tribute, 'finalRendersUsed' | 'activity'>> = {},
 ): Promise<Tribute | null> {
-  const store = await readStore();
+  const store = await readStore({ tributes: [publicId] });
   const existing = store.tributes[publicId];
   if (!existing) {
     return null;
@@ -2338,11 +2733,11 @@ export async function replaceRenderJobs(
   return next;
 }
 
-export async function updateCeremonyChecklist(
+async function updateCeremonyChecklistUnlocked(
   publicId: string,
   patch: Partial<Pick<CeremonyChecklist, 'downloadDevice' | 'testVenue' | 'soundtrackCleared'>>,
 ): Promise<Tribute | null> {
-  const store = await readStore();
+  const store = await readStore({ tributes: [publicId] });
   const existing = store.tributes[publicId];
   if (!existing) {
     return null;
@@ -2372,11 +2767,11 @@ export async function updateCeremonyChecklist(
   return next;
 }
 
-export async function addMember(
+async function addMemberUnlocked(
   publicId: string,
   input: { label: string; role: 'editor' | 'viewer' },
 ): Promise<StoredMember | null> {
-  const store = await readStore();
+  const store = await readStore({ tributes: [publicId] });
   const existing = store.tributes[publicId];
   if (!existing) {
     return null;
@@ -2390,10 +2785,14 @@ export async function addMember(
     createdAt: now,
     updatedAt: now,
   });
+  const roomyMembers = makeRoom(existing.members, 40, (row) => row.status === 'revoked');
+  if (!roomyMembers) {
+    return null;
+  }
   const next = migrateTribute(
     tributeSchema.parse({
       ...existing,
-      members: [member, ...existing.members],
+      members: [member, ...roomyMembers],
       activity: [
         activityEventSchema.parse({
           id: `act_${crypto.randomUUID().replace(/-/g, '').slice(0, 12)}`,
@@ -2411,8 +2810,8 @@ export async function addMember(
   return member;
 }
 
-export async function revokeMember(publicId: string, memberId: string): Promise<StoredMember | null> {
-  const store = await readStore();
+async function revokeMemberUnlocked(publicId: string, memberId: string): Promise<StoredMember | null> {
+  const store = await readStore({ tributes: [publicId] });
   const existing = store.tributes[publicId];
   if (!existing) {
     return null;
@@ -2493,7 +2892,7 @@ export function deriveStoryChapters(tribute: Tribute): Tribute['storyChapters'] 
 }
 
 export async function ensureStoryChapters(publicId: string): Promise<Tribute | null> {
-  const store = await readStore();
+  const store = await readStore({ tributes: [publicId] });
   const existing = store.tributes[publicId];
   if (!existing) return null;
   const current = migrateTribute(existing as unknown as Record<string, unknown>);
@@ -2504,14 +2903,14 @@ export async function ensureStoryChapters(publicId: string): Promise<Tribute | n
   return updateTribute(publicId, { storyChapters: chapters });
 }
 
-export async function requestLocalEnhancement(
+async function requestLocalEnhancementUnlocked(
   publicId: string,
   memoryId: string,
 ): Promise<
   | { ok: true; request: Tribute['enhancementRequests'][number] }
   | { ok: false; reason: 'not_found' | 'no_consent' | 'memory_not_found' }
 > {
-  const store = await readStore();
+  const store = await readStore({ tributes: [publicId] });
   const existing = store.tributes[publicId];
   if (!existing) return { ok: false, reason: 'not_found' };
   if (!existing.enhancementConsentLocal) {
@@ -2519,6 +2918,13 @@ export async function requestLocalEnhancement(
   }
   if (!existing.memories.some((m) => m.id === memoryId)) {
     return { ok: false, reason: 'memory_not_found' };
+  }
+  // One live request per memory: repeating the call must not queue more ffmpeg work or push older requests out.
+  const reusable = existing.enhancementRequests.find(
+    (row) => row.memoryId === memoryId && ['queued', 'processing', 'ready_local'].includes(row.status),
+  );
+  if (reusable) {
+    return { ok: true, request: reusable };
   }
   const now = new Date().toISOString();
   const request = {
@@ -2547,11 +2953,11 @@ export async function requestLocalEnhancement(
  * Advance one enhancement request. Local ffmpeg pixel-ops may produce ready_local.
  * Generative reconstruction stays unavailable and is never marked COMPLETE.
  */
-export async function advanceEnhancementOnce(publicId: string): Promise<{
+async function advanceEnhancementOnceUnlocked(publicId: string): Promise<{
   advanced: Tribute['enhancementRequests'][number] | null;
   note: string;
 }> {
-  const store = await readStore();
+  const store = await readStore({ tributes: [publicId] });
   const existing = store.tributes[publicId];
   if (!existing) {
     return { advanced: null, note: 'not_found' };
@@ -2638,11 +3044,11 @@ export type ApplyEnhancementToFilmResult =
  * Sets encode-safe `/api/enhancement/variant/{id}` src + enhancementVariantId.
  * Original memory bytes stay immutable. Generative Finish stays not COMPLETE.
  */
-export async function applyEnhancementToFilm(
+async function applyEnhancementToFilmUnlocked(
   publicId: string,
   requestId: string,
 ): Promise<ApplyEnhancementToFilmResult> {
-  const store = await readStore();
+  const store = await readStore({ tributes: [publicId] });
   const existing = store.tributes[publicId];
   if (!existing) {
     return { ok: false, reason: 'not_found' };
@@ -2779,11 +3185,11 @@ export type RevertEnhancementFromFilmResult =
  * Reversible film bind: restore original memory src and clear enhancementVariantId.
  * Original bytes were never overwritten. Generative restoration stays unavailable.
  */
-export async function revertEnhancementFromFilm(
+async function revertEnhancementFromFilmUnlocked(
   publicId: string,
   requestId: string,
 ): Promise<RevertEnhancementFromFilmResult> {
-  const store = await readStore();
+  const store = await readStore({ tributes: [publicId] });
   const existing = store.tributes[publicId];
   if (!existing) {
     return { ok: false, reason: 'not_found' };
@@ -2899,11 +3305,11 @@ export type RejectEnhancementResult =
  * Family rejects a local improvement. If it was bound into the film, restore originals first.
  * Does not invent generative alternatives.
  */
-export async function rejectEnhancementRequest(
+async function rejectEnhancementRequestUnlocked(
   publicId: string,
   requestId: string,
 ): Promise<RejectEnhancementResult> {
-  const store = await readStore();
+  const store = await readStore({ tributes: [publicId] });
   const existing = store.tributes[publicId];
   if (!existing) {
     return { ok: false, reason: 'not_found' };
@@ -2956,7 +3362,7 @@ export async function rejectEnhancementRequest(
       ].slice(0, 200),
     }) as unknown as Record<string, unknown>,
   );
-  const latest = await readStore();
+  const latest = await readStore({ tributes: [publicId] });
   latest.tributes[publicId] = next;
   await writeStore(latest);
   return {
@@ -3003,8 +3409,8 @@ export async function advanceEnhancementUntilSettled(
   };
 }
 
-export async function deleteTribute(publicId: string): Promise<boolean> {
-  const store = await readStore();
+async function deleteTributeUnlocked(publicId: string): Promise<boolean> {
+  const store = await readStore({ tributes: [publicId] });
   const existing = store.tributes[publicId];
   if (!existing || !actorAllowsTribute(existing.ownerAccountId)) {
     return false;
@@ -3056,7 +3462,7 @@ export async function listTributeSummaries(): Promise<
  * Persist collab inbox fields (placement / decisions / tasks) with optional
  * timeline publish for family-confirmed placement apply/revert.
  */
-export async function persistCollaborationState(input: {
+async function persistCollaborationStateUnlocked(input: {
   publicId: string;
   placementSuggestions?: StoredPlacementSuggestion[];
   collaborationDecisions?: StoredCollaborationDecision[];
@@ -3065,7 +3471,7 @@ export async function persistCollaborationState(input: {
   activityCode?: ActivityEvent['code'];
   correlationId?: string;
 }): Promise<{ ok: true; tribute: Tribute } | { ok: false; reason: 'not_found' }> {
-  const store = await readStore();
+  const store = await readStore({ tributes: [input.publicId] });
   const existing = store.tributes[input.publicId];
   if (!existing) {
     return { ok: false, reason: 'not_found' };
@@ -3107,3 +3513,177 @@ export async function persistCollaborationState(input: {
 }
 
 export type { InviteScope, ShareScope };
+
+/** Unscoped (system use only, e.g. the cleanup cron): every tribute with the asset ids it references. */
+export async function listTributeAssetIndex(): Promise<Array<{ publicId: string; assetIds: Set<string> }>> {
+  const store = await readStoreUnscoped();
+  return Object.values(store.tributes).map((raw) => {
+    const t = raw as unknown as { publicId: string; memories?: Array<{ assetId?: string }> };
+    return {
+      publicId: t.publicId,
+      assetIds: new Set((t.memories ?? []).map((m) => m.assetId).filter((id): id is string => Boolean(id))),
+    };
+  });
+}
+
+/* ---- serialised store changes: each public mutator runs under the store lock ---- */
+export function createTribute(...args: Parameters<typeof createTributeUnlocked>): ReturnType<typeof createTributeUnlocked> {
+  return withStoreLock(() => createTributeUnlocked(...args), ['tribute-create']);
+}
+
+export function updateTribute(...args: Parameters<typeof updateTributeUnlocked>): ReturnType<typeof updateTributeUnlocked> {
+  return withStoreLock(() => updateTributeUnlocked(...args), [tributeLock(args[0])]);
+}
+
+export function persistCeremonyMusicApply(...args: Parameters<typeof persistCeremonyMusicApplyUnlocked>): ReturnType<typeof persistCeremonyMusicApplyUnlocked> {
+  return withStoreLock(() => persistCeremonyMusicApplyUnlocked(...args), [tributeLock(args[0].publicId)]);
+}
+
+export function persistGuidedAudioPending(...args: Parameters<typeof persistGuidedAudioPendingUnlocked>): ReturnType<typeof persistGuidedAudioPendingUnlocked> {
+  return withStoreLock(() => persistGuidedAudioPendingUnlocked(...args), [tributeLock(args[0])]);
+}
+
+export function persistGuidedAudioApply(...args: Parameters<typeof persistGuidedAudioApplyUnlocked>): ReturnType<typeof persistGuidedAudioApplyUnlocked> {
+  return withStoreLock(() => persistGuidedAudioApplyUnlocked(...args), [tributeLock(args[0].publicId)]);
+}
+
+export function updatePeopleConsent(...args: Parameters<typeof updatePeopleConsentUnlocked>): ReturnType<typeof updatePeopleConsentUnlocked> {
+  return withStoreLock(() => updatePeopleConsentUnlocked(...args), [tributeLock(args[0])]);
+}
+
+export function upsertPeopleProfile(...args: Parameters<typeof upsertPeopleProfileUnlocked>): ReturnType<typeof upsertPeopleProfileUnlocked> {
+  return withStoreLock(() => upsertPeopleProfileUnlocked(...args), [tributeLock(args[0])]);
+}
+
+export function addMemory(...args: Parameters<typeof addMemoryUnlocked>): ReturnType<typeof addMemoryUnlocked> {
+  return withStoreLock(() => addMemoryUnlocked(...args), [tributeLock(args[0])]);
+}
+
+export function advanceIngestJobs(...args: Parameters<typeof advanceIngestJobsUnlocked>): ReturnType<typeof advanceIngestJobsUnlocked> {
+  return withStoreLock(() => advanceIngestJobsUnlocked(...args), [tributeLock(args[0])]);
+}
+
+export function attachMemoryBytes(...args: Parameters<typeof attachMemoryBytesUnlocked>): ReturnType<typeof attachMemoryBytesUnlocked> {
+  return withStoreLock(() => attachMemoryBytesUnlocked(...args), [tributeLock(args[0])]);
+}
+
+export function markMemoryRejected(...args: Parameters<typeof markMemoryRejectedUnlocked>): ReturnType<typeof markMemoryRejectedUnlocked> {
+  return withStoreLock(() => markMemoryRejectedUnlocked(...args), [tributeLock(args[0])]);
+}
+
+export function saveTimeline(...args: Parameters<typeof saveTimelineUnlocked>): ReturnType<typeof saveTimelineUnlocked> {
+  return withStoreLock(() => saveTimelineUnlocked(...args), [tributeLock(args[0])]);
+}
+
+export function undoTimeline(...args: Parameters<typeof undoTimelineUnlocked>): ReturnType<typeof undoTimelineUnlocked> {
+  return withStoreLock(() => undoTimelineUnlocked(...args), [tributeLock(args[0])]);
+}
+
+export function removeMemory(...args: Parameters<typeof removeMemoryUnlocked>): ReturnType<typeof removeMemoryUnlocked> {
+  return withStoreLock(() => removeMemoryUnlocked(...args), [tributeLock(args[0])]);
+}
+
+export function retryFailedMemory(...args: Parameters<typeof retryFailedMemoryUnlocked>): ReturnType<typeof retryFailedMemoryUnlocked> {
+  return withStoreLock(() => retryFailedMemoryUnlocked(...args), [tributeLock(args[0])]);
+}
+
+export function advanceFirstFilm(...args: Parameters<typeof advanceFirstFilmUnlocked>): ReturnType<typeof advanceFirstFilmUnlocked> {
+  return withStoreLock(() => advanceFirstFilmUnlocked(...args), [tributeLock(args[0])]);
+}
+
+export function fulfillLocalMemorialPack(...args: Parameters<typeof fulfillLocalMemorialPackUnlocked>): ReturnType<typeof fulfillLocalMemorialPackUnlocked> {
+  return withStoreLock(() => fulfillLocalMemorialPackUnlocked(...args), [tributeLock(args[0])]);
+}
+
+export function createPendingCheckoutOrder(...args: Parameters<typeof createPendingCheckoutOrderUnlocked>): ReturnType<typeof createPendingCheckoutOrderUnlocked> {
+  return withStoreLock(() => createPendingCheckoutOrderUnlocked(...args), [tributeLock(args[0].projectPublicId), 'orders']);
+}
+
+export function attachCheckoutSessionId(...args: Parameters<typeof attachCheckoutSessionIdUnlocked>): ReturnType<typeof attachCheckoutSessionIdUnlocked> {
+  return withStoreLock(() => attachCheckoutSessionIdUnlocked(...args), ['orders']);
+}
+
+export function applyStripeCheckoutCommerce(...args: Parameters<typeof applyStripeCheckoutCommerceUnlocked>): ReturnType<typeof applyStripeCheckoutCommerceUnlocked> {
+  return withStoreLock(() => applyStripeCheckoutCommerceUnlocked(...args));
+}
+
+export function seedEleanorFixture(...args: Parameters<typeof seedEleanorFixtureUnlocked>): ReturnType<typeof seedEleanorFixtureUnlocked> {
+  return withStoreLock(() => seedEleanorFixtureUnlocked(...args));
+}
+
+export function persistContributorInvite(...args: Parameters<typeof persistContributorInviteUnlocked>): ReturnType<typeof persistContributorInviteUnlocked> {
+  return withStoreLock(() => persistContributorInviteUnlocked(...args), [tributeLock(args[0])]);
+}
+
+export function setTributeCollectionStatus(...args: Parameters<typeof setTributeCollectionStatusUnlocked>): ReturnType<typeof setTributeCollectionStatusUnlocked> {
+  return withStoreLock(() => setTributeCollectionStatusUnlocked(...args), [tributeLock(args[0])]);
+}
+
+export function revokeContributorInvite(...args: Parameters<typeof revokeContributorInviteUnlocked>): ReturnType<typeof revokeContributorInviteUnlocked> {
+  return withStoreLock(() => revokeContributorInviteUnlocked(...args), [tributeLock(args[0])]);
+}
+
+export function incrementInviteUse(...args: Parameters<typeof incrementInviteUseUnlocked>): ReturnType<typeof incrementInviteUseUnlocked> {
+  return withStoreLock(() => incrementInviteUseUnlocked(...args), [tributeLock(args[0])]);
+}
+
+export function createGuestSession(...args: Parameters<typeof createGuestSessionUnlocked>): ReturnType<typeof createGuestSessionUnlocked> {
+  return withStoreLock(() => createGuestSessionUnlocked(...args), [tributeLock(args[0].tributePublicId), 'guestSessions']);
+}
+
+export function persistPrivateShare(...args: Parameters<typeof persistPrivateShareUnlocked>): ReturnType<typeof persistPrivateShareUnlocked> {
+  return withStoreLock(() => persistPrivateShareUnlocked(...args), [tributeLock(args[0])]);
+}
+
+export function revokePrivateShare(...args: Parameters<typeof revokePrivateShareUnlocked>): ReturnType<typeof revokePrivateShareUnlocked> {
+  return withStoreLock(() => revokePrivateShareUnlocked(...args), [tributeLock(args[0])]);
+}
+
+export function setMemoryReviewState(...args: Parameters<typeof setMemoryReviewStateUnlocked>): ReturnType<typeof setMemoryReviewStateUnlocked> {
+  return withStoreLock(() => setMemoryReviewStateUnlocked(...args), [tributeLock(args[0])]);
+}
+
+export function replaceRenderJobs(...args: Parameters<typeof replaceRenderJobsUnlocked>): ReturnType<typeof replaceRenderJobsUnlocked> {
+  return withStoreLock(() => replaceRenderJobsUnlocked(...args), [tributeLock(args[0])]);
+}
+
+export function updateCeremonyChecklist(...args: Parameters<typeof updateCeremonyChecklistUnlocked>): ReturnType<typeof updateCeremonyChecklistUnlocked> {
+  return withStoreLock(() => updateCeremonyChecklistUnlocked(...args), [tributeLock(args[0])]);
+}
+
+export function addMember(...args: Parameters<typeof addMemberUnlocked>): ReturnType<typeof addMemberUnlocked> {
+  return withStoreLock(() => addMemberUnlocked(...args), [tributeLock(args[0])]);
+}
+
+export function revokeMember(...args: Parameters<typeof revokeMemberUnlocked>): ReturnType<typeof revokeMemberUnlocked> {
+  return withStoreLock(() => revokeMemberUnlocked(...args), [tributeLock(args[0])]);
+}
+
+export function requestLocalEnhancement(...args: Parameters<typeof requestLocalEnhancementUnlocked>): ReturnType<typeof requestLocalEnhancementUnlocked> {
+  return withStoreLock(() => requestLocalEnhancementUnlocked(...args), [tributeLock(args[0])]);
+}
+
+export function advanceEnhancementOnce(...args: Parameters<typeof advanceEnhancementOnceUnlocked>): ReturnType<typeof advanceEnhancementOnceUnlocked> {
+  return withStoreLock(() => advanceEnhancementOnceUnlocked(...args), [tributeLock(args[0])]);
+}
+
+export function applyEnhancementToFilm(...args: Parameters<typeof applyEnhancementToFilmUnlocked>): ReturnType<typeof applyEnhancementToFilmUnlocked> {
+  return withStoreLock(() => applyEnhancementToFilmUnlocked(...args), [tributeLock(args[0])]);
+}
+
+export function revertEnhancementFromFilm(...args: Parameters<typeof revertEnhancementFromFilmUnlocked>): ReturnType<typeof revertEnhancementFromFilmUnlocked> {
+  return withStoreLock(() => revertEnhancementFromFilmUnlocked(...args), [tributeLock(args[0])]);
+}
+
+export function rejectEnhancementRequest(...args: Parameters<typeof rejectEnhancementRequestUnlocked>): ReturnType<typeof rejectEnhancementRequestUnlocked> {
+  return withStoreLock(() => rejectEnhancementRequestUnlocked(...args), [tributeLock(args[0])]);
+}
+
+export function deleteTribute(...args: Parameters<typeof deleteTributeUnlocked>): ReturnType<typeof deleteTributeUnlocked> {
+  return withStoreLock(() => deleteTributeUnlocked(...args), [tributeLock(args[0]), 'guestSessions']);
+}
+
+export function persistCollaborationState(...args: Parameters<typeof persistCollaborationStateUnlocked>): ReturnType<typeof persistCollaborationStateUnlocked> {
+  return withStoreLock(() => persistCollaborationStateUnlocked(...args), [tributeLock(args[0].publicId)]);
+}
+

@@ -10,7 +10,9 @@ import {
   musicDirectorHasPlayableAudio,
   musicDirectorToCeremonyPlan,
   withInferredSourceStates,
+  type BeatEditReport,
 } from '@memorialvideo/domain';
+import { syncFilmToFamilySongs } from './family-film-sync';
 import { isMusicCatalogEnabled } from '@memorialvideo/config/env';
 import {
   applyCreatorCeremonyMusic,
@@ -19,7 +21,7 @@ import {
   planFromSoundtrack,
 } from './ceremony-music-local';
 import { creatorEnv } from './env';
-import { getTribute, updateTribute, type Tribute } from './store';
+import { getTribute, persistFamilySongsFilm, updateTribute, type Tribute } from './store';
 
 export function parseStoredMusicDirectorPlan(raw: unknown): MusicDirectorPlan | null {
   if (!raw) return null;
@@ -162,4 +164,41 @@ export async function applyCreatorMusicDirector(
 
 export function emptyDirectorFallback(): MusicDirectorPlan {
   return defaultMusicDirectorPlan();
+}
+
+/**
+ * Put the songs the family uploaded under the film, in service order, and cut
+ * the photos on their bars. Songs without an upload stay for the funeral
+ * company to play.
+ */
+export async function putFamilySongsInFilm(
+  publicId: string,
+  planInput: unknown,
+): Promise<
+  | { ok: true; plan: MusicDirectorPlan; report: BeatEditReport; songCount: number }
+  | { ok: false; error: string; status: number }
+> {
+  const saved = await saveCreatorMusicDirector(publicId, planInput);
+  if (!saved.ok) return saved;
+  const plan = saved.plan;
+  const tribute = await getTribute(publicId);
+  if (!tribute) return { ok: false, error: 'not_found', status: 404 };
+  if (!tribute.timeline) return { ok: false, error: 'needs_timeline', status: 409 };
+
+  let result: ReturnType<typeof syncFilmToFamilySongs>;
+  try {
+    result = syncFilmToFamilySongs(tribute, tribute.timeline, plan, new Date().toISOString());
+  } catch {
+    return { ok: false, error: 'film_edit_failed', status: 400 };
+  }
+  if (!result) {
+    return { ok: false, error: 'no_uploaded_songs', status: 400 };
+  }
+  const persisted = await persistFamilySongsFilm({
+    publicId,
+    timeline: result.timeline,
+    musicDirectorPlan: plan,
+  });
+  if (!persisted.ok) return { ok: false, error: 'not_found', status: 404 };
+  return { ok: true, plan, report: result.report, songCount: result.songCount };
 }

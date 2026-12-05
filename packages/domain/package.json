@@ -11,6 +11,10 @@
     "./ceremony-player": {
       "types": "./src/ceremony-player.ts",
       "default": "./src/ceremony-player.ts"
+    },
+    "./client": {
+      "types": "./src/client.ts",
+      "default": "./src/client.ts"
     }
   },
   "scripts": {

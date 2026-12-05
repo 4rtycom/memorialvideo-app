@@ -2,7 +2,8 @@
 
 import { useEffect, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { Button, Card } from '@/components/ui';
+import type { LaunchLanguage } from '@memorialvideo/contracts';
+import { creatorT, type CreatorUiKey } from '@/lib/creator-ui-messages';
 
 type Overview = {
   hasTimeline: boolean;
@@ -18,16 +19,18 @@ type Overview = {
   note: string;
 };
 
-const KIND_LABELS: Record<string, string> = {
-  full: 'Full ceremony',
-  ceremony_short: 'Short ceremony cut',
-  vertical: 'Vertical (9:16)',
-  square: 'Square (1:1)',
-  silent_captioned: 'Silent + captions',
-  social_short: 'Social short',
+const KINDS = ['full', 'ceremony_short', 'vertical', 'square', 'silent_captioned', 'social_short'] as const;
+const SHAPE_KEY: Record<string, CreatorUiKey> = {
+  '16:9': 'creator.studio.shape.wide',
+  '9:16': 'creator.studio.shape.tall',
+  '1:1': 'creator.studio.shape.square',
 };
 
-export function GuidedVariantsPanel() {
+export function GuidedVariantsPanel({ locale = 'en' }: { locale?: LaunchLanguage }) {
+  const t = (key: CreatorUiKey) => creatorT(locale, key);
+  const kindLabel = (kind: string) =>
+    (KINDS as readonly string[]).includes(kind) ? t(`creator.variants.kind.${kind}` as CreatorUiKey) : kind;
+  const shapeLabel = (shape: string) => (SHAPE_KEY[shape] ? `${t(SHAPE_KEY[shape]!)} ${shape}` : shape);
   const router = useRouter();
   const [overview, setOverview] = useState<Overview | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -40,14 +43,13 @@ export function GuidedVariantsPanel() {
     void fetch('/api/output-variants')
       .then(async (r) => {
         if (!r.ok) {
-          setError('Could not load Guided Variants.');
+          setError(t('creator.variants.err.load'));
           return;
         }
-        const body = (await r.json()) as Overview;
-        setOverview(body);
+        setOverview((await r.json()) as Overview);
         setError(null);
       })
-      .catch(() => setError('Could not load Guided Variants.'));
+      .catch(() => setError(t('creator.variants.err.load')));
   }
 
   useEffect(() => {
@@ -56,158 +58,137 @@ export function GuidedVariantsPanel() {
 
   function onKindChange(next: string) {
     setKind(next);
-    if (next === 'vertical') {
-      setAspect('9:16');
-    } else if (next === 'square') {
-      setAspect('1:1');
-    } else {
-      setAspect('16:9');
-    }
+    setAspect(next === 'vertical' ? '9:16' : next === 'square' ? '1:1' : '16:9');
   }
 
-  function run(action: string, okMessage: string, extra: Record<string, unknown> = {}) {
+  function run(action: 'propose' | 'preview' | 'apply' | 'revert', extra: Record<string, unknown> = {}) {
     setError(null);
+    setStatus(null);
     startTransition(async () => {
       const response = await fetch('/api/output-variants', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ action, ...extra }),
       });
-      const body = (await response.json().catch(() => ({}))) as {
-        error?: string;
-        afterAspect?: string;
-        width?: number;
-        height?: number;
-      };
+      const body = (await response.json().catch(() => ({}))) as { error?: string; afterAspect?: string };
       if (!response.ok) {
         setError(
-          body.error === 'needs_timeline'
-            ? 'Arrange a first film before Guided Variants.'
-            : body.error === 'needs_propose'
-              ? 'Propose a variant before preview or apply.'
-              : body.error === 'stale_base'
-                ? 'Timeline changed since the proposal. Propose again.'
-                : body.error === 'nothing_to_revert'
-                  ? 'Nothing to revert yet.'
-                  : 'Guided Variants action failed.',
+          t(
+            body.error === 'needs_timeline'
+              ? 'creator.common.needsFilm'
+              : body.error === 'needs_propose'
+                ? 'creator.variants.err.needsPropose'
+                : body.error === 'stale_base'
+                  ? 'creator.variants.err.stale'
+                  : body.error === 'nothing_to_revert'
+                    ? 'creator.variants.err.nothingToRevert'
+                    : 'creator.common.failed',
+          ),
         );
         reload();
         return;
       }
-      const dims =
-        typeof body.width === 'number' && typeof body.height === 'number'
-          ? ` · ${body.width}×${body.height}`
-          : '';
-      const aspectLabel = body.afterAspect ? ` · ${body.afterAspect}` : '';
-      setStatus(`${okMessage}${aspectLabel}${dims}`);
+      const done = t(`creator.variants.done.${action}` as CreatorUiKey);
+      setStatus(body.afterAspect ? `${done} · ${shapeLabel(body.afterAspect)}` : done);
       reload();
       router.refresh();
     });
   }
 
+  const aspects = overview?.aspects ?? ['16:9', '9:16', '1:1'];
+
   return (
-    <Card className="!p-7 mt-5" data-testid="guided-variants-panel">
-      <h2 className="serif text-[30px] m-0 mb-2">Guided Variants</h2>
-      <p className="text-[color:var(--muted)] mb-3">
-        Propose a delivery shape from the same TimelineContract — vertical, square, or short cut —
-        then preview, apply, or revert. One project; no forked tributes.
-      </p>
-      <p className="text-[12px] text-[color:var(--accent)] mb-4">
-        Face-aware reframe deferred (not COMPLETE). Focal crops inherit only.
-      </p>
+    <section className="panel-card mt-6" data-testid="guided-variants-panel">
+      <h2 className="panel-title">{t('creator.variants.title')}</h2>
+      <p className="panel-lede">{t('creator.variants.lede')}</p>
 
-      <label className="block text-[13px] mb-2" htmlFor="guided-variant-kind">
-        Delivery intent
-      </label>
-      <select
-        id="guided-variant-kind"
-        className="field mb-4"
-        value={kind}
-        disabled={pending}
-        onChange={(e) => onKindChange(e.target.value)}
-      >
-        {(overview?.kinds ?? Object.keys(KIND_LABELS)).map((item) => (
-          <option key={item} value={item}>
-            {KIND_LABELS[item] ?? item}
-          </option>
-        ))}
-      </select>
-
-      <fieldset className="mb-4 border-0 p-0 m-0">
-        <legend className="text-[13px] mb-2">Aspect</legend>
-        <div className="flex flex-wrap gap-4">
-          {(overview?.aspects ?? ['16:9', '9:16', '1:1']).map((item) => (
-            <label key={item} className="flex items-center gap-2 text-[14px]">
-              <input
-                type="radio"
-                name="guided-variant-aspect"
-                checked={aspect === item}
+      <div className="variants-grid">
+        <label className="studio-field">
+          <span className="studio-label">{t('creator.variants.kind')}</span>
+          <select
+            id="guided-variant-kind"
+            className="field"
+            value={kind}
+            disabled={pending}
+            onChange={(e) => onKindChange(e.target.value)}
+          >
+            {(overview?.kinds ?? [...KINDS]).map((item) => (
+              <option key={item} value={item}>
+                {kindLabel(item)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <div className="studio-field">
+          <span className="studio-label">{t('creator.variants.shape')}</span>
+          <div className="seg" role="radiogroup" aria-label={t('creator.variants.shape')}>
+            {aspects.map((item) => (
+              <button
+                key={item}
+                type="button"
+                role="radio"
+                aria-checked={aspect === item}
+                aria-pressed={aspect === item}
                 disabled={pending}
-                onChange={() => setAspect(item)}
-              />
-              {item}
-            </label>
-          ))}
+                onClick={() => setAspect(item)}
+              >
+                {SHAPE_KEY[item] ? t(SHAPE_KEY[item]!) : item}
+                <span className="seg-hint">{item}</span>
+              </button>
+            ))}
+          </div>
         </div>
-      </fieldset>
+      </div>
 
-      <div className="flex flex-wrap gap-3 mb-3">
-        <Button
-          variant="secondary"
-          disabled={pending}
-          onClick={() => run('propose', 'Variant proposed', { kind, aspect })}
-        >
-          Propose
-        </Button>
-        <Button
-          variant="secondary"
+      <div className="album-actions">
+        <button type="button" className="album-primary" disabled={pending} onClick={() => run('propose', { kind, aspect })}>
+          {t('creator.variants.propose')}
+        </button>
+        <button
+          type="button"
+          className="album-secondary"
           disabled={pending || !overview?.pending}
-          onClick={() => run('preview', 'Preview ready')}
+          onClick={() => run('preview')}
         >
-          Preview
-        </Button>
-        <Button
+          {t('creator.variants.preview')}
+        </button>
+        <button
+          type="button"
+          className="album-secondary"
           disabled={pending || !overview?.pending}
-          onClick={() => run('apply', 'Variant applied to TimelineContract')}
+          onClick={() => run('apply')}
         >
-          Apply
-        </Button>
-        <Button
-          variant="ghost"
-          disabled={pending}
-          onClick={() => run('revert', 'Reverted last timeline revision')}
-        >
-          Revert
-        </Button>
+          {t('creator.variants.apply')}
+        </button>
+        <button type="button" className="album-secondary" disabled={pending} onClick={() => run('revert')}>
+          ↶ {t('creator.variants.revert')}
+        </button>
       </div>
 
       {overview ? (
-        <p className="text-[12px] text-[color:var(--muted)] m-0 mb-2">
+        <p className="panel-meta">
           {overview.pending
-            ? `Proposal pending · ${overview.pendingKind ?? ''} ${overview.pendingAspect ?? ''}`
+            ? t('creator.variants.status.pending')
+                .replace('{kind}', kindLabel(overview.pendingKind ?? ''))
+                .replace('{shape}', shapeLabel(overview.pendingAspect ?? ''))
             : overview.currentAspect
-              ? `Live aspect ${overview.currentAspect}`
-              : 'No timeline yet'}
-          {overview.width && overview.height ? ` · ${overview.width}×${overview.height}` : ''}
+              ? t('creator.variants.status.live').replace('{shape}', shapeLabel(overview.currentAspect))
+              : t('creator.variants.status.none')}
         </p>
       ) : null}
-      {overview?.note ? (
-        <p className="text-[12px] text-[color:var(--muted)] m-0 mb-2">{overview.note}</p>
-      ) : null}
-      {overview?.faceAwareReframe.note ? (
-        <p className="text-[12px] text-[color:var(--muted)] m-0 mb-2">
-          {overview.faceAwareReframe.note}
+      {status ? (
+        <p className="studio-status" role="status">
+          {status}
         </p>
       ) : null}
-      {status ? <p className="text-[13px] text-[color:var(--primary)] m-0 mb-2">{status}</p> : null}
       {error ? (
-        <p className="text-[13px] text-[color:var(--accent)] m-0" role="alert">
+        <p className="studio-error" role="alert">
           {error}{' '}
-          <button type="button" className="underline bg-transparent border-0 p-0" onClick={reload}>
-            Retry
+          <button type="button" className="link-button" onClick={reload}>
+            {t('creator.common.retry')}
           </button>
         </p>
       ) : null}
-    </Card>
+    </section>
   );
 }

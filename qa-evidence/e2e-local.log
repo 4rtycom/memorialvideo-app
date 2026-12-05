@@ -1,0 +1,47 @@
+== f12_local
+[GESLAAGD] PAY-02 pakket kiezen: keuze Life Story opgeslagen (shots/pay-02.png)
+[GESLAAGD] PAY-03 testbetaling (lokale mock) geeft toegang: toegangsrecht actief: {'packageKey': 'ceremony', 'grantedAt': '2026-12-03T11:32:26.082Z', 'source': 'local_fake'} (shots/pay-03.png)
+JOBS [('final', 'READY', None, []), ('preview', 'READY', None, [])] 83 s
+[GESLAAGD] REN-01 definitieve film renderen: final READY en geverifieerd in ±83s (shots/ren-01.png)
+[GESLAAGD] REN-02 voorbeeld renderen: preview READY
+[GESLAAGD] REN-03 gedownloade film is geldig: memorial-ceremony.mp4: 1920x1080 h264, audio aac, 37.7s
+[GESLAAGD] REN-04 foto's in de film: 6 verschillende beelden op 6 tijdstippen (frames bewaard)
+[GESLAAGD] PACK-01 ceremoniepakket: zip met mv_e84f7893d05949c1-1080p.mp4, ceremony-player.html, mv_e84f7893d05949c1-playback.txt, mv_e84f7893d05949c1-cue-sheet.txt, manifest.json, tribute-metadata.json
+[GESLAAGD] LOCAL-console: console: geen
+== f13_watermark
+[GESLAAGD] REN-05 tijdlijn zonder watermerk na betaling: betaalde herdenking: watermark=false in de film
+[GEFAALD] REN-06 definitieve film zonder watermerk: job READY, contrast 71
+== f14_share
+[GESLAAGD] SHR-01 privélink maken: link: http://localhost:3000/watch#t=[verwijderd] (shots/shr-01.png)
+[GESLAAGD] SHR-02 kijker opent link (mobiel, geen account): kijker ziet de film-pagina: memorial video Private screening  PRIVATE VIEWING  Margaretha "Greet" van den Be (shots/shr-02.png)
+[GESLAAGD] SHR-03 film speelt af voor kijker: film start bij de kijker (shots/shr-03.png)
+[GESLAAGD] SHR-06 kijker ververst pagina: na verversen blijft de film beschikbaar (shots/shr-06.png)
+[GESLAAGD] SHR-07 geen technische tekst voor kijker: kijkpagina zonder technische termen (shots/shr-07.png)
+[GESLAAGD] SHR-04 kijker kan niets bewerken: kijker heeft geen toegang tot bibliotheek (shots/shr-04.png)
+[GESLAAGD] SHR-05 ingetrokken link: na intrekken: memorial video Private screening  PRIVATE VIEWING  Unable to play  This private viewing li (shots/shr-05.png)
+[GESLAAGD] SHR-console: kijker-console: geen
+== f19_rest_local
+[GESLAAGD] PRJ-01 projectdetails-ZIP: ZIP manifest.json, timeline.json, summary.json; geen e-mail/tokens
+[GESLAAGD] MUS-03 openingswoorden: openingstitel van de film is aangepast (shots/mus-03.png)
+[GESLAAGD] CER-01 pauze en hervatten: speelt (('0:02', '0:37', 'playing')), pauze houdt tijd vast (('0:02', '0:37', 'holding')→('0:02', '0:37', 'holding')) (shots/cer-01.png)
+[GESLAAGD] CER-02 vooruit, terug, opnieuw: 0:02→+10s 0:12→-10s 0:02→opnieuw 0:00 (shots/cer-02.png)
+[GESLAAGD] CER-03 toetsenbord Space/K: Space start (playing), K pauzeert (holding) (shots/cer-03.png)
+[GESLAAGD] CER-04 automatisch stoppen bij spraakpauze: klok loopt (('0:01', '0:37', 'playing')) en de film stopt zelf bij de pauze op 0:02 (shots/cer-04.png)
+[GESLAAGD] CHK-01 checklist-vinkje bewaard: vinkje False→True na verversen (shots/chk-01.png)
+[GESLAAGD] CHK-02 checklist & draaiboek downloaden: mv_e84f7893d05949c1-playback.txt (1534 tekens)
+[GESLAAGD] LS-01 hoofdstuktitel opslaan: titel bewaard na verversen (shots/ls-01.png)
+[GESLAAGD] STU-01 studio: scène langer: scène 2: 126→156 frames (shots/stu-01.png)
+[GESLAAGD] VAR-01 variant voorstellen/toepassen/terug: voorstel → preview → toepassen (breedte 1920→1080) → terug (1920) (shots/var-01.png)
+[GESLAAGD] ENH-05 verbeterde versie weggooien: weggegooid, origineel blijft (shots/enh-05.png)
+[GESLAAGD] REST-local-console: console: geen
+== f15_music
+[GESLAAGD] MUS-01 liedjes en pauze opslaan: na verversen: Warm Room (Opening), Ave Maria (Farewell, voor de zaal) en spraakpauze bewaard (shots/mus-01.png)
+[GESLAAGD] MUS-02 muziek in film: muziek toegevoegd aan de film (nieuwe versie) (shots/mus-02.png)
+[GESLAAGD] MUS-console: console: geen
+== f16_enh
+[GESLAAGD] ENH-01 verbeteren vraagt toestemming: "Improve this photo" uit zolang toestemming niet aan staat (shots/enh-01.png)
+[GEFAALD] ENH-02 foto verbeteren: resultaat: BEFORE / AFTER
+[GESLAAGD] ENH-03 verbeterde foto in film: film gebruikt verbeterde versie (nieuwe filmversie) (shots/enh-03.png)
+[GESLAAGD] ENH-04 origineel terugzetten: origineel staat weer in de film (shots/enh-04.png)
+[GESLAAGD] STY-01 stijl kiezen: Warm Light opgeslagen, zichtbaar als gekozen en toegepast op de film (shots/sty-01.png)
+[GESLAAGD] ENH-console: console: geen

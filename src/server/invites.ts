@@ -49,7 +49,7 @@ export type IssuedInvite = {
 
 export async function createOwnerInvite(publicId: string): Promise<
   | { ok: true; issued: IssuedInvite }
-  | { ok: false; reason: 'not_found' | 'pepper_unavailable' }
+  | { ok: false; reason: 'not_found' | 'pepper_unavailable' | 'limit' }
 > {
   const pepper = resolveShareTokenPepper();
   if (!pepper) {
@@ -67,13 +67,14 @@ export async function createOwnerInvite(publicId: string): Promise<
     scope: 'upload_only',
     expiresAt,
     useCount: 0,
-    maxUses: 20,
+    maxUses: 200,
     revokedAt: null,
     createdAt: new Date().toISOString(),
   };
   const next = await persistContributorInvite(publicId, invite);
   if (!next) {
-    return { ok: false, reason: 'not_found' };
+    // The tribute was loaded above, so a refusal here means the list is full of active links.
+    return { ok: false, reason: 'limit' };
   }
   const base = creatorEnv().NEXT_PUBLIC_APP_URL.replace(/\/$/, '');
   return {

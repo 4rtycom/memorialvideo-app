@@ -61,7 +61,6 @@ async function extractTheme(
   });
   const bytes = await import('node:fs/promises').then((fs) => fs.readFile(output));
   hashes[theme] = averageHash(decodePng(new Uint8Array(bytes)));
-  // eslint-disable-next-line no-console
   console.log(`wrote remotion/${path.basename(output)} hash=${hashes[theme]}`);
 }
 
@@ -72,7 +71,6 @@ async function main(): Promise<void> {
   const outDir = path.join(root, 'fixtures', 'golden-frames', 'remotion');
   await mkdir(outDir, { recursive: true });
 
-  // eslint-disable-next-line no-console
   console.log('bundling Remotion entry…');
   const serveUrl = await bundle({
     entryPoint: path.join(root, 'src/index.ts'),
@@ -87,7 +85,6 @@ async function main(): Promise<void> {
 }
 
 void main().catch((error: unknown) => {
-  // eslint-disable-next-line no-console
   console.error(error instanceof Error ? error.message : error);
   process.exitCode = 1;
 });
