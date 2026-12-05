@@ -168,4 +168,9 @@ Op besluit van de eigenaar verkoopt de app nu één product: Memorialvideo, €4
 - De gastpagina las de verkeerde taalcookie en kende alleen nl/en. Dat is gelijkgetrokken met de privévertoning.
 - Toon per taal zoals de bestaande vertalingen: de Sie, fr vous, es usted, pt formeel (Europees), it tu, pl ty.
 - Test `creator-locale-fill.test.ts`: elke sleutel bestaat, alle invulvelden blijven behouden, en er staat geen Engels meer in deze talen.
-- Dit zijn conceptvertalingen. Laat ze vóór de lancering in die landen door moedertaalsprekers nalezen, vooral de muziekpagina en "Klaar voor de dienst". De juridische pagina's blijven in die talen Engels met een melding.
+- Dit zijn conceptvertalingen. Laat ze vóór de lancering in die landen door moedertaalsprekers nalezen, vooral de muziekpagina en "Klaar voor de dienst".
+
+## Wijziging: juridische pagina's in alle talen, zonder conceptmelding
+
+- Privacy, voorwaarden en cookies bestaan nu in alle acht talen (`src/lib/legal-translations.ts` voor de, fr, es, pt, it, pl). Een test controleert dat elke taal dezelfde hoofdstukken en alinea's heeft als het Engels.
+- Op verzoek van de eigenaar is de melding "concepttekst, nog niet juridisch gecontroleerd" uitgezet (`LEGAL_DRAFT = false`). Let op: de teksten zijn nog niet door een jurist gecontroleerd, en bedrijfsgegevens (naam, adres, KvK) staan er nog niet in. Met `LEGAL_DRAFT = true` komt de melding terug.

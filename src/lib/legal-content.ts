@@ -1,9 +1,10 @@
+import { LEGAL_TRANSLATIONS_MORE } from '@/lib/legal-translations';
 /**
- * Plain-language legal pages. These are DRAFTS based on what the app actually does today
- * (see the cookie list and data list below). Have them reviewed by a lawyer, fill in the
- * company details, then set LEGAL_DRAFT to false to hide the draft notice.
+ * Plain-language legal pages, based on what the app actually does today (see the cookie
+ * list and data list below). The draft notice is switched off at the owner's request; the
+ * texts have not had a lawyer's review yet. Set LEGAL_DRAFT to true to show the notice again.
  */
-export const LEGAL_DRAFT = true;
+export const LEGAL_DRAFT = false;
 
 /** Optional support address: set NEXT_PUBLIC_SUPPORT_EMAIL to show a contact line and footer link. */
 export function supportEmail(): string | null {
@@ -213,12 +214,18 @@ export const LEGAL_TRANSLATIONS: Partial<Record<string, Record<LegalPageKey, { u
   },
 };
 
+/** Every translated language, Dutch included. */
+const ALL_TRANSLATIONS: Partial<Record<string, Record<LegalPageKey, { updated: string; sections: LegalSection[] }>>> = {
+  ...LEGAL_TRANSLATIONS,
+  ...LEGAL_TRANSLATIONS_MORE,
+};
+
 export function legalPageFor(page: LegalPageKey, language: string): {
   content: { updated: string; sections: LegalSection[] };
   translated: boolean;
   lang: string;
 } {
-  const translated = LEGAL_TRANSLATIONS[language]?.[page];
+  const translated = ALL_TRANSLATIONS[language]?.[page];
   if (translated) return { content: translated, translated: true, lang: language };
   return { content: LEGAL_PAGES[page], translated: language === 'en', lang: 'en' };
 }

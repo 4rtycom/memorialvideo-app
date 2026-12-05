@@ -23,3 +23,19 @@ describe('legal content', () => {
     expect(supportEmail()).toBe('help@example.com');
   });
 });
+
+describe('translated legal pages', () => {
+  it('cover every launch language with the same sections and paragraphs as English', async () => {
+    const { LEGAL_PAGES, legalPageFor } = await import('./legal-content');
+    const { LAUNCH_LANGUAGES } = await import('@memorialvideo/contracts');
+    for (const language of LAUNCH_LANGUAGES) {
+      for (const page of ['privacy', 'terms', 'cookies'] as const) {
+        const result = legalPageFor(page, language);
+        expect(result.translated, `${language} ${page}`).toBe(true);
+        expect(result.content.sections.map((s) => s.paragraphs.length)).toEqual(
+          LEGAL_PAGES[page].sections.map((s) => s.paragraphs.length),
+        );
+      }
+    }
+  });
+});
