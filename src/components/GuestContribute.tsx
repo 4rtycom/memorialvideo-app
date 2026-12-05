@@ -1,6 +1,7 @@
 'use client';
 
 import Image from 'next/image';
+import { viewerLanguage } from '@/lib/client-locale';
 import Link from 'next/link';
 import { useEffect, useRef, useState, useTransition } from 'react';
 import type { LaunchLanguage } from '@memorialvideo/contracts';
@@ -13,11 +14,8 @@ import {
   type AuthorizeResponse,
 } from '@/lib/local-tus-upload';
 
-/** The guest has no account yet; pick Dutch when the browser asks for it. */
-function navigatorLocale(): string {
-  if (typeof document !== 'undefined' && document.cookie.includes('mv_locale=nl')) return 'nl';
-  return typeof navigator !== 'undefined' && navigator.language.toLowerCase().startsWith('nl') ? 'nl' : 'en';
-}
+/** The guest has no account yet: use the language cookie or the browser language. */
+const navigatorLocale = viewerLanguage;
 
 type GuestInfo = {
   displayName: string;

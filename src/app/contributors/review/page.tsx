@@ -1,4 +1,5 @@
 import { AppShell } from '@/components/AppShell';
+import { memoryLibraryLocales } from '@/components/copy/memory-library-locales';
 import { ContributorReviewList } from '@/components/ContributorReviewList';
 import { Card, Eyebrow, Hero, Lede } from '@/components/ui';
 import { creatorT } from '@/lib/creator-ui-messages';
@@ -32,7 +33,10 @@ export default async function ReviewPage() {
         contributorName: m.contributorName,
         contributorNote: m.contributorNote,
         reviewState: m.reviewState ?? 'pending',
-        label: locale === 'nl' ? (NL_STATUS[view.uiStatus] ?? view.label) : view.label,
+        label:
+          locale === 'nl'
+            ? (NL_STATUS[view.uiStatus] ?? view.label)
+            : (memoryLibraryLocales[locale as keyof typeof memoryLibraryLocales]?.status[view.uiStatus] ?? view.label),
       };
     });
   const pendingCount = incoming.filter((m) => m.reviewState === 'pending').length;

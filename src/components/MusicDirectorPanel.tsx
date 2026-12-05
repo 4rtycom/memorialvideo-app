@@ -454,9 +454,7 @@ export function MusicDirectorPanel({
     return (
       <Card soft className="!p-7" data-testid="music-director-panel">
         <p className="m-0 text-[color:var(--muted)]" role="status">
-          {locale === 'nl'
-            ? 'Muziek kiezen is nog niet beschikbaar. Je film wordt zonder muziek gemaakt; je kunt bij de dienst zelf muziek laten spelen.'
-            : 'Choosing music is not available yet. Your film is made without music; the venue can play music of your choice during the service.'}
+          {creatorT(locale, 'creator.music.unavailable')}
         </p>
       </Card>
     );

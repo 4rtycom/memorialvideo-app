@@ -1,6 +1,7 @@
 'use client';
 
 import Image from 'next/image';
+import { memoryLibraryLocales } from '@/components/copy/memory-library-locales';
 import { useRouter } from 'next/navigation';
 import { useMemo, useState, useTransition } from 'react';
 import {
@@ -65,7 +66,10 @@ export function MemoryLibraryFilters({
   cards: CreatorLibraryCard[];
   locale?: string;
 }) {
-  const c = LIB_COPY[locale === 'nl' ? 'nl' : 'en'];
+  const c =
+    locale === 'nl' || locale === 'en'
+      ? LIB_COPY[locale]
+      : (memoryLibraryLocales[locale as keyof typeof memoryLibraryLocales] ?? LIB_COPY.en);
   const router = useRouter();
   const [confirmId, setConfirmId] = useState<string | null>(null);
   const [removeError, setRemoveError] = useState<string | null>(null);

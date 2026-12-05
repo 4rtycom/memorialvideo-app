@@ -1,6 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
+import { inviteLocales } from '@/components/copy/invite-locales';
 import { useState, useTransition } from 'react';
 import type { LaunchLanguage } from '@memorialvideo/contracts';
 import { Button } from '@/components/ui';
@@ -88,7 +89,10 @@ export function InvitePanel({
   previewName: string;
   locale?: LaunchLanguage;
 }) {
-  const c: InviteCopy = INVITE_COPY[locale === 'nl' ? 'nl' : 'en'];
+  const c: InviteCopy =
+    locale === 'nl' || locale === 'en'
+      ? INVITE_COPY[locale]
+      : (inviteLocales[locale as keyof typeof inviteLocales] ?? INVITE_COPY.en);
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [invites, setInvites] = useState(initialInvites);

@@ -159,4 +159,13 @@ Op besluit van de eigenaar verkoopt de app nu één product: Memorialvideo, €4
 - Juridische pagina's hebben een Nederlandse versie (concept, ook juridisch te laten controleren). Andere talen tonen de Engelse tekst met een melding.
 - Nieuwe paginakop in de stijl van de muziekpagina (`PageHeader`): omslag van eigen foto's, titel, "voor {naam}" en een metaregel. Toegepast op Overzicht, Herinneringen, Je film, Klaar voor de dienst, Levensverhaal, Familie uitnodigen, Studio, Bewerken, Stijlen, Verbeteren en Ceremonie.
 - De studio is opnieuw opgebouwd met segmentknoppen, een stapper voor de duur en een genummerde fotostrook. Ook de versies voor andere schermen zijn vernieuwd. De gereedheidscontrole is een rustige lijst met een samenvatting ("Nog 3 dingen te doen"), en wat nog niet gecontroleerd wordt staat ingeklapt.
-- Open: de zes andere talen (de, fr, es, pt, it, pl) missen elk ~350 teksten, waaronder de muziekpagina en de gereedheidspunten. Die tonen nu Engels. De bestaande i18n-test meldt dit al.
+
+## Wijziging: zes talen aangevuld (de, fr, es, pt, it, pl)
+
+- Alle ~350 ontbrekende catalogusteksten per taal zijn vertaald (`src/lib/creator-fill-<taal>.ts`, samengevoegd via `creator-locale-fill.ts`). Daaronder vallen de muziekpagina, de studio, de versies voor andere schermen, de voorstellen van familie, delen, het pakket, de privévertoning en de foutmeldingen.
+- De gereedheidspunten in `packages/i18n` zijn vertaald, met vriendelijkere labels (zoals "Noch zu tun" in het Duits). De i18n-test die hierop faalde, slaagt nu.
+- Losse tekstobjecten in componenten hebben nu alle talen (`src/components/copy/`): filters op Herinneringen, uitnodigingen, wachtwoordherstel, foto's verbeteren, namen van mensen, familieleden en activiteit.
+- De gastpagina las de verkeerde taalcookie en kende alleen nl/en. Dat is gelijkgetrokken met de privévertoning.
+- Toon per taal zoals de bestaande vertalingen: de Sie, fr vous, es usted, pt formeel (Europees), it tu, pl ty.
+- Test `creator-locale-fill.test.ts`: elke sleutel bestaat, alle invulvelden blijven behouden, en er staat geen Engels meer in deze talen.
+- Dit zijn conceptvertalingen. Laat ze vóór de lancering in die landen door moedertaalsprekers nalezen, vooral de muziekpagina en "Klaar voor de dienst". De juridische pagina's blijven in die talen Engels met een melding.

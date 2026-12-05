@@ -1,6 +1,7 @@
 'use client';
 
 import Image from 'next/image';
+import { enhanceLocales } from '@/components/copy/enhance-locales';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, useTransition } from 'react';
 import { Button, Card } from '@/components/ui';
@@ -134,7 +135,10 @@ export function EnhancePanel({
   hasTimeline: boolean;
   locale?: string;
 }) {
-  const c: EnhanceCopy = ENHANCE_COPY[locale === 'nl' ? 'nl' : 'en'];
+  const c: EnhanceCopy =
+    locale === 'nl' || locale === 'en'
+      ? ENHANCE_COPY[locale]
+      : (enhanceLocales[locale as keyof typeof enhanceLocales] ?? ENHANCE_COPY.en);
   const router = useRouter();
   const [consent, setConsent] = useState(consentLocal);
   const [rows, setRows] = useState(requests);

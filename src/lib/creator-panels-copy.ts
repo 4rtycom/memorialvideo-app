@@ -174,6 +174,7 @@ export const panelsEnglish = {
   'creator.legal.draft': 'Draft text, not yet legally reviewed.',
 
   'creator.header.for': 'for {name}',
+  'creator.music.unavailable': 'Choosing music is not available yet. Your film is made without music; the venue can play music of your choice during the service.',
   'creator.readiness.todo': '{count} things still to do',
   'creator.readiness.todoOne': '1 thing still to do',
   'creator.readiness.allDone': 'Everything needed is done',
@@ -370,6 +371,7 @@ const nl: PanelsCatalog = {
   'creator.legal.draft': 'Concepttekst, nog niet juridisch gecontroleerd.',
 
   'creator.header.for': 'voor {name}',
+  'creator.music.unavailable': 'Muziek kiezen is nog niet beschikbaar. Je film wordt zonder muziek gemaakt; je kunt bij de dienst zelf muziek laten spelen.',
   'creator.readiness.todo': 'Nog {count} dingen te doen',
   'creator.readiness.todoOne': 'Nog 1 ding te doen',
   'creator.readiness.allDone': 'Alles wat nodig is, is gedaan',

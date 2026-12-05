@@ -23,6 +23,7 @@ import {
 } from '@/lib/creator-upload-copy';
 import { HOME_COPY_KEYS, homeDrafts, homeEnglish } from '@/lib/creator-home-copy';
 import { PANELS_KEYS, panelsDrafts, panelsEnglish } from '@/lib/creator-panels-copy';
+import { localeFill } from '@/lib/creator-locale-fill';
 import {
   REMAINING_SURFACE_KEYS,
   remainingDrafts,
@@ -1190,6 +1191,8 @@ function catalogFor(language: LaunchLanguage): Catalog {
     ...accountPackDrafts[language],
     ...(panelsDrafts[language] ?? {}),
     ...(gapDrafts[language] ?? {}),
+    // Completes keys the older drafts left in English.
+    ...(localeFill(language) as Partial<Catalog>),
   };
 }
 

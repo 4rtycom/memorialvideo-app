@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useTransition } from 'react';
+import { membersLocales } from '@/components/copy/people-members-locales';
 import { Button, Card } from '@/components/ui';
 
 type Member = {
@@ -109,7 +110,10 @@ export function MembersActivityPanel({
   initialActivity: Activity[];
   locale?: string;
 }) {
-  const copy = COPY[locale === 'nl' ? 'nl' : 'en'];
+  const copy: PanelCopy =
+    locale === 'nl' || locale === 'en'
+      ? COPY[locale]
+      : (membersLocales[locale as keyof typeof membersLocales] ?? COPY.en);
   const [members, setMembers] = useState(initialMembers);
   const [activity, setActivity] = useState(initialActivity);
   const [label, setLabel] = useState('');

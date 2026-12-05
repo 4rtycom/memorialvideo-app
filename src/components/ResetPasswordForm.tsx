@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState, type FormEvent } from 'react';
+import { resetPasswordLocales } from '@/components/copy/reset-password-locales';
 import { useRouter } from 'next/navigation';
 import type { LaunchLanguage } from '@memorialvideo/contracts';
 import { Button, Card, Eyebrow, Hero, Lede } from '@/components/ui';
@@ -58,7 +59,8 @@ const NL: Copy = {
 
 export function ResetPasswordForm({ locale }: { locale: LaunchLanguage }) {
   const router = useRouter();
-  const t = locale === 'nl' ? NL : EN;
+  const t: Copy =
+    locale === 'nl' ? NL : (resetPasswordLocales[locale as keyof typeof resetPasswordLocales] ?? EN);
   const [token, setToken] = useState<string | null>(null);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');

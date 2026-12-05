@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState, useTransition } from 'react';
+import { peopleLocales } from '@/components/copy/people-members-locales';
 import { Button, Card, ErrorState } from '@/components/ui';
 
 type Overview = {
@@ -41,7 +42,10 @@ const PEOPLE_COPY = {
 };
 
 export function PeopleReviewPanel({ locale = 'en' }: { locale?: string }) {
-  const c = PEOPLE_COPY[locale === 'nl' ? 'nl' : 'en'];
+  const c =
+    locale === 'nl' || locale === 'en'
+      ? PEOPLE_COPY[locale]
+      : (peopleLocales[locale as keyof typeof peopleLocales] ?? PEOPLE_COPY.en);
   const [data, setData] = useState<Overview | null>(null);
   const [loadState, setLoadState] = useState<'loading' | 'ready' | 'failed'>('loading');
   const [status, setStatus] = useState<string | null>(null);
