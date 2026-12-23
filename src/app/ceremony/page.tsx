@@ -53,7 +53,7 @@ export default async function CeremonyPage() {
         locale={locale}
       />
 
-      <div className="mt-6 flex flex-wrap gap-3">
+      <div className="on-dark mt-6 flex flex-wrap gap-3">
         <Button href="/share" variant="secondary">
           {creatorT(locale, 'creator.nav.share')}
         </Button>

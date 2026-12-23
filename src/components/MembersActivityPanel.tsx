@@ -189,8 +189,9 @@ export function MembersActivityPanel({
           {members.map((member) => (
             <li key={member.id} className="flex justify-between gap-3 items-center">
               <span>
-                {member.label}
-                {member.role !== 'owner' || member.label !== copy.roles.owner ? ` · ${copy.roles[member.role] ?? member.role}` : ''}
+                {member.role === 'owner' && (member.label === 'Owner' || member.label === copy.roles.owner)
+                  ? copy.roles.owner
+                  : `${member.label} · ${copy.roles[member.role] ?? member.role}`}
                 {member.status === 'revoked' ? ` · ${copy.revoked}` : ''}
               </span>
               {member.role !== 'owner' && member.status !== 'revoked' ? (

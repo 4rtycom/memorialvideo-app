@@ -16,7 +16,7 @@ describe('shell save status honesty (MV-AUD-002 / MV-AUD-013)', () => {
   });
 
   it('never maps idle/checking/unavailable to a permanent Saved automatically claim', () => {
-    expect(creatorT('en', shellSaveMessageKey('idle'))).toBe('Waiting to save');
+    expect(creatorT('en', shellSaveMessageKey('idle'))).toBe('Autosave is on');
     expect(creatorT('en', shellSaveMessageKey('checking'))).toBe('Checking save…');
     expect(creatorT('en', shellSaveMessageKey('unavailable'))).toBe(
       'Not saving — storage unavailable',

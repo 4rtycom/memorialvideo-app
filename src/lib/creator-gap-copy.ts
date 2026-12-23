@@ -13,10 +13,10 @@ export const gapDrafts: Partial<Record<LaunchLanguage, Record<string, string>>> 
     'creator.share.renderStale':
       'De film is aangepast. Deze download is een eerdere versie. Maak eerst een nieuwe definitieve film.',
     'creator.share.venueHandoff': 'Overdracht aan de zaal',
-    'creator.share.handoffPack': 'Download het ceremoniepakket naar de computer in de zaal',
+    'creator.share.handoffPack': 'Download het pakket voor de zaal naar de computer daar',
     'creator.share.handoffCue': 'Print het draaiboek of bewaar het',
     'creator.share.handoffPlayer':
-      'Open ceremony-player.html (of de ceremoniespeler in de app) voor het pauzeren bij een toespraak',
+      'Open de ceremoniespeler, zodat de film pauzeert bij een toespraak',
     'creator.share.handoffRehearse': 'Oefen pauzeren en hervatten vóór de dienst',
     'creator.share.handoffShareSecondary': 'Een privélink voor de familie is optioneel en bijzaak',
     'creator.share.optionalLabel': 'OPTIONEEL',

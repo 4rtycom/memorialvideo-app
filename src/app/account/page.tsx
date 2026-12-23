@@ -1,6 +1,7 @@
 import { AccountPanel } from '@/components/AccountPanel';
 import { AppShell } from '@/components/AppShell';
-import { Button, Eyebrow, Hero, Lede } from '@/components/ui';
+import { PageHeader } from '@/components/PageHeader';
+import { Button } from '@/components/ui';
 import { creatorT } from '@/lib/creator-ui-messages';
 import { AuthRequiredError, readAccountSession, withRequestOwner } from '@/server/account-session';
 import { resolveCreatorLocaleWithTribute } from '@/server/locale';
@@ -36,9 +37,11 @@ export default async function AccountPage() {
       footerTitle={creatorT(locale, 'creator.account.footer')}
       footerBody=""
     >
-      <Eyebrow>{creatorT(locale, 'creator.account.eyebrow')}</Eyebrow>
-      <Hero>{creatorT(locale, 'creator.account.hero')}</Hero>
-      <Lede>{creatorT(locale, 'creator.account.lede')}</Lede>
+      <PageHeader
+        title={creatorT(locale, 'creator.account.hero')}
+        note={creatorT(locale, 'creator.account.lede')}
+        initial="✦"
+      />
       <div className="mb-6">
         {signedIn ? (
           <form action="/api/auth/sign-out" method="post">

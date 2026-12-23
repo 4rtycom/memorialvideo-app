@@ -44,6 +44,7 @@ import {
 } from '@memorialvideo/domain';
 import { z } from 'zod';
 import { tributeLock, withStoreLock } from './store-lock';
+import { automaticChapterTitle } from '@/lib/story-chapters';
 import { followsFamilySongs, resyncAfterPhotoChange } from './family-film-sync';
 import { META_KEY, shardBackend, tributeKey } from './store-shards';
 import { creatorEnv } from './env';
@@ -2868,13 +2869,7 @@ export function deriveStoryChapters(tribute: Tribute): Tribute['storyChapters'] 
     list.push(memory);
     buckets.set(key, list);
   }
-  const titles: Record<string, string> = {
-    early: 'The early years',
-    middle: 'Finding her people',
-    later: 'A life full of love',
-    recent: 'All the joy she gave',
-    unknown: 'Moments without a date',
-  };
+  const title = (key: string) => automaticChapterTitle(key, tribute.locale);
   const order = ['early', 'middle', 'later', 'recent', 'unknown'];
   return order.flatMap((key, index) => {
     const memories = buckets.get(key);
@@ -2883,7 +2878,7 @@ export function deriveStoryChapters(tribute: Tribute): Tribute['storyChapters'] 
     return [
       {
         id: String(index + 1).padStart(2, '0'),
-        title: titles[key] ?? key,
+        title: title(key),
         yearHint: years[0] ?? '',
         memoryIds: memories.map((m) => m.id),
       },
@@ -3438,6 +3433,8 @@ export async function listTributeSummaries(): Promise<
     hasReadyFinal: boolean;
     readyJobId: string | null;
     hasPoster: boolean;
+    /** A ready photograph to show when there is no film poster yet. */
+    coverPath: string | null;
   }>
 > {
   const all = await listTributes();
@@ -3454,6 +3451,14 @@ export async function listTributeSummaries(): Promise<
       hasReadyFinal: Boolean(ready),
       readyJobId: ready?.id ?? null,
       hasPoster: Boolean(ready?.posterPath),
+      coverPath:
+        t.memories.find(
+          (m) =>
+            m.purpose !== 'song' &&
+            m.ingestStatus === 'READY' &&
+            Boolean(m.imagePath) &&
+            (!m.contentType || m.contentType.startsWith('image/')),
+        )?.imagePath ?? null,
     };
   });
 }

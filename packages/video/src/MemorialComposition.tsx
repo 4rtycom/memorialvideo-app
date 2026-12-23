@@ -86,7 +86,7 @@ export function MemorialComposition(props: TimelineContract) {
         );
       })}
       <FilmGrain theme={theme} />
-      {props.watermark ? <Watermark theme={theme} /> : null}
+      {props.watermark ? <Watermark theme={theme} locale={props.locale} /> : null}
     </AbsoluteFill>
   );
 }

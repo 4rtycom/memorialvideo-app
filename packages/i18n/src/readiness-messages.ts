@@ -71,40 +71,6 @@ const keys = {
   findingOpenCollaborationTasks: 'readiness.finding.open_collaboration_tasks',
 } as const;
 
-/** English wording, used where a language has no translation of a finding yet. */
-const ENGLISH_FALLBACK = {
-  findingOutputQcFailed: 'The final film did not pass its check',
-  findingPlaybackNotReady: 'A checked final film is not available yet',
-  findingCeremonyPackPrerequisites: 'The venue pack is not complete yet',
-  findingStoryConflictOpen: 'An open story question still needs a family decision',
-  findingFactualInconsistency: 'Family disagreement on a factual detail needs a decision',
-  findingQuestionableDates: 'A questionable date still needs review',
-  findingNamesConsistency: 'Please confirm the tribute name and opening wording look right',
-  findingDuplicateScenes: 'The same memory appears more than once in the film',
-  findingUnreviewedDuplicateAssets: 'Possible duplicate uploads still need a family review',
-  findingCroppedFaces: 'Some faces may be tightly cropped',
-  findingCroppedFacesDeferred: 'Cropped faces are not checked yet',
-  findingFaceNearEdge: 'A face may be close to the edge of the picture — please review',
-  findingUnconfirmedPeopleInFilm: 'People in the film still need family confirmation',
-  findingFilmApprovedPersonMissing: 'Someone who should be in the film does not appear in it',
-  findingCaptionReadability: 'A caption may be hard to read during playback',
-  findingAudioMissing: 'Sound is missing from the final film',
-  findingAudioRightsUnknown: 'Music is used without a clear permission to use it',
-  findingAudioDuckingGap: 'Speech is present but the music does not get quieter',
-  findingBlackFrames: 'Dark or near-black pictures were found',
-  findingLowResolutionMedia: 'Some photos or videos have a low resolution',
-  findingSubtitleIncomplete: 'Speech is present without subtitles',
-  findingEmptyChapter: 'A chapter has no pictures after its title',
-  findingUnbalancedChapters: 'Chapter lengths look unbalanced',
-  findingSensitiveImagery: 'A possibly sensitive picture needs family confirmation',
-  findingSensitiveImageryDeferred: 'Sensitive pictures are not checked yet',
-  findingCopyrightMusicRisk: 'Check the music rights before using the film',
-  findingMusicCatalogPendingApproval: 'The chosen music cannot be used in the final film yet',
-  findingPrivateInfoExposure: 'Possible private information needs family confirmation',
-  findingPrivateInfoDeferred: 'Private information is not checked yet',
-  findingOpenCollaborationTasks: 'Open family tasks remain',
-} as const;
-
 function pack(values: Record<keyof typeof keys, string>): Record<(typeof keys)[keyof typeof keys], string> {
   const out = {} as Record<(typeof keys)[keyof typeof keys], string>;
   for (const key of Object.keys(keys) as Array<keyof typeof keys>) {

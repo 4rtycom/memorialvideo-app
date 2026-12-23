@@ -434,10 +434,29 @@ button { font: inherit; cursor: pointer; }
 /* Disabled buttons must look unavailable; before this they looked identical to active ones. */
 .btn:disabled,
 .btn[aria-disabled='true'] {
-  opacity: 0.45;
   cursor: not-allowed;
   transform: none;
 }
+/* An unavailable action reads as an outline, not a heavy grey slab. */
+.btn-primary:disabled,
+.btn-primary[aria-disabled='true'] {
+  background: transparent;
+  border-color: var(--border);
+  border-style: dashed;
+  color: var(--muted);
+}
+.btn-secondary:disabled,
+.btn-secondary[aria-disabled='true'],
+.btn-ghost:disabled,
+.btn-ghost[aria-disabled='true'] {
+  color: var(--muted);
+  opacity: 0.7;
+}
+
+/* Buttons placed straight on a dark (cinema) page, outside any card. */
+.on-dark .btn-ghost { color: #f1e3cf; border-color: rgba(241, 227, 207, 0.45); }
+.on-dark .btn-ghost:hover { border-color: #f1e3cf; background: rgba(241, 227, 207, 0.08); }
+.on-dark .btn-primary:disabled { color: #c3ccc7; border-color: rgba(241, 227, 207, 0.35); }
 
 .card {
   background: var(--surface);
@@ -701,6 +720,16 @@ button { font: inherit; cursor: pointer; }
 
 .tribute-poster-fallback {
   border: 1px solid var(--border);
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  font-size: 2rem;
+}
+
+@media (max-width: 520px) {
+  .tribute-poster {
+    width: 6rem;
+  }
 }
 
 .tribute-poster-share {
@@ -2117,3 +2146,41 @@ img, video, canvas {
 .readiness-honesty { margin: 10px 0 0; font-size: 13px; color: var(--muted); }
 /* Long Dutch and German labels in the bottom bar wrap between words, not inside them. */
 .primary-nav-mobile .nav-item-label { overflow-wrap: normal; word-break: normal; hyphens: auto; font-size: 11.5px; line-height: 1.2; }
+
+/* A secondary, destructive-but-confirmed action: present, never loud. */
+.quiet-action {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  color: var(--muted);
+  cursor: pointer;
+  text-decoration: none;
+}
+.quiet-action:hover,
+.quiet-action:focus-visible { color: var(--ink); text-decoration: underline; }
+
+/* Touch: every link and control gets at least a 44px tall hit area. */
+@media (max-width: 760px), (pointer: coarse) {
+  .legal-footer nav a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding-inline: 6px;
+  }
+  .content p a:not(.btn),
+  .content li a:not(.btn),
+  .quiet-action {
+    display: inline-block;
+    padding-block: 12px;
+    margin-block: -12px;
+  }
+  .quiet-action { min-width: 44px; }
+  .content input[type='checkbox'],
+  .content input[type='radio'] {
+    width: 22px;
+    height: 22px;
+    flex: none;
+  }
+  /* The whole label is the tap target for a checkbox. */
+  .content label:has(> input[type='checkbox']) { min-height: 44px; }
+}

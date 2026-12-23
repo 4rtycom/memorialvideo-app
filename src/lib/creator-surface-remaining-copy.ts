@@ -93,6 +93,9 @@ export const REMAINING_SURFACE_KEYS = [
   'creator.guest.memoryLede',
   'creator.guest.sendContribution',
   'creator.guest.meta',
+  'creator.guest.openingEyebrow',
+  'creator.guest.invitationEyebrow',
+  'creator.guest.lovingEyebrow',
 ] as const;
 
 export type RemainingSurfaceKey = (typeof REMAINING_SURFACE_KEYS)[number];
@@ -131,7 +134,7 @@ const remainingEnglish: RemainingCatalog = {
   'creator.edit.eyebrow': 'MAKE THE FILM FEEL LIKE THEM',
   'creator.edit.hero': 'Make a little change. Keep the magic.',
   'creator.edit.lede':
-    'Choose a story moment below. Music uses the same Music Director as the Music page — the songs for the service and speech pauses, without technical mix jargon.',
+    'Choose a moment below to change its photo, caption or length. The songs and speech pauses are on the Music page.',
   'creator.edit.footerTitle': 'No complicated timeline needed.',
   'creator.edit.emptyLabel': 'EMPTY WORKSPACE',
   'creator.edit.emptyTitle': 'No tribute open yet',
@@ -190,6 +193,9 @@ const remainingEnglish: RemainingCatalog = {
   'creator.guest.memoryLede': 'A few words help the family place this moment in the story.',
   'creator.guest.sendContribution': 'Send contribution',
   'creator.guest.meta': 'Private contribution',
+  'creator.guest.openingEyebrow': 'OPENING YOUR INVITATION',
+  'creator.guest.invitationEyebrow': 'YOUR INVITATION',
+  'creator.guest.lovingEyebrow': 'A LOVING INVITATION',
 };
 
 const nl: RemainingCatalog = {
@@ -224,7 +230,7 @@ const nl: RemainingCatalog = {
   'creator.edit.eyebrow': 'LAAT DE FILM NAAR HEN VOELEN',
   'creator.edit.hero': 'Een kleine wijziging. De magie blijft.',
   'creator.edit.lede':
-    'Kies hieronder een verhaalmoment. Muziek gebruikt dezelfde Music Director als de Muziekpagina — de liedjes voor de dienst en spreekpauzes, zonder technische mixjargon.',
+    'Kies hieronder een moment om de foto, het onderschrift of de duur aan te passen. De liedjes en spreekpauzes staan op de Muziekpagina.',
   'creator.edit.footerTitle': 'Geen ingewikkelde tijdlijn nodig.',
   'creator.edit.emptyLabel': 'LEGE WERKRUIMTE',
   'creator.edit.emptyTitle': 'Nog geen herdenking open',
@@ -284,6 +290,9 @@ const nl: RemainingCatalog = {
   'creator.guest.memoryLede': 'Een paar woorden helpen de familie dit moment in het verhaal te plaatsen.',
   'creator.guest.sendContribution': 'Bijdrage versturen',
   'creator.guest.meta': 'Privébijdrage',
+  'creator.guest.openingEyebrow': 'UITNODIGING OPENEN',
+  'creator.guest.invitationEyebrow': 'UITNODIGING',
+  'creator.guest.lovingEyebrow': 'EEN LIEFDEVOLLE UITNODIGING',
 };
 
 const de: RemainingCatalog = {
@@ -318,7 +327,7 @@ const de: RemainingCatalog = {
   'creator.edit.eyebrow': 'LASSEN SIE DEN FILM NACH IHNEN KLINGEN',
   'creator.edit.hero': 'Eine kleine Änderung. Die Magie bleibt.',
   'creator.edit.lede':
-    'Wählen Sie unten einen Geschichtenmoment. Musik nutzt denselben Music Director wie die Musikseite — drei Lieder und Sprechpausen, ohne technischen Mixjargon.',
+    'Wählen Sie unten einen Moment, um Foto, Bildtext oder Dauer zu ändern. Die Lieder und Sprechpausen finden Sie auf der Musikseite.',
   'creator.edit.footerTitle': 'Keine komplizierte Timeline nötig.',
   'creator.edit.emptyLabel': 'LEERER ARBEITSBEREICH',
   'creator.edit.emptyTitle': 'Noch kein Gedenken geöffnet',
@@ -379,6 +388,9 @@ const de: RemainingCatalog = {
   'creator.guest.memoryLede': 'Ein paar Worte helfen der Familie, diesen Moment in die Geschichte einzuordnen.',
   'creator.guest.sendContribution': 'Beitrag senden',
   'creator.guest.meta': 'Privater Beitrag',
+  'creator.guest.openingEyebrow': 'EINLADUNG WIRD GEÖFFNET',
+  'creator.guest.invitationEyebrow': 'EINLADUNG',
+  'creator.guest.lovingEyebrow': 'EINE HERZLICHE EINLADUNG',
 };
 
 const fr: RemainingCatalog = {
@@ -413,7 +425,7 @@ const fr: RemainingCatalog = {
   'creator.edit.eyebrow': 'FAITES QUE LE FILM LEUR RESSEMBLE',
   'creator.edit.hero': 'Un petit changement. La magie reste.',
   'creator.edit.lede':
-    'Choisissez un moment d’histoire ci-dessous. La musique utilise le même Music Director que la page Musique — trois chansons et des pauses de parole, sans jargon technique.',
+    'Choisissez un moment ci-dessous pour changer sa photo, sa légende ou sa durée. Les chansons et les pauses de parole se trouvent sur la page Musique.',
   'creator.edit.footerTitle': 'Pas de timeline compliquée.',
   'creator.edit.emptyLabel': 'ESPACE VIDE',
   'creator.edit.emptyTitle': 'Aucun hommage ouvert',
@@ -473,6 +485,9 @@ const fr: RemainingCatalog = {
   'creator.guest.memoryLede': 'Quelques mots aident la famille à placer ce moment dans l’histoire.',
   'creator.guest.sendContribution': 'Envoyer la contribution',
   'creator.guest.meta': 'Contribution privée',
+  'creator.guest.openingEyebrow': 'OUVERTURE DE L’INVITATION',
+  'creator.guest.invitationEyebrow': 'INVITATION',
+  'creator.guest.lovingEyebrow': 'UNE INVITATION AFFECTUEUSE',
 };
 
 const es: RemainingCatalog = {
@@ -507,7 +522,7 @@ const es: RemainingCatalog = {
   'creator.edit.eyebrow': 'HAGA QUE LA PELÍCULA SE SIENTA COMO ELLOS',
   'creator.edit.hero': 'Un pequeño cambio. La magia permanece.',
   'creator.edit.lede':
-    'Elija un momento de la historia abajo. La música usa el mismo Music Director que la página de Música — tres canciones y pausas para hablar, sin jerga técnica.',
+    'Elija un momento abajo para cambiar su foto, su texto o su duración. Las canciones y las pausas para hablar están en la página de Música.',
   'creator.edit.footerTitle': 'Sin una línea de tiempo complicada.',
   'creator.edit.emptyLabel': 'ESPACIO VACÍO',
   'creator.edit.emptyTitle': 'Ningún homenaje abierto',
@@ -567,6 +582,9 @@ const es: RemainingCatalog = {
   'creator.guest.memoryLede': 'Unas palabras ayudan a la familia a situar este momento en la historia.',
   'creator.guest.sendContribution': 'Enviar contribución',
   'creator.guest.meta': 'Contribución privada',
+  'creator.guest.openingEyebrow': 'ABRIENDO LA INVITACIÓN',
+  'creator.guest.invitationEyebrow': 'INVITACIÓN',
+  'creator.guest.lovingEyebrow': 'UNA INVITACIÓN CON CARIÑO',
 };
 
 const pt: RemainingCatalog = {
@@ -601,7 +619,7 @@ const pt: RemainingCatalog = {
   'creator.edit.eyebrow': 'FAÇA O FILME SENTIR-SE COMO ELES',
   'creator.edit.hero': 'Uma pequena mudança. A magia fica.',
   'creator.edit.lede':
-    'Escolha um momento da história abaixo. A música usa o mesmo Music Director da página de Música — três canções e pausas de fala, sem jargão técnico.',
+    'Escolha um momento abaixo para alterar a fotografia, a legenda ou a duração. As canções e as pausas de fala estão na página de Música.',
   'creator.edit.footerTitle': 'Sem uma linha do tempo complicada.',
   'creator.edit.emptyLabel': 'ESPAÇO VAZIO',
   'creator.edit.emptyTitle': 'Nenhuma homenagem aberta',
@@ -661,6 +679,9 @@ const pt: RemainingCatalog = {
   'creator.guest.memoryLede': 'Algumas palavras ajudam a família a situar este momento na história.',
   'creator.guest.sendContribution': 'Enviar contribuição',
   'creator.guest.meta': 'Contribuição privada',
+  'creator.guest.openingEyebrow': 'A ABRIR O CONVITE',
+  'creator.guest.invitationEyebrow': 'CONVITE',
+  'creator.guest.lovingEyebrow': 'UM CONVITE COM CARINHO',
 };
 
 const it: RemainingCatalog = {
@@ -695,7 +716,7 @@ const it: RemainingCatalog = {
   'creator.edit.eyebrow': 'FAI SENTIRE IL FILM COME LORO',
   'creator.edit.hero': 'Una piccola modifica. La magia resta.',
   'creator.edit.lede':
-    'Scegli un momento della storia qui sotto. La musica usa lo stesso Music Director della pagina Musica — tre brani e pause di discorso, senza gergo tecnico.',
+    'Scegli un momento qui sotto per cambiarne la foto, la didascalia o la durata. I brani e le pause per i discorsi sono nella pagina Musica.',
   'creator.edit.footerTitle': 'Niente timeline complicate.',
   'creator.edit.emptyLabel': 'SPAZIO VUOTO',
   'creator.edit.emptyTitle': 'Nessun omaggio aperto',
@@ -755,6 +776,9 @@ const it: RemainingCatalog = {
   'creator.guest.memoryLede': 'Poche parole aiutano la famiglia a collocare questo momento nella storia.',
   'creator.guest.sendContribution': 'Invia contributo',
   'creator.guest.meta': 'Contributo privato',
+  'creator.guest.openingEyebrow': 'APERTURA DELL’INVITO',
+  'creator.guest.invitationEyebrow': 'INVITO',
+  'creator.guest.lovingEyebrow': 'UN INVITO AFFETTUOSO',
 };
 
 const pl: RemainingCatalog = {
@@ -789,7 +813,7 @@ const pl: RemainingCatalog = {
   'creator.edit.eyebrow': 'NIECH FILM BĘDZIE JAK ONI',
   'creator.edit.hero': 'Mała zmiana. Magia zostaje.',
   'creator.edit.lede':
-    'Wybierz poniżej moment historii. Muzyka korzysta z tego samego Music Director co strona Muzyki — trzy utwory i pauzy mowy, bez technicznego żargonu.',
+    'Wybierz poniżej moment, aby zmienić jego zdjęcie, podpis lub długość. Utwory i pauzy na przemowy znajdziesz na stronie Muzyka.',
   'creator.edit.footerTitle': 'Bez skomplikowanej osi czasu.',
   'creator.edit.emptyLabel': 'PUSTA PRZESTRZEŃ',
   'creator.edit.emptyTitle': 'Brak otwartego upamiętnienia',
@@ -849,6 +873,9 @@ const pl: RemainingCatalog = {
   'creator.guest.memoryLede': 'Kilka słów pomaga rodzinie umieścić tę chwilę w historii.',
   'creator.guest.sendContribution': 'Wyślij wkład',
   'creator.guest.meta': 'Prywatny wkład',
+  'creator.guest.openingEyebrow': 'OTWIERANIE ZAPROSZENIA',
+  'creator.guest.invitationEyebrow': 'ZAPROSZENIE',
+  'creator.guest.lovingEyebrow': 'SERDECZNE ZAPROSZENIE',
 };
 
 export const remainingDrafts: Record<Exclude<LaunchLanguage, 'en'>, RemainingCatalog> = {

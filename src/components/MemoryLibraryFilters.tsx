@@ -210,7 +210,7 @@ export function MemoryLibraryFilters({
                     <div className="flex flex-wrap gap-2">
                       <button
                         type="button"
-                        className="btn btn-primary !min-h-[36px] !px-3 !text-[13px]"
+                        className="btn btn-primary !min-h-[44px] !px-3 !text-[13px]"
                         disabled={removing}
                         onClick={() => removeMemory(m.id)}
                       >
@@ -218,7 +218,7 @@ export function MemoryLibraryFilters({
                       </button>
                       <button
                         type="button"
-                        className="btn btn-ghost !min-h-[36px] !px-3 !text-[13px]"
+                        className="btn btn-ghost !min-h-[44px] !px-3 !text-[13px]"
                         disabled={removing}
                         onClick={() => setConfirmId(null)}
                       >
@@ -229,7 +229,7 @@ export function MemoryLibraryFilters({
                 ) : (
                   <button
                     type="button"
-                    className="self-start text-[12px] underline text-[color:var(--muted)] bg-transparent border-0 p-0 mb-1 cursor-pointer"
+                    className="quiet-action self-start text-[12px] mb-1"
                     aria-label={`${c.remove}: ${m.title}`}
                     onClick={() => setConfirmId(m.id)}
                   >

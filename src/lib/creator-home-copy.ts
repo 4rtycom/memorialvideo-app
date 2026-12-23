@@ -96,7 +96,7 @@ const nl: HomeCatalog = {
   'creator.common.emptyLabel': 'LEGE WERKRUIMTE',
   'creator.share.emptyTitle': 'Maak eerst een herdenking',
   'creator.share.emptyBody':
-    'Bereid daarna het locatiepakket voor en neem de film mee naar de uitvaart.',
+    'Download daarna het pakket voor de zaal en neem de film mee naar de uitvaart.',
 };
 
 const de: HomeCatalog = {

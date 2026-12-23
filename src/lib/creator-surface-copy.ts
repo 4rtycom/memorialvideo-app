@@ -82,6 +82,7 @@ export const SURFACE_CREATION_KEYS = [
   'creator.account.empty',
   'creator.account.open',
   'creator.account.active',
+  'creator.account.continue',
   'creator.account.delete',
   'creator.account.confirmDelete',
   'creator.account.opened',
@@ -227,6 +228,7 @@ export const surfaceEnglish: SurfaceCatalog = {
   'creator.account.empty': 'No tributes yet. Begin setup to create one.',
   'creator.account.open': 'Open',
   'creator.account.active': 'Active',
+  'creator.account.continue': 'Continue',
   'creator.account.delete': 'Delete',
   'creator.account.confirmDelete':
     'Permanently delete local tribute “{name}”? This cannot be undone.',
@@ -376,6 +378,7 @@ const nl: SurfaceCatalog = {
   'creator.account.empty': 'Nog geen herdenkingen. Maak er een via Beginnen.',
   'creator.account.open': 'Openen',
   'creator.account.active': 'Actief',
+  'creator.account.continue': 'Verder werken',
   'creator.account.delete': 'Verwijderen',
   'creator.account.confirmDelete':
     'Herdenking “{name}” definitief verwijderen? Dit kan niet ongedaan worden gemaakt.',
@@ -528,6 +531,7 @@ const de: SurfaceCatalog = {
   'creator.account.empty': 'Noch keine Andenken. Starten Sie die Einrichtung, um eines zu erstellen.',
   'creator.account.open': 'Öffnen',
   'creator.account.active': 'Aktiv',
+  'creator.account.continue': 'Weiterarbeiten',
   'creator.account.delete': 'Löschen',
   'creator.account.confirmDelete':
     'Lokales Andenken „{name}“ dauerhaft löschen? Das kann nicht rückgängig gemacht werden.',
@@ -679,6 +683,7 @@ const fr: SurfaceCatalog = {
   'creator.account.empty': 'Pas encore d’hommages. Commencez la configuration pour en créer un.',
   'creator.account.open': 'Ouvrir',
   'creator.account.active': 'Actif',
+  'creator.account.continue': 'Continuer',
   'creator.account.delete': 'Supprimer',
   'creator.account.confirmDelete':
     'Supprimer définitivement l’hommage local « {name} » ? Cette action est irréversible.',
@@ -830,6 +835,7 @@ const es: SurfaceCatalog = {
   'creator.account.empty': 'Aún no hay homenajes. Empiece la configuración para crear uno.',
   'creator.account.open': 'Abrir',
   'creator.account.active': 'Activo',
+  'creator.account.continue': 'Continuar',
   'creator.account.delete': 'Eliminar',
   'creator.account.confirmDelete':
     '¿Eliminar permanentemente el homenaje local “{name}”? No se puede deshacer.',
@@ -981,6 +987,7 @@ const pt: SurfaceCatalog = {
   'creator.account.empty': 'Ainda sem tributos. Comece a configuração para criar um.',
   'creator.account.open': 'Abrir',
   'creator.account.active': 'Ativo',
+  'creator.account.continue': 'Continuar',
   'creator.account.delete': 'Eliminar',
   'creator.account.confirmDelete':
     'Eliminar permanentemente o tributo local “{name}”? Isto não pode ser anulado.',
@@ -1132,6 +1139,7 @@ const it: SurfaceCatalog = {
   'creator.account.empty': 'Ancora nessun omaggio. Inizia la configurazione per crearne uno.',
   'creator.account.open': 'Apri',
   'creator.account.active': 'Attivo',
+  'creator.account.continue': 'Continua',
   'creator.account.delete': 'Elimina',
   'creator.account.confirmDelete':
     'Eliminare definitivamente l’omaggio locale “{name}”? Non si può annullare.',
@@ -1283,6 +1291,7 @@ const pl: SurfaceCatalog = {
   'creator.account.empty': 'Brak upamiętnień. Rozpocznij konfigurację, aby utworzyć pierwsze.',
   'creator.account.open': 'Otwórz',
   'creator.account.active': 'Aktywne',
+  'creator.account.continue': 'Kontynuuj',
   'creator.account.delete': 'Usuń',
   'creator.account.confirmDelete':
     'Trwale usunąć lokalne upamiętnienie „{name}”? Tego nie można cofnąć.',

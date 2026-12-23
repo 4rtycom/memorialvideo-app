@@ -1,6 +1,7 @@
 'use client';
 
 import Image from 'next/image';
+import { displayChapterTitle } from '@/lib/story-chapters';
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 import type { LaunchLanguage } from '@memorialvideo/contracts';
@@ -33,7 +34,9 @@ export function LifeStoryPanel({
   locale: LaunchLanguage;
 }) {
   const router = useRouter();
-  const [rows, setRows] = useState(chapters);
+  const [rows, setRows] = useState(() =>
+    chapters.map((c) => ({ ...c, title: displayChapterTitle(c.title, locale) })),
+  );
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
@@ -95,15 +98,17 @@ export function LifeStoryPanel({
                 <div>
                   <div className="text-[12px] font-bold text-[color:var(--accent)]">{c.id}</div>
                   <input
-                    aria-label={`Chapter title ${c.id}`}
+                    aria-label={creatorT(locale, 'creator.story.chapterTitleAria').replace('{n}', c.id)}
                     className="field !min-h-[40px] !px-0 !bg-transparent serif text-[22px]"
                     value={c.title}
                     onChange={(e) => rename(c.id, e.target.value)}
                     maxLength={120}
                   />
                   <div className="text-[14px] text-[color:var(--muted)]">
-                    {c.memoryIds.length} memories
-                    {c.yearHint ? ` · from ${c.yearHint}` : ''}
+                    {c.memoryIds.length === 1
+                      ? creatorT(locale, 'creator.header.memoriesOne')
+                      : creatorT(locale, 'creator.header.memories').replace('{count}', String(c.memoryIds.length))}
+                    {c.yearHint ? ` · ${creatorT(locale, 'creator.story.fromYear').replace('{year}', c.yearHint)}` : ''}
                   </div>
                 </div>
               </div>

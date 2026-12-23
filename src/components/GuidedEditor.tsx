@@ -100,7 +100,19 @@ export function GuidedEditor({
             </div>
           </div>
           <p className="text-white/90 px-2 py-3 m-0">
-            {Math.round((selected.durationFrames / timeline.fps) * 10) / 10}s · {selected.transitionIn}
+            {creatorT(locale, 'creator.editor.seconds').replace(
+              '{s}',
+              (Math.round((selected.durationFrames / timeline.fps) * 10) / 10).toLocaleString(locale),
+            )}{' '}
+            ·{' '}
+            {creatorT(
+              locale,
+              selected.transitionIn === 'dissolve'
+                ? 'creator.editor.dissolve'
+                : selected.transitionIn === 'fade'
+                  ? 'creator.editor.transition.fade'
+                  : 'creator.editor.transition.none',
+            )}
           </p>
         </div>
         <Card className="!p-6">

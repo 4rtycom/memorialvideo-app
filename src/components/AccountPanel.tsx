@@ -15,6 +15,7 @@ type TributeRow = {
   hasReadyFinal: boolean;
   readyJobId: string | null;
   hasPoster: boolean;
+  coverPath?: string | null;
   isActive: boolean;
   firstFilmStage: string;
 };
@@ -115,7 +116,7 @@ export function AccountPanel({
       ) : (
         rows.map((row) => (
           <Card key={row.publicId} className="!p-5 flex flex-wrap items-center justify-between gap-4">
-            <div className="flex flex-wrap items-center gap-4 min-w-0 flex-1">
+            <div className="flex items-center gap-4 min-w-0 flex-1 basis-[280px]">
               {row.hasPoster && row.readyJobId ? (
                 <img
                   className="tribute-poster"
@@ -125,15 +126,26 @@ export function AccountPanel({
                   height={90}
                   data-testid="account-ready-poster"
                 />
+              ) : row.coverPath ? (
+                <img
+                  className="tribute-poster"
+                  src={row.coverPath}
+                  alt=""
+                  width={160}
+                  height={90}
+                  data-testid="account-cover-photo"
+                />
               ) : (
                 <div
                   className="tribute-poster tribute-poster-fallback"
                   aria-hidden="true"
                   data-testid="account-ready-poster-fallback"
-                />
+                >
+                  <span className="serif">{row.displayName.trim().charAt(0).toLocaleUpperCase(locale)}</span>
+                </div>
               )}
               <div className="min-w-0">
-                <div className="serif text-[28px] leading-none mb-2">{row.displayName}</div>
+                <div className="serif text-[28px] leading-[1.1] mb-2 break-words">{row.displayName}</div>
                 <p className="text-[14px] text-[color:var(--muted)] m-0">
                   {[
                     `${row.memoryCount} ${creatorT(locale, 'creator.nav.memories').toLocaleLowerCase(locale)}`,
@@ -148,12 +160,14 @@ export function AccountPanel({
                 </p>
               </div>
             </div>
-            <div className="flex flex-wrap gap-2">
-              <Button disabled={pending || row.isActive} onClick={() => openTribute(row.publicId)}>
-                {row.isActive
-                  ? creatorT(locale, 'creator.account.active')
-                  : creatorT(locale, 'creator.account.open')}
-              </Button>
+            <div className="flex flex-wrap items-center gap-2">
+              {row.isActive ? (
+                <Button href="/workspace">{creatorT(locale, 'creator.account.continue')}</Button>
+              ) : (
+                <Button disabled={pending} onClick={() => openTribute(row.publicId)}>
+                  {creatorT(locale, 'creator.account.open')}
+                </Button>
+              )}
               <Button
                 variant="secondary"
                 disabled={pending}

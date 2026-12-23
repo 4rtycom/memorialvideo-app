@@ -6,7 +6,7 @@ import { useState, useTransition } from 'react';
 import type { LaunchLanguage, ThemeKey } from '@memorialvideo/contracts';
 import { Button, Card } from '@/components/ui';
 import { styles } from '@/lib/copy';
-import { creatorT } from '@/lib/creator-ui-messages';
+import { creatorT, type CreatorUiKey } from '@/lib/creator-ui-messages';
 
 export function StylePicker({
   selectedTheme,
@@ -75,9 +75,9 @@ export function StylePicker({
                   />
                 </div>
                 <div className="bg-[color:var(--sidebar-active)] rounded-[8px] px-4 py-3 -mt-10 mx-1 relative z-10">
-                  <div className="serif text-[28px] leading-none">{s.title}</div>
+                  <div className="serif text-[28px] leading-none">{creatorT(locale, `creator.style.${s.id}.title` as CreatorUiKey)}</div>
                 </div>
-                <p className="px-2 mt-4 mb-4 text-[color:var(--muted)]">{s.desc}</p>
+                <p className="px-2 mt-4 mb-4 text-[color:var(--muted)]">{creatorT(locale, `creator.style.${s.id}.desc` as CreatorUiKey)}</p>
                 <div className="px-2 pb-3 flex items-center gap-2 text-[14px]">
                   <span className="w-6 h-6 rounded-full border border-[color:var(--border)] grid place-items-center bg-white">
                     {selected ? '✓' : ''}

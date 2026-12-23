@@ -189,7 +189,7 @@ export function GuestContribute() {
   if (phase === 'redeeming') {
     return (
       <main id="main" className="guest-main px-6 pt-16 text-center" tabIndex={-1}>
-        <p className="eyebrow">OPENING INVITATION</p>
+        <p className="eyebrow">{creatorT(locale, 'creator.guest.openingEyebrow')}</p>
         <h1 className="serif text-[40px] leading-[1.05] m-0">{creatorT(locale, 'creator.guest.oneMoment')}</h1>
       </main>
     );
@@ -198,7 +198,7 @@ export function GuestContribute() {
   if (phase === 'error') {
     return (
       <main id="main" className="guest-main px-6 pt-16 text-center" tabIndex={-1}>
-        <p className="eyebrow">INVITATION</p>
+        <p className="eyebrow">{creatorT(locale, 'creator.guest.invitationEyebrow')}</p>
         <h1 className="serif text-[40px] leading-[1.05] m-0 mb-4">{creatorT(locale, 'creator.guest.unable')}</h1>
         <div className="max-w-md mx-auto mb-8 text-left">
           <ErrorState
@@ -227,7 +227,7 @@ export function GuestContribute() {
   if (phase === 'thanks') {
     return (
       <main id="main" className="guest-main px-6 pt-16 text-center" tabIndex={-1}>
-        <p className="eyebrow">THANK YOU</p>
+        <p className="eyebrow">{creatorT(locale, 'creator.guest.thanksEyebrow')}</p>
         <h1 className="serif text-[46px] leading-[1.05] m-0 mb-5">{creatorT(locale, 'creator.guest.received')}</h1>
         <p className="text-[color:var(--muted)] mb-10">{creatorT(locale, 'creator.guest.review')}</p>
         <div className="card soft !p-6 mb-8 text-left">
@@ -254,7 +254,7 @@ export function GuestContribute() {
           ) : null}
         </div>
       </div>
-      <p className="eyebrow">A LOVING INVITATION</p>
+      <p className="eyebrow">{creatorT(locale, 'creator.guest.lovingEyebrow')}</p>
       <h1 className="serif text-[42px] leading-[1.03] m-0 mb-4">
         {creatorT(locale, 'creator.guest.shareMemory')}
         {guest?.displayName ? (
