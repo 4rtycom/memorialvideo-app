@@ -32,7 +32,7 @@ export type IssuedShare = {
  */
 export async function createPrivateViewShare(publicId: string): Promise<
   | { ok: true; issued: IssuedShare; note: string }
-  | { ok: false; reason: 'not_found' | 'pepper_unavailable' | 'no_entitlement' | 'no_timeline' }
+  | { ok: false; reason: 'not_found' | 'pepper_unavailable' | 'no_entitlement' | 'no_timeline' | 'limit' }
 > {
   const pepper = resolveShareTokenPepper();
   if (!pepper) {
@@ -73,7 +73,7 @@ export async function createPrivateViewShare(publicId: string): Promise<
   };
   const next = await persistPrivateShare(publicId, share);
   if (!next) {
-    return { ok: false, reason: 'not_found' };
+    return { ok: false, reason: 'limit' };
   }
   const base = creatorEnv().NEXT_PUBLIC_APP_URL.replace(/\/$/, '');
   return {

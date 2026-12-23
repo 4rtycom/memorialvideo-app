@@ -9,9 +9,16 @@ import {
   mediaPublicPath,
   TUS_CHUNK_HINT,
 } from '@/server/media-storage';
-import { allowRequest } from '@/server/rate-limit';
+import { publicSupabaseConfig } from '@/lib/supabase/env';
+import { createSignedUpload, mediaBackend } from '@/server/object-storage';
+import { allowRequest, clientKey } from '@/server/rate-limit';
 import { loadActiveTribute } from '@/server/session';
-import { addMemory } from '@/server/store';
+import {
+  addMemory,
+  isSongUpload,
+  MAX_MEMORIES_PER_TRIBUTE,
+  MAX_SONG_UPLOADS_PER_TRIBUTE,
+} from '@/server/store';
 
 export const runtime = 'nodejs';
 
@@ -22,6 +29,8 @@ const bodySchema = z.object({
   byteSize: z.number().int().positive().max(MAX_UPLOAD_BYTES),
   year: z.string().max(16).optional(),
   musicRightsConfirmed: z.boolean().optional(),
+  /** `song`: a music file for the Music Director (audio only, not a memory). */
+  purpose: z.enum(['memory', 'song']).optional(),
 });
 
 /**
@@ -30,7 +39,7 @@ const bodySchema = z.object({
  * HEIC is accepted — complete converts to JPEG (MV-AUD-007).
  */
 export async function POST(request: Request) {
-  if (!allowRequest('creator-upload-auth', 40)) {
+  if (!allowRequest(`creator-upload-auth:${clientKey(request)}`, 40)) {
     return NextResponse.json({ error: 'rate_limited' }, { status: 429 });
   }
   const active = await loadActiveTribute();
@@ -56,6 +65,17 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'rights_required' }, { status: 400 });
   }
 
+  const purpose = parsed.data.purpose ?? 'memory';
+  if (purpose === 'song' && !audio) {
+    return NextResponse.json({ error: 'unsupported_type' }, { status: 415 });
+  }
+  const songCount = active.memories.filter(isSongUpload).length;
+  if (purpose === 'memory' && active.memories.length - songCount >= MAX_MEMORIES_PER_TRIBUTE) {
+    return NextResponse.json({ error: 'memory_limit' }, { status: 409 });
+  }
+  if (purpose === 'song' && songCount >= MAX_SONG_UPLOADS_PER_TRIBUTE) {
+    return NextResponse.json({ error: 'song_limit' }, { status: 409 });
+  }
   const assetId = `mem_${randomBytes(8).toString('hex')}`;
   const memory = await addMemory(active.publicId, {
     id: assetId,
@@ -67,9 +87,29 @@ export async function POST(request: Request) {
     awaitBytes: true,
     imagePath: mediaPublicPath(active.publicId, assetId),
     rightsConfirmed: audio ? true : undefined,
+    purpose,
   });
   if (!memory) {
     return NextResponse.json({ error: 'create_failed' }, { status: 500 });
+  }
+
+  if (mediaBackend() === 'supabase') {
+    try {
+      const signed = await createSignedUpload(active.publicId, memory.id);
+      return NextResponse.json(
+        {
+          assetId: memory.id,
+          mode: 'supabase_signed',
+          signedUrl: signed.signedUrl,
+          apiKey: publicSupabaseConfig()?.anonKey ?? null,
+          byteSize: parsed.data.byteSize,
+          memory,
+        },
+        { status: 201 },
+      );
+    } catch {
+      return NextResponse.json({ error: 'storage_unavailable' }, { status: 503 });
+    }
   }
 
   const session = await createUploadSession({

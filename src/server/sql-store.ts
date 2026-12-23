@@ -124,3 +124,8 @@ export function resetSqlSchemaForTests(): void {
   schemaReady = null;
   postgresClient = null;
 }
+
+/** Parameterised query for the keyed store v6 records. */
+export async function sqlQuery(sql: string, params: unknown[]): Promise<SqlRows> {
+  return query(sql, params);
+}

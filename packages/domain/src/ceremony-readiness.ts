@@ -603,7 +603,10 @@ export function evaluateCeremonyReadiness(input: CeremonyReadinessEvaluateInput)
           track.licensed ||
           (track.rights &&
             (track.rights.source === 'catalog_licensed' ||
-              (track.rights.source === 'synthetic_rights_declared' && track.rights.syntheticOrRightsCleared))),
+              (track.rights.source === 'synthetic_rights_declared' && track.rights.syntheticOrRightsCleared) ||
+              (track.rights.source === 'user_uploaded_commercial' &&
+                track.rights.syntheticOrRightsCleared &&
+                track.rights.commercialUploadAllowed))),
       );
     const rightsOk = input.musicRightsAccepted || mixRightsOk;
     if (!rightsOk) {

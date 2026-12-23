@@ -31,7 +31,6 @@ async function main(): Promise<void> {
     const absolute = path.join(root, relative);
     await writeFile(absolute, png);
     hashes[theme] = hashGoldenThemeProxyFrame(theme);
-    // eslint-disable-next-line no-console
     console.log(`wrote ${relative} hash=${hashes[theme]} bytes=${png.byteLength}`);
   }
   await writeFile(path.join(outDir, 'proxy-hashes.json'), `${JSON.stringify(hashes, null, 2)}\n`);

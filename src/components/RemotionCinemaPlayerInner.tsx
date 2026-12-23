@@ -1,9 +1,12 @@
 'use client';
 
-import { Player, type PlayerRef } from '@remotion/player';
+import { Player, Thumbnail, type PlayerRef } from '@remotion/player';
 import type { TimelineContract } from '@memorialvideo/contracts';
 import { MemorialComposition } from '@memorialvideo/video/composition';
 import type { RefObject } from 'react';
+
+/** First frame where the opening scene has fully faded in (fades are at most 16 frames). */
+const POSTER_FRAME = 24;
 
 export function RemotionCinemaPlayerInner({
   timeline,
@@ -33,6 +36,19 @@ export function RemotionCinemaPlayerInner({
       }}
       controls={showControls}
       autoPlay={false}
+      showPosterWhenUnplayed
+      renderPoster={() => (
+        <Thumbnail
+          component={MemorialComposition}
+          inputProps={timeline}
+          frameToDisplay={Math.min(POSTER_FRAME, Math.max(0, durationInFrames - 1))}
+          durationInFrames={durationInFrames}
+          compositionWidth={timeline.width}
+          compositionHeight={timeline.height}
+          fps={timeline.fps}
+          style={{ width: '100%', height: '100%' }}
+        />
+      )}
       acknowledgeRemotionLicense
       errorFallback={() => (
         <p className="text-white p-6 m-0" role="alert">

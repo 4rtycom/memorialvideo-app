@@ -1,6 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
+import { inviteLocales } from '@/components/copy/invite-locales';
 import { useState, useTransition } from 'react';
 import type { LaunchLanguage } from '@memorialvideo/contracts';
 import { Button } from '@/components/ui';
@@ -19,16 +20,54 @@ type InviteSummary = {
 
 type CollectionStatus = 'NOT_STARTED' | 'OPEN' | 'LOCKED';
 
-function inviteStatusLabel(invite: InviteSummary): string {
-  if (invite.status === 'revoked' || invite.revoked) return 'Revoked';
-  if (invite.status === 'expired') return 'Expired';
-  if (invite.status === 'max_uses') return 'Max uses reached';
+const INVITE_COPY = {
+  en: {
+    revoked: 'Revoked', expired: 'Expired', maxUses: 'Max uses reached', active: 'Active',
+    pepper: 'Invitations are not available right now. Please try again later.',
+    createFailed: 'We could not create an invitation. Please try again.',
+    copyFailed: 'Could not copy. Select the link and copy it yourself.',
+    revokeFailed: 'Could not revoke that invitation.',
+    limit: 'You have reached the maximum number of active invitations. Revoke one first.',
+    title: 'Share a private invitation',
+    body: 'Anyone you invite can open the link and add memories. No account needed.',
+    placeholder: 'Create an invitation to get a private link',
+    copy: 'Copy', copied: 'Copied', working: 'Working…', create: 'Create invitation', revoke: 'Revoke',
+    progress: (m: number, c: number, u: number) => `Collected ${m} memories · ${c} from loved ones · ${u} invitation uses`,
+    uses: 'uses', expires: 'expires',
+    only: 'Only people with this invitation can contribute.',
+    guestsSee: 'What guests will see', privateContribution: 'Private contribution',
+    taps: 'Upload pictures and videos in a few taps.', noSignup: 'No sign-up · Your memories are private',
+  },
+  nl: {
+    revoked: 'Ingetrokken', expired: 'Verlopen', maxUses: 'Maximaal gebruikt', active: 'Actief',
+    pepper: 'Uitnodigingen zijn nu niet beschikbaar. Probeer het later opnieuw.',
+    createFailed: 'De uitnodiging maken is niet gelukt. Probeer het opnieuw.',
+    copyFailed: 'Kopiëren lukte niet. Selecteer de link en kopieer hem zelf.',
+    revokeFailed: 'Deze uitnodiging intrekken is niet gelukt.',
+    limit: 'Je hebt het maximale aantal actieve uitnodigingen bereikt. Trek er eerst een in.',
+    title: 'Deel een privé-uitnodiging',
+    body: 'Iedereen die je uitnodigt kan de link openen en herinneringen toevoegen. Geen account nodig.',
+    placeholder: 'Maak een uitnodiging om een privélink te krijgen',
+    copy: 'Kopiëren', copied: 'Gekopieerd', working: 'Bezig…', create: 'Uitnodiging maken', revoke: 'Intrekken',
+    progress: (m: number, c: number, u: number) => `${m} herinneringen verzameld · ${c} van dierbaren · uitnodiging ${u} keer gebruikt`,
+    uses: 'keer gebruikt', expires: 'verloopt',
+    only: 'Alleen mensen met deze uitnodiging kunnen bijdragen.',
+    guestsSee: 'Wat gasten zien', privateContribution: 'Privébijdrage',
+    taps: 'Foto’s en video’s uploaden in een paar stappen.', noSignup: 'Geen account nodig · Je herinneringen blijven privé',
+  },
+};
+type InviteCopy = (typeof INVITE_COPY)['en'];
+
+function inviteStatusLabel(c: InviteCopy, invite: InviteSummary): string {
+  if (invite.status === 'revoked' || invite.revoked) return c.revoked;
+  if (invite.status === 'expired') return c.expired;
+  if (invite.status === 'max_uses') return c.maxUses;
   if (!invite.usable) {
-    if (Date.parse(invite.expiresAt) <= Date.now()) return 'Expired';
-    if (invite.maxUses != null && invite.useCount >= invite.maxUses) return 'Max uses reached';
-    return 'Expired';
+    if (Date.parse(invite.expiresAt) <= Date.now()) return c.expired;
+    if (invite.maxUses != null && invite.useCount >= invite.maxUses) return c.maxUses;
+    return c.expired;
   }
-  return 'Active';
+  return c.active;
 }
 
 type Progress = {
@@ -50,6 +89,10 @@ export function InvitePanel({
   previewName: string;
   locale?: LaunchLanguage;
 }) {
+  const c: InviteCopy =
+    locale === 'nl' || locale === 'en'
+      ? INVITE_COPY[locale]
+      : (inviteLocales[locale as keyof typeof inviteLocales] ?? INVITE_COPY.en);
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [invites, setInvites] = useState(initialInvites);
@@ -68,8 +111,10 @@ export function InvitePanel({
       if (!response.ok) {
         setError(
           response.status === 503
-            ? 'Invite hashing is unavailable (missing SHARE_TOKEN_PEPPER outside local).'
-            : 'We could not create an invitation. Please try again.',
+            ? c.pepper
+            : response.status === 409
+              ? c.limit
+              : c.createFailed,
         );
         return;
       }
@@ -118,7 +163,7 @@ export function InvitePanel({
       await navigator.clipboard.writeText(actionUrl);
       setCopied(true);
     } catch {
-      setError('Could not copy — select the link and copy manually.');
+      setError(c.copyFailed);
     }
   }
 
@@ -131,7 +176,7 @@ export function InvitePanel({
         body: JSON.stringify({ inviteId }),
       });
       if (!response.ok) {
-        setError('Could not revoke that invitation.');
+        setError(c.revokeFailed);
         return;
       }
       setInvites((prev) =>
@@ -148,24 +193,21 @@ export function InvitePanel({
   return (
     <div className="grid gap-5 lg:grid-cols-[1.5fr_1fr]">
       <div className="card !p-8">
-        <h2 className="serif text-[35px] m-0 mb-3">Share a private invitation</h2>
-        <p className="text-[color:var(--muted)] mb-6">
-          Anyone you invite can open the link and add memories — no account needed. Only a hash of
-          the token is stored.
-        </p>
+        <h2 className="serif text-[35px] m-0 mb-3">{c.title}</h2>
+        <p className="text-[color:var(--muted)] mb-6">{c.body}</p>
         <div className="link-row mb-4">
           <div className="field flex items-center flex-1 !min-h-[61px] text-[14px] overflow-hidden">
             <span className="truncate">
-              {actionUrl ?? 'Create an invitation to reveal a one-time private link'}
+              {actionUrl ?? c.placeholder}
             </span>
           </div>
           <Button onClick={copyLink} disabled={!actionUrl || pending}>
-            {copied ? 'Copied' : 'Copy  ↗'}
+            {copied ? c.copied : c.copy}
           </Button>
         </div>
         <div className="flex flex-wrap gap-3 mb-4">
           <Button onClick={createInvite} disabled={pending}>
-            {pending ? 'Working…' : 'Create invitation  ↗'}
+            {pending ? c.working : c.create}
           </Button>
           {collectionLocked ? (
             <Button
@@ -188,7 +230,7 @@ export function InvitePanel({
           )}
         </div>
         <p
-          className="text-[13px] text-[color:var(--muted)] mb-4"
+          className="text-[14px] text-[color:var(--muted)] mb-4"
           data-testid="collection-status"
           role="status"
         >
@@ -203,9 +245,8 @@ export function InvitePanel({
             {error}
           </p>
         ) : null}
-        <p className="text-[13px] text-[color:var(--muted)] mb-4">
-          Collected {progress.photoCount} memories · {progress.contributorPhotoCount} from loved ones
-          · {progress.inviteUseCount} invite uses
+        <p className="text-[14px] text-[color:var(--muted)] mb-4">
+          {c.progress(progress.photoCount, progress.contributorPhotoCount, progress.inviteUseCount)}
         </p>
         {invites.length > 0 ? (
           <ul className="list-none p-0 m-0 grid gap-3">
@@ -215,13 +256,15 @@ export function InvitePanel({
                 className="border-t border-[color:var(--border)] pt-3 flex flex-wrap items-center justify-between gap-3 text-[14px]"
               >
                 <span className="text-[color:var(--muted)]">
-                  {inviteStatusLabel(invite)} · {invite.useCount}
-                  {invite.maxUses != null ? `/${invite.maxUses}` : ''} uses · expires{' '}
-                  {invite.expiresAt.slice(0, 10)}
+                  {inviteStatusLabel(c, invite)} · {invite.useCount}
+                  {invite.maxUses != null ? `/${invite.maxUses}` : ''} {c.uses} · {c.expires}{' '}
+                  <span suppressHydrationWarning>
+                    {new Date(invite.expiresAt).toLocaleDateString(locale, { dateStyle: 'medium' })}
+                  </span>
                 </span>
                 {invite.usable ? (
                   <Button variant="secondary" onClick={() => revoke(invite.id)} disabled={pending}>
-                    Revoke
+                    {c.revoke}
                   </Button>
                 ) : null}
               </li>
@@ -229,17 +272,17 @@ export function InvitePanel({
           </ul>
         ) : null}
         <div className="border-t border-[color:var(--border)] pt-5 mt-6 text-[14px] text-[color:var(--muted)]">
-          ♧  Only people with this invitation can contribute.
+          ♧  {c.only}
         </div>
       </div>
       <div className="card soft !p-6">
-        <h3 className="serif text-[30px] m-0 mb-4">What guests will see</h3>
+        <h3 className="serif text-[30px] m-0 mb-4">{c.guestsSee}</h3>
         <div className="bg-[color:var(--primary)] text-white rounded-[9px] px-4 py-4">
           <div className="serif text-[26px]">{previewName}</div>
-          <p className="text-[13px] text-[color:var(--cinema-soft)] m-0 mt-1">Private contribution</p>
+          <p className="text-[14px] text-[color:var(--cinema-soft)] m-0 mt-1">{c.privateContribution}</p>
         </div>
-        <p className="text-[color:var(--muted)] mt-5 mb-2">Upload pictures and videos in a few taps.</p>
-        <p className="text-[12px] text-[color:var(--muted)] m-0">No sign-up · Your memories are private</p>
+        <p className="text-[color:var(--muted)] mt-5 mb-2">{c.taps}</p>
+        <p className="text-[12px] text-[color:var(--muted)] m-0">{c.noSignup}</p>
       </div>
     </div>
   );

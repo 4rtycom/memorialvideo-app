@@ -34,7 +34,7 @@ export async function POST(request: Request) {
     return accepted;
   }
 
-  const origin = process.env.NEXT_PUBLIC_APP_URL ?? new URL(request.url).origin;
+  const origin = (process.env.NEXT_PUBLIC_APP_URL ?? new URL(request.url).origin).replace(/\/$/, '');
   await supabase.auth.signInWithOtp({
     email,
     options: {

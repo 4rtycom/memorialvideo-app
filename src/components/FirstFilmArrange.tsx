@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useState, useTransition } from 'react';
+import { useEffect, useRef, useState, useTransition } from 'react';
 import type { LaunchLanguage } from '@memorialvideo/contracts';
 import { Button } from '@/components/ui';
 import { creatorT } from '@/lib/creator-ui-messages';
@@ -18,6 +18,15 @@ export function FirstFilmArrange({
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
+  const autoStarted = useRef(false);
+
+  // The page tells the family the film is on its way, so start it on arrival instead of waiting for a
+  // second click on the same action they just chose.
+  useEffect(() => {
+    if (alreadyReady || !canArrange || autoStarted.current) return;
+    autoStarted.current = true;
+    arrange();
+  }, [alreadyReady, canArrange]);
 
   if (alreadyReady) {
     return (
@@ -30,15 +39,24 @@ export function FirstFilmArrange({
   function arrange() {
     setError(null);
     startTransition(async () => {
-      const response = await fetch('/api/tributes/active/first-film', { method: 'POST' });
-      if (!response.ok) {
-        const body = (await response.json().catch(() => ({}))) as { error?: string };
-        setError(
-          body.error === 'need_more_memories'
-            ? creatorT(locale, 'creator.creating.errorNeedMore')
-            : creatorT(locale, 'creator.creating.errorAdvance'),
-        );
-        return;
+      // Each call moves one stage; keep going until the film is ready so one click is enough.
+      for (let step = 0; step < 8; step += 1) {
+        const response = await fetch('/api/tributes/active/first-film', { method: 'POST' });
+        if (!response.ok) {
+          const body = (await response.json().catch(() => ({}))) as { error?: string };
+          if (body.error === 'already_ready') break;
+          setError(
+            body.error === 'need_more_memories'
+              ? creatorT(locale, 'creator.creating.errorNeedMore')
+              : creatorT(locale, 'creator.creating.errorAdvance'),
+          );
+          router.refresh();
+          return;
+        }
+        const body = (await response.json()) as { stage?: string };
+        router.refresh();
+        if (body.stage === 'ready_to_review') break;
+        await new Promise((resolve) => setTimeout(resolve, 600));
       }
       router.refresh();
     });

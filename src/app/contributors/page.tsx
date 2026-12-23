@@ -1,18 +1,25 @@
 import { AppShell } from '@/components/AppShell';
+import { PageHeader } from '@/components/PageHeader';
 import { CollaborationInboxPanel } from '@/components/CollaborationInboxPanel';
 import { InvitePanel } from '@/components/InvitePanel';
 import { MoreControlDisclosure } from '@/components/MoreControlDisclosure';
-import { Button, Eyebrow, Hero, Lede } from '@/components/ui';
+import { Button } from '@/components/ui';
 import { creatorT } from '@/lib/creator-ui-messages';
-import { shellProject } from '@/lib/tribute-view';
+import { shellProject, coverPhotos, forNameLine, memoriesMeta } from '@/lib/tribute-view';
 import { listOwnerInvites } from '@/server/invites';
 import { resolveCreatorLocaleWithTribute } from '@/server/locale';
 import { loadActiveTribute } from '@/server/session';
+import { pageTitle } from '@/server/page-title';
+
+
+export async function generateMetadata() {
+  return pageTitle('creator.nav.inviteFamily');
+}
 
 export default async function ContributorsPage() {
   const tribute = await loadActiveTribute();
   const locale = await resolveCreatorLocaleWithTribute(tribute?.locale ?? null);
-  const shell = shellProject(tribute);
+  const shell = shellProject(tribute, locale);
   const listed = tribute ? await listOwnerInvites(tribute.publicId) : null;
 
   return (
@@ -24,9 +31,15 @@ export default async function ContributorsPage() {
       footerTitle={creatorT(locale, 'creator.common.privateByDefault')}
       footerBody={creatorT(locale, 'creator.common.onlyInvited')}
     >
-      <Eyebrow>{creatorT(locale, 'creator.contributors.eyebrow')}</Eyebrow>
-      <Hero>{creatorT(locale, 'creator.contributors.hero')}</Hero>
-      <Lede>{creatorT(locale, 'creator.contributors.lede')}</Lede>
+      <PageHeader
+        title={creatorT(locale, 'creator.contributors.hero')}
+        subtitle={forNameLine(tribute, locale)}
+        meta={memoriesMeta(tribute, locale)}
+        note={creatorT(locale, 'creator.contributors.lede')}
+        photos={coverPhotos(tribute)}
+        initial={tribute?.displayName.slice(0, 1)}
+        tone="light"
+      />
 
       {tribute && listed ? (
         <InvitePanel
@@ -57,7 +70,7 @@ export default async function ContributorsPage() {
 
       {tribute ? (
         <MoreControlDisclosure locale={locale} className="mt-8">
-          <CollaborationInboxPanel />
+          <CollaborationInboxPanel locale={locale} />
         </MoreControlDisclosure>
       ) : null}
     </AppShell>

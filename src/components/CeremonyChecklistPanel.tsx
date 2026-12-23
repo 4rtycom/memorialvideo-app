@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from 'react';
 import type { LaunchLanguage } from '@memorialvideo/contracts';
-import { creatorT } from '@/lib/creator-ui-messages';
+import { creatorT, type CreatorUiKey } from '@/lib/creator-ui-messages';
 
 type Checklist = {
   downloadDevice: boolean;
@@ -11,10 +11,10 @@ type Checklist = {
   updatedAt: string | null;
 };
 
-const ITEMS: Array<{ key: keyof Omit<Checklist, 'updatedAt'>; label: string }> = [
-  { key: 'downloadDevice', label: 'Download the venue pack to the ceremony computer' },
-  { key: 'testVenue', label: 'Test playback and pause/resume with the venue' },
-  { key: 'soundtrackCleared', label: 'Confirm the soundtrack is cleared for the service' },
+const ITEMS: Array<{ key: keyof Omit<Checklist, 'updatedAt'>; label: CreatorUiKey }> = [
+  { key: 'downloadDevice', label: 'creator.checklist.downloadDevice' },
+  { key: 'testVenue', label: 'creator.checklist.testVenue' },
+  { key: 'soundtrackCleared', label: 'creator.checklist.soundtrackCleared' },
 ];
 
 export function CeremonyChecklistPanel({
@@ -38,7 +38,7 @@ export function CeremonyChecklistPanel({
         body: JSON.stringify({ [key]: nextValue }),
       });
       if (!response.ok) {
-        setError('Could not save the checklist. Please try again.');
+        setError(creatorT(locale, 'creator.checklist.saveFailed'));
         return;
       }
       const body = (await response.json()) as { checklist: Checklist };
@@ -48,7 +48,12 @@ export function CeremonyChecklistPanel({
 
   return (
     <div className="border-t border-[color:var(--border)] pt-5 mt-5">
-      <h3 className="serif text-[23px] m-0 mb-4">Before the service</h3>
+      <h3 className="serif text-[23px] m-0 mb-1">{creatorT(locale, 'creator.checklist.title')}</h3>
+      <p className="text-[13px] text-[color:var(--muted)] m-0 mb-4">
+        {creatorT(locale, 'creator.checklist.progress')
+          .replace('{done}', String(ITEMS.filter((item) => checklist[item.key]).length))
+          .replace('{total}', String(ITEMS.length))}
+      </p>
       <ul className="list-none p-0 m-0 grid gap-3 text-[14px]">
         {ITEMS.map((item) => (
           <li key={item.key}>
@@ -60,8 +65,7 @@ export function CeremonyChecklistPanel({
                 onChange={() => toggle(item.key)}
               />
               <span className={checklist[item.key] ? '' : 'text-[color:var(--muted)]'}>
-                {checklist[item.key] ? '✓  ' : '○  '}
-                {item.label}
+                {creatorT(locale, item.label)}
               </span>
             </label>
           </li>
@@ -75,7 +79,7 @@ export function CeremonyChecklistPanel({
         {creatorT(locale, 'creator.share.checklistDownloadHint')}
       </p>
       {error ? (
-        <p className="text-[13px] text-[color:var(--accent)] mt-3 mb-0" role="alert">
+        <p className="text-[14px] text-[color:var(--accent)] mt-3 mb-0" role="alert">
           {error}
         </p>
       ) : null}

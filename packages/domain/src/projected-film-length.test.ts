@@ -29,7 +29,7 @@ describe('projected film length (MV-AUD-011)', () => {
     expect(resolved.estimated).toBe(false);
   });
 
-  it('projects three identified songs over the 10-minute Tribute pack', () => {
+  it('counts all six songs in full toward the projected film length', () => {
     const plan = withInferredSourceStates(defaultMusicDirectorPlan());
     for (const slot of plan.slots) {
       slot.song = {
@@ -45,16 +45,18 @@ describe('projected film length (MV-AUD-011)', () => {
     }
 
     const music = musicIntentDurationSeconds(plan);
-    expect(music.songCount).toBe(3);
+    expect(music.songCount).toBe(6);
     expect(music.usedEstimate).toBe(true);
-    expect(music.seconds).toBeCloseTo((3 * DEFAULT_CHERISHED_SONG_DURATION_MS) / 1000);
+    expect(music.seconds).toBeCloseTo((6 * DEFAULT_CHERISHED_SONG_DURATION_MS) / 1000);
 
     const projected = projectFilmDurationSeconds({
       visualDurationSeconds: 4 * 60,
       musicDirectorPlan: plan,
     });
     expect(projected.drivingSource).toBe('music');
-    expect(projected.projectedDurationSeconds).toBeGreaterThan(10 * 60);
+    // Six songs of ~3.5 minutes: about 21 minutes, within the 30 included.
+    expect(projected.projectedDurationSeconds).toBeGreaterThan(20 * 60);
+    expect(projected.projectedDurationSeconds).toBeLessThanOrEqual(30 * 60);
     expect(requiredConsumerPackForDurationSeconds(projected.projectedDurationSeconds)).toBe(
       'life-story',
     );

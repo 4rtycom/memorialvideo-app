@@ -204,12 +204,13 @@ describe('guest invite upload and owner review', () => {
     await signIn(owner.accountId, tribute.publicId);
     const created = await invitesRoute.POST();
     const issued = (await created.json()) as { token: string };
-    const storeFile = path.join(dataRoot, '.data', 'creator-store.json');
-    const document = JSON.parse(await readFile(storeFile, 'utf8')) as {
-      tributes: Record<string, { invites: Array<{ expiresAt: string }> }>;
+    // Store v6: one record per tribute.
+    const recordFile = path.join(dataRoot, '.data', 'store-v6', `t_${tribute.publicId}.json`);
+    const record = JSON.parse(await readFile(recordFile, 'utf8')) as {
+      invites: Array<{ expiresAt: string }>;
     };
-    document.tributes[tribute.publicId]!.invites[0]!.expiresAt = '2000-01-01T00:00:00.000Z';
-    await writeFile(storeFile, JSON.stringify(document));
+    record.invites[0]!.expiresAt = '2000-01-01T00:00:00.000Z';
+    await writeFile(recordFile, JSON.stringify(record));
 
     jar.clear();
     const expired = await redeemRoute.POST(

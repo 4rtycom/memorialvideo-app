@@ -1,19 +1,20 @@
 import Link from 'next/link';
+import { PageHeader } from '@/components/PageHeader';
 import { AppShell } from '@/components/AppShell';
 import { ErrorRecovery } from '@/components/ErrorRecovery';
 import { GuidedVariantsPanel } from '@/components/GuidedVariantsPanel';
 import { StudioEditor } from '@/components/StudioEditor';
-import { Eyebrow, Hero, Lede } from '@/components/ui';
 import { creatorT } from '@/lib/creator-ui-messages';
-import { shellProject } from '@/lib/tribute-view';
+import { shellProject, coverPhotos, forNameLine } from '@/lib/tribute-view';
 import { resolveCreatorLocaleWithTribute } from '@/server/locale';
 import { loadActiveTribute } from '@/server/session';
 import { parseTimelineContract } from '@memorialvideo/contracts';
+import { followsFamilySongs } from '@/server/family-film-sync';
 
 export default async function StudioPage() {
   const tribute = await loadActiveTribute();
   const locale = await resolveCreatorLocaleWithTribute(tribute?.locale ?? null);
-  const shell = shellProject(tribute);
+  const shell = shellProject(tribute, locale);
   const timeline = tribute?.timeline ? parseTimelineContract(tribute.timeline) : null;
 
   return (
@@ -25,10 +26,15 @@ export default async function StudioPage() {
       footerTitle={creatorT(locale, 'creator.studio.footerTitle')}
       footerBody=""
     >
-      <Eyebrow>{creatorT(locale, 'creator.studio.eyebrow')}</Eyebrow>
-      <Hero>{creatorT(locale, 'creator.studio.hero')}</Hero>
-      <Lede>{creatorT(locale, 'creator.studio.lede')}</Lede>
-      <p className="text-[13px] text-[color:var(--muted)] mb-6">
+      <PageHeader
+        title={creatorT(locale, 'creator.studio.hero')}
+        subtitle={forNameLine(tribute, locale)}
+        note={creatorT(locale, 'creator.studio.lede')}
+        photos={coverPhotos(tribute)}
+        initial={tribute?.displayName.slice(0, 1)}
+        tone="light"
+      />
+      <p className="text-[14px] text-[color:var(--muted)] mb-6">
         <Link href="/film/edit" className="underline-offset-2 hover:underline">
           {creatorT(locale, 'creator.film.edit')}
         </Link>
@@ -52,8 +58,10 @@ export default async function StudioPage() {
             timelineVersion={tribute.timelineVersion}
             updatedAt={tribute.updatedAt}
             canUndo={Boolean(tribute.timelinePrevious)}
+            locale={locale}
+            followsSongs={followsFamilySongs(timeline)}
           />
-          <GuidedVariantsPanel />
+          <GuidedVariantsPanel locale={locale} />
         </>
       ) : (
         <ErrorRecovery

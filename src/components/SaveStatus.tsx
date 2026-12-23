@@ -27,8 +27,13 @@ export function SaveStatus({ locale }: { locale: LaunchLanguage }) {
     let cancelled = false;
     let savedTimer: ReturnType<typeof setTimeout> | undefined;
 
-    void fetch('/api/health/ready', { cache: 'no-store' })
-      .then((response) => response.json())
+    void fetch('/api/health/storage', { cache: 'no-store' })
+      .then((response) => {
+        if (!response.ok) {
+          throw new Error(`health_${response.status}`);
+        }
+        return response.json();
+      })
       .then((body: { persistenceWritable?: boolean }) => {
         if (cancelled) {
           return;

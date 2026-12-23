@@ -1,9 +1,28 @@
 import React from 'react';
 import { AbsoluteFill } from 'remotion';
 
+import type { LaunchLanguage } from '@memorialvideo/contracts';
+
 import { resolveTheme, type ThemeTokens } from './theme';
 
-export function Watermark({ theme = resolveTheme('timeless') }: { theme?: ThemeTokens }) {
+const PREVIEW: Record<LaunchLanguage, string> = {
+  en: 'Preview',
+  nl: 'Voorbeeld',
+  de: 'Vorschau',
+  fr: 'Aperçu',
+  es: 'Vista previa',
+  pt: 'Pré-visualização',
+  it: 'Anteprima',
+  pl: 'Podgląd',
+};
+
+export function Watermark({
+  theme = resolveTheme('timeless'),
+  locale = 'en',
+}: {
+  theme?: ThemeTokens;
+  locale?: LaunchLanguage;
+}) {
   return (
     <AbsoluteFill
       style={{
@@ -22,7 +41,7 @@ export function Watermark({ theme = resolveTheme('timeless') }: { theme?: ThemeT
           color: theme.watermark,
         }}
       >
-        Preview — MemorialVideo
+        {PREVIEW[locale] ?? PREVIEW.en} · MemorialVideo
       </div>
     </AbsoluteFill>
   );

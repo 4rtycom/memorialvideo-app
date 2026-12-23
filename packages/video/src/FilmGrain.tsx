@@ -9,6 +9,7 @@ import type { ThemeTokens } from './theme';
  */
 export function FilmGrain({ theme }: { theme: ThemeTokens }) {
   const frame = useCurrentFrame();
+  const uid = React.useId().replace(/[^a-zA-Z0-9_-]/g, '');
   const opacity = Math.min(0.2, Math.max(0, theme.grainOpacity));
   if (opacity <= 0.001) {
     return null;
@@ -24,7 +25,7 @@ export function FilmGrain({ theme }: { theme: ThemeTokens }) {
       }}
     >
       <svg width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
-        <filter id={`mv-grain-${seed}`}>
+        <filter id={`mv-grain-${uid}-${seed}`}>
           <feTurbulence
             type="fractalNoise"
             baseFrequency="0.85"
@@ -33,7 +34,7 @@ export function FilmGrain({ theme }: { theme: ThemeTokens }) {
             stitchTiles="stitch"
           />
         </filter>
-        <rect width="100%" height="100%" filter={`url(#mv-grain-${seed})`} />
+        <rect width="100%" height="100%" filter={`url(#mv-grain-${uid}-${seed})`} />
       </svg>
     </AbsoluteFill>
   );

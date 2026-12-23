@@ -1,6 +1,7 @@
 'use client';
 
 import Image from 'next/image';
+import { displayChapterTitle } from '@/lib/story-chapters';
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 import type { LaunchLanguage } from '@memorialvideo/contracts';
@@ -33,7 +34,9 @@ export function LifeStoryPanel({
   locale: LaunchLanguage;
 }) {
   const router = useRouter();
-  const [rows, setRows] = useState(chapters);
+  const [rows, setRows] = useState(() =>
+    chapters.map((c) => ({ ...c, title: displayChapterTitle(c.title, locale) })),
+  );
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
@@ -66,7 +69,7 @@ export function LifeStoryPanel({
       <Card soft className="!p-7">
         <h3 className="serif text-[28px] m-0 mb-2">{creatorT(locale, 'creator.story.emptyTitle')}</h3>
         <p className="text-[color:var(--muted)] mb-4">{creatorT(locale, 'creator.story.emptyBody')}</p>
-        <Button href="/memories">{creatorT(locale, 'creator.story.addMemories')}  ↗</Button>
+        <Button href="/memories">{creatorT(locale, 'creator.story.addMemories')}</Button>
       </Card>
     );
   }
@@ -95,14 +98,17 @@ export function LifeStoryPanel({
                 <div>
                   <div className="text-[12px] font-bold text-[color:var(--accent)]">{c.id}</div>
                   <input
+                    aria-label={creatorT(locale, 'creator.story.chapterTitleAria').replace('{n}', c.id)}
                     className="field !min-h-[40px] !px-0 !bg-transparent serif text-[22px]"
                     value={c.title}
                     onChange={(e) => rename(c.id, e.target.value)}
                     maxLength={120}
                   />
-                  <div className="text-[13px] text-[color:var(--muted)]">
-                    {c.memoryIds.length} memories
-                    {c.yearHint ? ` · from ${c.yearHint}` : ''}
+                  <div className="text-[14px] text-[color:var(--muted)]">
+                    {c.memoryIds.length === 1
+                      ? creatorT(locale, 'creator.header.memoriesOne')
+                      : creatorT(locale, 'creator.header.memories').replace('{count}', String(c.memoryIds.length))}
+                    {c.yearHint ? ` · ${creatorT(locale, 'creator.story.fromYear').replace('{year}', c.yearHint)}` : ''}
                   </div>
                 </div>
               </div>
@@ -113,21 +119,21 @@ export function LifeStoryPanel({
           {creatorT(locale, 'creator.story.save')}
         </Button>
         {error ? (
-          <p className="text-[13px] text-[color:var(--accent)] mt-3" role="alert">
+          <p className="text-[14px] text-[color:var(--accent)] mt-3" role="alert">
             {error}
           </p>
         ) : null}
         {saved ? (
-          <p className="text-[13px] text-[color:var(--muted)] mt-3">{creatorT(locale, 'creator.story.saved')}</p>
+          <p className="text-[14px] text-[color:var(--muted)] mt-3">{creatorT(locale, 'creator.story.saved')}</p>
         ) : null}
       </Card>
       <Card soft className="!p-6">
         <h3 className="serif text-[29px] m-0 mb-3">{creatorT(locale, 'creator.story.intelligenceTitle')}</h3>
         <p className="text-[color:var(--muted)] mb-5">{creatorT(locale, 'creator.story.intelligenceBody')}</p>
         <Button href="/film/creating" className="btn-block">
-          {creatorT(locale, 'creator.story.arrange')}  ↗
+          {creatorT(locale, 'creator.story.arrange')}
         </Button>
-        <p className="text-[12px] text-[color:var(--muted)] mt-5 mb-0">Everything can be changed later.</p>
+        <p className="text-[12px] text-[color:var(--muted)] mt-5 mb-0">{creatorT(locale, 'creator.lifeStory.later')}</p>
       </Card>
     </div>
   );

@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 import type { LaunchLanguage } from '@memorialvideo/contracts';
 import { Button } from '@/components/ui';
-import { creatorT } from '@/lib/creator-ui-messages';
+import { creatorT, type CreatorUiKey } from '@/lib/creator-ui-messages';
 
 type DownloadPlan = {
   canDownloadMp4: boolean;
@@ -30,23 +30,17 @@ type CeremonyPackPlan = {
   reason: string;
 };
 
-function familyDownloadReason(reason: string): string {
-  switch (reason) {
-    case 'ready':
-      return 'Verified 1080p film is ready to download.';
-    case 'memorial_pack_required':
-      return 'Unlock Memorial Pack to download the ceremony film.';
-    case 'final_ready_required':
-      return 'Finish a verified final film before downloading.';
-    case 'readiness_blocking':
-      return 'Clear blocking readiness items before the venue pack unlocks.';
-    case 'no_timeline':
-      return 'Create the first film before downloading.';
-    default:
-      return reason.includes('TimelineContract') || reason.includes('AudioMix')
-        ? 'The film is not ready to download yet.'
-        : reason;
-  }
+const DOWNLOAD_REASON_KEYS: Record<string, CreatorUiKey> = {
+  ready: 'creator.shareDl.ready',
+  memorial_pack_required: 'creator.shareDl.needsPack',
+  final_ready_required: 'creator.shareDl.needsFinal',
+  readiness_blocking: 'creator.shareDl.blocked',
+  pack_unavailable_hosted: 'creator.shareDl.packMissing',
+  no_timeline: 'creator.shareDl.needsFirst',
+};
+
+function familyDownloadReason(reason: string, locale: LaunchLanguage = 'en'): string {
+  return creatorT(locale, DOWNLOAD_REASON_KEYS[reason] ?? 'creator.shareDl.notReady');
 }
 
 /**
@@ -84,10 +78,10 @@ export function ShareDownloadPanel({
         const body = (await response.json().catch(() => ({}))) as { error?: string };
         setError(
           body.error === 'no_entitlement'
-            ? 'Memorial Pack is required for private viewing links.'
+            ? creatorT(locale, 'creator.shareDl.err.needsPack')
             : body.error === 'no_timeline'
-              ? 'Publish a first film before sharing a private screening.'
-              : 'Could not create a private link.',
+              ? creatorT(locale, 'creator.shareDl.err.needsFilm')
+              : creatorT(locale, 'creator.shareDl.err.create'),
         );
         return;
       }
@@ -99,11 +93,7 @@ export function ShareDownloadPanel({
         note: string;
       };
       setActionUrl(body.actionUrl);
-      setNote(
-        body.note.includes('TimelineContract')
-          ? 'Private screening link created. The verified 1080p download unlocks after a ready final film.'
-          : body.note,
-      );
+      setNote(creatorT(locale, 'creator.shareDl.created'));
       setShares((prev) => [
         {
           id: body.shareId,
@@ -125,7 +115,7 @@ export function ShareDownloadPanel({
       await navigator.clipboard.writeText(actionUrl);
       setCopied(true);
     } catch {
-      setError('Could not copy — select the link and copy manually.');
+      setError(creatorT(locale, 'creator.shareDl.err.copy'));
     }
   }
 
@@ -137,7 +127,7 @@ export function ShareDownloadPanel({
         body: JSON.stringify({ action: 'revoke', shareId }),
       });
       if (!response.ok) {
-        setError('Could not revoke that link.');
+        setError(creatorT(locale, 'creator.shareDl.err.revoke'));
         return;
       }
       setShares((prev) =>
@@ -164,15 +154,15 @@ export function ShareDownloadPanel({
           />
         ) : (
           <div className="bg-[color:var(--primary)] text-white rounded-[8px] px-5 py-5">
-            <div className="serif text-[37px] leading-none">Ready for the service</div>
+            <div className="serif text-[37px] leading-none">{creatorT(locale, 'creator.shareDl.readyTitle')}</div>
           </div>
         )}
         <p className="text-[14px] text-[color:var(--muted)] mt-5 mb-5">
-          Venue pack · Widescreen 16:9 · 1080p when verified
+          {creatorT(locale, 'creator.shareDl.packMeta')}
         </p>
         <div className="mb-5">
           <h3 className="serif text-[23px] m-0 mb-2">{creatorT(locale, 'creator.share.ceremonyPack')}</h3>
-          <p className="text-[13px] text-[color:var(--muted)] mb-3">
+          <p className="text-[14px] text-[color:var(--muted)] mb-3">
             {ceremonyPack.canBuild
               ? creatorT(locale, 'creator.share.ceremonyPackReady')
               : creatorT(locale, 'creator.share.ceremonyPackBlocked')}
@@ -197,11 +187,11 @@ export function ShareDownloadPanel({
           </Button>
         )}
         <p className="text-[12px] text-[color:var(--muted)] mt-3 mb-0">
-          {familyDownloadReason(download.reason)}
+          {familyDownloadReason(download.reason, locale)}
         </p>
         {download.staleFinal ? (
           <p
-            className="text-[13px] text-[color:var(--accent)] mt-2 mb-0"
+            className="text-[14px] text-[color:var(--accent)] mt-2 mb-0"
             data-testid="ceremony-render-stale"
             role="status"
           >
@@ -243,10 +233,10 @@ export function ShareDownloadPanel({
           </div>
           <div className="flex flex-wrap gap-3 mb-4">
             <Button onClick={createShare} disabled={pending || !entitlementActive} variant="secondary">
-              {pending ? creatorT(locale, 'creator.music.working') : `${creatorT(locale, 'creator.share.createLink')}  ↗`}
+              {pending ? creatorT(locale, 'creator.music.working') : `${creatorT(locale, 'creator.share.createLink')}`}
             </Button>
             <Button variant="ghost" onClick={copyLink} disabled={!actionUrl}>
-              {copied ? creatorT(locale, 'creator.share.copied') : `${creatorT(locale, 'creator.share.copy')}  ↗`}
+              {copied ? creatorT(locale, 'creator.share.copied') : `${creatorT(locale, 'creator.share.copy')}`}
             </Button>
           </div>
           {note ? <p className="text-[12px] text-[color:var(--muted)] mb-3">{note}</p> : null}
@@ -256,7 +246,7 @@ export function ShareDownloadPanel({
             </p>
           ) : null}
           {shares.length > 0 ? (
-            <ul className="list-none p-0 m-0 grid gap-2 text-[13px] text-[color:var(--muted)] mb-0">
+            <ul className="list-none p-0 m-0 grid gap-2 text-[14px] text-[color:var(--muted)] mb-0">
               {shares.map((share) => (
                 <li key={share.id} className="flex flex-wrap justify-between gap-3 items-center min-w-0">
                   <span>

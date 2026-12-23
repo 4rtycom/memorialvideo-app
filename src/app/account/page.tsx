@@ -1,11 +1,14 @@
 import { AccountPanel } from '@/components/AccountPanel';
 import { AppShell } from '@/components/AppShell';
-import { Button, Eyebrow, Hero, Lede } from '@/components/ui';
+import { PageHeader } from '@/components/PageHeader';
+import { Button } from '@/components/ui';
 import { creatorT } from '@/lib/creator-ui-messages';
 import { AuthRequiredError, readAccountSession, withRequestOwner } from '@/server/account-session';
 import { resolveCreatorLocaleWithTribute } from '@/server/locale';
 import { loadActiveTribute, readActiveTributeId } from '@/server/session';
 import { listTributeSummaries } from '@/server/store';
+
+export const metadata = { title: 'Account' };
 
 export default async function AccountPage() {
   const signedIn = Boolean(await readAccountSession());
@@ -34,9 +37,11 @@ export default async function AccountPage() {
       footerTitle={creatorT(locale, 'creator.account.footer')}
       footerBody=""
     >
-      <Eyebrow>{creatorT(locale, 'creator.account.eyebrow')}</Eyebrow>
-      <Hero>{creatorT(locale, 'creator.account.hero')}</Hero>
-      <Lede>{creatorT(locale, 'creator.account.lede')}</Lede>
+      <PageHeader
+        title={creatorT(locale, 'creator.account.hero')}
+        note={creatorT(locale, 'creator.account.lede')}
+        initial="✦"
+      />
       <div className="mb-6">
         {signedIn ? (
           <form action="/api/auth/sign-out" method="post">
@@ -45,7 +50,14 @@ export default async function AccountPage() {
             </Button>
           </form>
         ) : (
-          <Button href="/sign-in">{creatorT(locale, 'creator.account.signIn')}</Button>
+          <div className="grid gap-3">
+            <p className="m-0 text-[15px] text-[color:var(--muted)]">
+              {creatorT(locale, 'creator.account.signInHint')}
+            </p>
+            <div>
+              <Button href="/sign-in">{creatorT(locale, 'creator.account.signIn')}</Button>
+            </div>
+          </div>
         )}
       </div>
       <AccountPanel initialTributes={rows} locale={locale} />

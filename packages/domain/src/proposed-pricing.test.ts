@@ -5,33 +5,30 @@ import {
   PRICING_OWNER_SIGNOFF,
   PROPOSED_CONSUMER_PLANS,
   approvedPackCheckoutBlock,
+  normalizeConsumerPackId,
   proposedPlanById,
   proposedPlansPurchasable,
 } from './proposed-pricing';
 
-describe('approved consumer packs', () => {
-  it('records Glenn’s 2026-10-27 corrected figures and marks packs purchasable in domain', () => {
-    expect(PRICING_OWNER_SIGNOFF).toEqual({
-      date: '2026-10-27',
-      owner: 'Glenn',
-      status: 'approved',
-    });
-    expect(PROPOSED_CONSUMER_PLANS.map((plan) => plan.amountEur)).toEqual([29, 49, 79]);
-    expect(PROPOSED_CONSUMER_PLANS.map((plan) => plan.filmMinutes)).toEqual([10, 20, 40]);
-    expect(PROPOSED_CONSUMER_PLANS.map((plan) => plan.uploadCap)).toEqual([120, 250, 500]);
-    expect(PROPOSED_CONSUMER_PLANS.map((plan) => plan.displayName)).toEqual([
-      'Memorial Tribute',
-      'Life Story',
-      'Forever Legacy',
-    ]);
+describe('approved consumer offer', () => {
+  it('sells exactly one product at €49 with 30 minutes of film', () => {
+    expect(PRICING_OWNER_SIGNOFF.status).toBe('approved');
+    expect(PROPOSED_CONSUMER_PLANS).toHaveLength(1);
+    const [plan] = PROPOSED_CONSUMER_PLANS;
+    expect(plan).toMatchObject({ id: 'life-story', amountEur: 49, filmMinutes: 30, purchasable: true });
+    expect(PACKAGE_KEYS).not.toContain(plan!.id);
+    expect(approvedPackCheckoutBlock(plan!.id)).toBeNull();
     expect(proposedPlansPurchasable()).toBe(true);
-    for (const plan of PROPOSED_CONSUMER_PLANS) {
-      expect(plan.purchasable).toBe(true);
-      expect(PACKAGE_KEYS).not.toContain(plan.id);
-      expect(approvedPackCheckoutBlock(plan.id)).toBeNull();
-    }
-    expect(proposedPlanById('life-story')?.uploadCap).toBe(250);
-    expect(proposedPlanById('not-a-plan')).toBeUndefined();
+    expect(proposedPlanById('memorial-tribute')).toBeUndefined();
+    expect(proposedPlanById('forever-legacy')).toBeUndefined();
     expect(approvedPackCheckoutBlock('ceremony')).toBeNull();
+  });
+
+  it('maps ids from the earlier three-pack line-up onto the single product', () => {
+    expect(normalizeConsumerPackId('memorial-tribute')).toBe('life-story');
+    expect(normalizeConsumerPackId('life-story')).toBe('life-story');
+    expect(normalizeConsumerPackId('forever-legacy')).toBe('life-story');
+    expect(normalizeConsumerPackId('not-a-plan')).toBeNull();
+    expect(normalizeConsumerPackId(undefined)).toBeNull();
   });
 });

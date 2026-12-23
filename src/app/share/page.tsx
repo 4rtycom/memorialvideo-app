@@ -1,18 +1,18 @@
 import { DEFAULT_FPS, formatTimelineClock, secondsToFrames } from '@memorialvideo/contracts';
+import { PageHeader } from '@/components/PageHeader';
 import { AppShell } from '@/components/AppShell';
 import { CeremonyChecklistPanel } from '@/components/CeremonyChecklistPanel';
-import { CeremonyOperatorPlayer } from '@/components/CeremonyOperatorPlayer';
 import { CeremonyReadinessPanel } from '@/components/CeremonyReadinessPanel';
 import { ErrorRecovery } from '@/components/ErrorRecovery';
 import { MemorialPackPanel, type PackRecommendationView } from '@/components/MemorialPackPanel';
-import { MoreControlDisclosure } from '@/components/MoreControlDisclosure';
 import { RenderJobPanel } from '@/components/RenderJobPanel';
 import { ShareDownloadPanel } from '@/components/ShareDownloadPanel';
-import { Button, Eyebrow, Hero, Lede } from '@/components/ui';
+import { Button } from '@/components/ui';
 import { creatorT } from '@/lib/creator-ui-messages';
-import { shellProject } from '@/lib/tribute-view';
+import { mediaBackend } from '@/server/object-storage';
+import { shellProject, coverPhotos, forNameLine } from '@/lib/tribute-view';
 import { planCeremonyPackWithReadiness } from '@/server/ceremony-pack-local';
-import { creatorEnv, isLocalCreatorEnv } from '@/server/env';
+import { isLocalCreatorEnv } from '@/server/env';
 import { resolveCreatorLocaleWithTribute } from '@/server/locale';
 import { syncConsumerPackForFilmDuration } from '@/server/pack-duration-local';
 import { planDownloadFromJobs, summarizeRenderJobs } from '@/server/render';
@@ -20,14 +20,19 @@ import { loadActiveTribute } from '@/server/session';
 import { summarizeShareList } from '@/server/share-list';
 import { entitlementView } from '@/server/store';
 import { isStripeMemorialPackConfigured } from '@/server/stripe-checkout';
-import { parseTimelineContract } from '@memorialvideo/contracts';
+import { pageTitle } from '@/server/page-title';
+
+
+export async function generateMetadata() {
+  return pageTitle('creator.nav.share');
+}
 
 export default async function SharePage() {
   const active = await loadActiveTribute();
   const synced = active ? await syncConsumerPackForFilmDuration(active.publicId) : null;
   const tribute = synced?.tribute ?? active;
   const locale = await resolveCreatorLocaleWithTribute(tribute?.locale ?? null);
-  const shell = shellProject(tribute);
+  const shell = shellProject(tribute, locale);
   const entitlement = entitlementView(tribute);
   const localFulfillAllowed = isLocalCreatorEnv();
   const stripeConfigured = isStripeMemorialPackConfigured();
@@ -38,9 +43,6 @@ export default async function SharePage() {
   const watchPath = tribute
     ? `Private link for ${tribute.displayName}`
     : 'Create a tribute to share a private screening';
-  const timeline = tribute?.timeline ? parseTimelineContract(tribute.timeline) : null;
-  const speechPauses = tribute?.musicDirectorPlan?.speechPauses ?? [];
-  const origin = creatorEnv().NEXT_PUBLIC_APP_URL;
   const packRecommendation: PackRecommendationView | null = synced
     ? {
         selectedPlanId: synced.view.recommendation.selectedPlanId,
@@ -81,12 +83,17 @@ export default async function SharePage() {
       title={shell.title}
       ownerInitial={shell.ownerInitial}
       locale={locale}
-      footerTitle="A beautiful film, ready for the service."
+      footerTitle={creatorT(locale, 'creator.shareDl.footerTitle')}
       footerBody=""
     >
-      <Eyebrow>{creatorT(locale, 'creator.share.eyebrow')}</Eyebrow>
-      <Hero>{creatorT(locale, 'creator.share.hero')}</Hero>
-      <Lede>{creatorT(locale, 'creator.share.lede')}</Lede>
+      <PageHeader
+        title={creatorT(locale, 'creator.share.hero')}
+        subtitle={forNameLine(tribute, locale)}
+        note={creatorT(locale, 'creator.share.lede')}
+        photos={coverPhotos(tribute)}
+        initial={tribute?.displayName.slice(0, 1)}
+        tone="light"
+      />
 
       {tribute ? (
         <>
@@ -102,14 +109,9 @@ export default async function SharePage() {
           <div className="card !p-7 mt-5">
             <CeremonyChecklistPanel initial={tribute.ceremonyChecklist} locale={locale} />
           </div>
-          <CeremonyOperatorPlayer
-            timeline={timeline}
-            origin={origin}
-            speechPauses={speechPauses}
-          />
           <div className="mb-5">
             <Button href="/ceremony" variant="secondary">
-              Open full Ceremony Player
+              {creatorT(locale, 'creator.film.ceremonyTitle')}
             </Button>
           </div>
           <MemorialPackPanel
@@ -120,24 +122,24 @@ export default async function SharePage() {
             locale={locale}
             packRecommendation={packRecommendation}
           />
-          <MoreControlDisclosure locale={locale} className="mt-5">
-            <RenderJobPanel initialJobs={jobs} />
-          </MoreControlDisclosure>
+          <div className="mt-5">
+            <RenderJobPanel initialJobs={jobs} hosted={mediaBackend() === 'supabase' || !isLocalCreatorEnv()} locale={locale} />
+          </div>
         </>
       ) : (
         <ErrorRecovery
-          label="EMPTY WORKSPACE"
-          title="Create a tribute first"
-          body="Then prepare the venue pack and take the film to the funeral service."
+          label={creatorT(locale, 'creator.common.emptyLabel')}
+          title={creatorT(locale, 'creator.share.emptyTitle')}
+          body={creatorT(locale, 'creator.share.emptyBody')}
           primaryHref="/setup"
-          primaryLabel="Begin setup  ↗"
+          primaryLabel={creatorT(locale, 'creator.common.beginSetup')}
           secondaryHref="/workspace"
-          secondaryLabel="Open workspace"
+          secondaryLabel={creatorT(locale, 'creator.home.openWorkspace')}
           tone="success"
         />
       )}
       {!tribute ? null : !entitlement.active ? (
-        <p className="text-[13px] text-[color:var(--muted)] mt-4">
+        <p className="text-[14px] text-[color:var(--muted)] mt-4">
           <Button href="/share" variant="ghost">
             Refresh after Memorial Pack
           </Button>

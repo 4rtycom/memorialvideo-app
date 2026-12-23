@@ -1,5 +1,5 @@
-import type { AssetUiStatus } from '@memorialvideo/domain';
-import { mapAssetStatusToUi } from '@memorialvideo/domain';
+import type { AssetUiStatus } from '@memorialvideo/domain/client';
+import { mapAssetStatusToUi } from '@memorialvideo/domain/client';
 
 /** Creator Memory Library filters (ingest-focused; analysis filters wait on Supabase). */
 export const CREATOR_LIBRARY_FILTERS = [

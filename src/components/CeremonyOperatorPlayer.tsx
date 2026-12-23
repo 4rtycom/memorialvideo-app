@@ -1,6 +1,10 @@
 'use client';
 
-import type { CeremonySpeechPause, TimelineContract } from '@memorialvideo/contracts';
+import type {
+  CeremonySpeechPause,
+  LaunchLanguage,
+  TimelineContract,
+} from '@memorialvideo/contracts';
 import { CeremonyPlayer } from '@/components/CeremonyPlayer';
 
 /**
@@ -10,12 +14,23 @@ export function CeremonyOperatorPlayer({
   timeline,
   origin,
   speechPauses = [],
+  serviceSongOrder,
+  locale = 'en',
 }: {
+  locale?: LaunchLanguage;
   timeline: TimelineContract | null;
   origin: string;
   speechPauses?: readonly CeremonySpeechPause[] | null;
+  serviceSongOrder?: readonly string[];
 }) {
   return (
-    <CeremonyPlayer timeline={timeline} origin={origin} speechPauses={speechPauses} compact />
+    <CeremonyPlayer
+      timeline={timeline}
+      origin={origin}
+      speechPauses={speechPauses}
+      serviceSongOrder={serviceSongOrder}
+      compact
+      locale={locale}
+    />
   );
 }

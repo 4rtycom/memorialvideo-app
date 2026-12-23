@@ -1,4 +1,4 @@
-import type { AutosaveUiState } from '@memorialvideo/domain';
+import type { AutosaveUiState } from '@memorialvideo/domain/client';
 import type { CreatorUiKey } from '@/lib/creator-ui-messages';
 
 /** Shell top-bar save indicator — never claims "saved" without an acknowledged write. */
@@ -99,7 +99,7 @@ export async function probeShellPersistence(
   fetchImpl: typeof fetch = fetch,
 ): Promise<Extract<ShellSaveState, 'idle' | 'unavailable' | 'offline'>> {
   try {
-    const response = await fetchImpl('/api/health/ready', { cache: 'no-store' });
+    const response = await fetchImpl('/api/health/storage', { cache: 'no-store' });
     if (!response.ok) {
       return 'offline';
     }

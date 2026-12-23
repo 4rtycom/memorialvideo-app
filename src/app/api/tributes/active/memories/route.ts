@@ -2,14 +2,22 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { memoryView } from '@/server/ingest';
 import { loadActiveTribute } from '@/server/session';
-import { addMemory, advanceIngestJobs, getTribute } from '@/server/store';
+import { deleteMediaFile } from '@/server/media-storage';
+import { deleteObject, mediaBackend } from '@/server/object-storage';
+import { allowRequest } from '@/server/rate-limit';
+import { addMemory, advanceIngestJobs, getTribute, MAX_MEMORIES_PER_TRIBUTE, removeMemory } from '@/server/store';
 
 export const runtime = 'nodejs';
 
 const bodySchema = z.object({
   title: z.string().trim().min(1).max(160),
   year: z.string().max(16).optional(),
-  imagePath: z.string().max(240).optional(),
+  // Only bundled sample images; anything else (including `..` segments) is refused.
+  imagePath: z
+    .string()
+    .max(240)
+    .regex(/^\/fixtures\/[A-Za-z0-9][A-Za-z0-9._-]*$/)
+    .optional(),
   filename: z.string().max(120).optional(),
 });
 
@@ -53,6 +61,9 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'invalid_body' }, { status: 400 });
   }
 
+  if (active.memories.length >= MAX_MEMORIES_PER_TRIBUTE) {
+    return NextResponse.json({ error: 'memory_limit' }, { status: 409 });
+  }
   const memory = await addMemory(active.publicId, parsed.data);
   if (!memory) {
     return NextResponse.json({ error: 'not_found' }, { status: 404 });
@@ -68,4 +79,29 @@ export async function POST(request: Request) {
     },
     { status: 201 },
   );
+}
+
+/** Owner removes one memory (and its scenes in the current film). */
+export async function DELETE(request: Request) {
+  const active = await loadActiveTribute();
+  if (!active) {
+    return NextResponse.json({ error: 'no_active_tribute' }, { status: 404 });
+  }
+  if (!allowRequest(`memory-remove:${active.publicId}`, 60)) {
+    return NextResponse.json({ error: 'rate_limited' }, { status: 429 });
+  }
+  const memoryId = new URL(request.url).searchParams.get('id') ?? '';
+  if (!/^[A-Za-z0-9_-]{8,80}$/.test(memoryId)) {
+    return NextResponse.json({ error: 'invalid_id' }, { status: 400 });
+  }
+  const result = await removeMemory(active.publicId, memoryId);
+  if (!result.ok) {
+    return NextResponse.json({ error: result.reason }, { status: 404 });
+  }
+  // Remove the stored file too; the daily orphan sweep catches anything this misses.
+  await deleteMediaFile(active.publicId, memoryId).catch(() => undefined);
+  if (mediaBackend() === 'supabase') {
+    await deleteObject(active.publicId, memoryId).catch(() => undefined);
+  }
+  return NextResponse.json({ removed: memoryId, removedScenes: result.removedScenes });
 }

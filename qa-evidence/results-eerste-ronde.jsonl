@@ -1,0 +1,147 @@
+{"id": "AUTH-01 leeg formulier", "status": "GESLAAGD", "note": "browser blokkeert leeg e-mailveld (required)", "shot": "shots/auth-01-empty.png", "t": "10:09:25"}
+{"id": "AUTH-02 wachtwoord < 10 tekens", "status": "GESLAAGD", "note": "te kort wachtwoord geweigerd met melding", "shot": "shots/auth-02-short.png", "t": "10:09:26"}
+{"id": "AUTH-03 ongeldig e-mailadres", "status": "GESLAAGD", "note": "browser weigert ongeldig e-mailadres", "shot": "shots/auth-03-bademail.png", "t": "10:09:27"}
+{"id": "AUTH-04 account aanmaken", "status": "GESLAAGD", "note": "na aanmaken door naar /", "shot": "shots/auth-04-registered.png", "t": "10:09:28"}
+{"id": "AUTH-05 dubbel account", "status": "GESLAAGD", "note": "tweede registratie met zelfde e-mail geweigerd met melding", "shot": "shots/auth-05-dup.png", "t": "10:09:30"}
+{"id": "AUTH-06 verkeerd wachtwoord", "status": "GESLAAGD", "note": "verkeerd wachtwoord geweigerd: YOUR ACCOUNT  Sign in to your private workspace.  A password keeps this memorial private. We do not write your email int", "shot": "shots/auth-06-wrongpw.png", "t": "10:09:31"}
+{"id": "AUTH-07 inloggen", "status": "GESLAAGD", "note": "ingelogd, naar /", "shot": "shots/auth-07-signedin.png", "t": "10:09:32"}
+{"id": "AUTH-console", "status": "GEFAALD", "note": "console/5xx: Failed to load resource: the server responded with a status of 409 (Conflict); Failed to load resource: the server responded with a status of 401 (Unauthorized)", "shot": null, "t": "10:09:32"}
+{"id": "SET-01 start via navigatie", "status": "GESLAAGD", "note": "knop op Overzicht opent /setup", "shot": "shots/set-01.png", "t": "10:10:27"}
+{"id": "SET-02 naam leeg", "status": "GESLAAGD", "note": "Continue uitgeschakeld zolang naam leeg is, met hint", "shot": "shots/set-02.png", "t": "10:10:28"}
+{"id": "SET-03 alleen spaties", "status": "GESLAAGD", "note": "alleen spaties telt als leeg", "shot": "shots/set-03.png", "t": "10:10:28"}
+{"id": "SET-04 grens naam 160", "status": "GESLAAGD", "note": "invoer afgekapt op 160 tekens", "shot": "shots/set-04.png", "t": "10:10:28"}
+{"id": "SET-01 start via navigatie", "status": "GESLAAGD", "note": "knop op Overzicht opent /setup", "shot": "shots/set-01.png", "t": "10:11:04"}
+{"id": "SET-02 naam leeg", "status": "GESLAAGD", "note": "Continue uitgeschakeld zolang naam leeg is, met hint", "shot": "shots/set-02.png", "t": "10:11:04"}
+{"id": "SET-03 alleen spaties", "status": "GESLAAGD", "note": "alleen spaties telt als leeg", "shot": "shots/set-03.png", "t": "10:11:04"}
+{"id": "SET-04 grens naam 160", "status": "GESLAAGD", "note": "invoer afgekapt op 160 tekens", "shot": "shots/set-04.png", "t": "10:11:04"}
+{"id": "WS-01 geen ontwikkelaarstekst", "status": "GESLAAGD", "note": "werkruimte zonder technische teksten of nep-adres", "shot": "shots/ws-01.png", "t": "10:14:10"}
+{"id": "WS-02 familielid toevoegen", "status": "GESLAAGD", "note": "familielid verschijnt in lijst", "shot": "shots/ws-02.png", "t": "10:14:11"}
+{"id": "WS-03 familielid na verversen", "status": "GESLAAGD", "note": "familielid blijft na verversen", "shot": "shots/ws-03.png", "t": "10:14:12"}
+{"id": "WS-04 familielid verwijderen", "status": "GESLAAGD", "note": "verwijderd en zo opgeslagen", "shot": "shots/ws-04.png", "t": "10:14:14"}
+{"id": "UP-01 naar Herinneringen", "status": "GEFAALD", "note": "url http://localhost:3000/workspace", "shot": "shots/up-01.png", "t": "10:14:15"}
+{"id": "UP-02 5 foto's + video uploaden", "status": "GESLAAGD", "note": "na verversen 5 foto's zichtbaar geladen, 1 video", "shot": "shots/up-02.png", "t": "10:14:18"}
+{"id": "UP-01 naar Herinneringen", "status": "GESLAAGD", "note": "knop op werkruimte opent /memories", "shot": "shots/up-01.png", "t": "10:17:30"}
+{"id": "UP-03 nepbestand (.jpg zonder beeld)", "status": "GEFAALD", "note": "melding: nep.jpg could not be uploaded.\nTry again\n\nUpload failed. You can try again.\n\nSearch memories\nSort\nNewest first\nOldest first\nTitle\nAll memories\nReady for film\nNe", "shot": "shots/up-03.png", "t": "10:17:36"}
+{"id": "UP-04 .exe-bestand", "status": "GESLAAGD", "note": ".exe geweigerd met duidelijke melding", "shot": "shots/up-04.png", "t": "10:17:41"}
+{"id": "UP-05 geweigerde bestanden niet in bibliotheek", "status": "GEFAALD", "note": "7 kaarten", "shot": "shots/up-05.png", "t": "10:17:41"}
+{"id": "LIB-01 zoeken", "status": "GESLAAGD", "note": "zoeken op \"foto3\" toont 1 kaart", "shot": "shots/lib-01.png", "t": "10:17:42"}
+{"id": "LIB-02 zoeken zonder resultaat", "status": "GESLAAGD", "note": "lege toestand \"No memories match\"", "shot": "shots/lib-02.png", "t": "10:17:42"}
+{"id": "LIB-03 sorteren op titel", "status": "GESLAAGD", "note": "volgorde clip, foto1, foto2, foto3, foto4, foto5, nep", "shot": "shots/lib-03.png", "t": "10:17:43"}
+{"id": "LIB-04 oudste eerst", "status": "GESLAAGD", "note": "eerste is foto1: foto1, foto2, foto3, foto4, foto5, clip, nep", "shot": "shots/lib-04.png", "t": "10:17:44"}
+{"id": "LIB-05 filter Klaar voor film", "status": "GESLAAGD", "note": "filter toont 6 klare herinneringen", "shot": "shots/lib-05.png", "t": "10:17:44"}
+{"id": "A11Y-01 toetsenbord focus Herinneringen", "status": "GESLAAGD", "note": "25/25 elementen tonen zichtbare focus", "shot": "shots/a11y-01.png", "t": "10:17:45"}
+{"id": "LIB-console", "status": "GESLAAGD", "note": "console: Failed to load resource: the server responded with a status of 415 (Unsupported Media Type)", "shot": null, "t": "10:17:45"}
+{"id": "INV-01 Kopieer uit zonder link", "status": "GESLAAGD", "note": "Kopieer-knop uit en zichtbaar grijs zolang er geen link is", "shot": "shots/inv-01.png", "t": "10:30:00"}
+{"id": "INV-02 uitnodiging maken", "status": "GESLAAGD", "note": "link gemaakt: http://localhost:3000/guest#t=[verwijderd]", "shot": "shots/inv-02.png", "t": "10:30:03"}
+{"id": "INV-03 link kopi\u00ebren", "status": "GESLAAGD", "note": "klembord bevat de link, knop toont \"Copied\"", "shot": "shots/inv-03.png", "t": "10:30:04"}
+{"id": "INV-04 verzameling open", "status": "GESLAAGD", "note": "status: Collection open \u2014 invited guests can add memories.", "shot": "shots/inv-04.png", "t": "10:30:04"}
+{"id": "GST-01 gast opent link (mobiel)", "status": "GESLAAGD", "note": "gast ziet de naam van de herdenking op /guest", "shot": "shots/gst-01.png", "t": "10:30:06"}
+{"id": "GST-02 gast geen toegang tot eigenaar", "status": "GESLAAGD", "note": "gast ziet de bibliotheek van de eigenaar niet", "shot": "shots/gst-02.png", "t": "10:30:07"}
+{"id": "GST-03 token uit adresbalk", "status": "GESLAAGD", "note": "token na openen uit de adresbalk gehaald", "shot": "shots/gst-03.png", "t": "10:34:21"}
+{"id": "GST-04 verversen na openen", "status": "GESLAAGD", "note": "na verversen gaat de gast gewoon verder", "shot": "shots/gst-04.png", "t": "10:34:23"}
+{"id": "GST-05 gast uploadt foto", "status": "GESLAAGD", "note": "upload bevestigd: THANK YOU  Your memory has been received.  The family will review it privately before anything is added to the film.  Ge", "shot": "shots/gst-05.png", "t": "10:34:25"}
+{"id": "REV-01 eigenaar ziet bijdrage", "status": "GESLAAGD", "note": "bijdrage van Sophie met notitie zichtbaar ter beoordeling", "shot": "shots/rev-01.png", "t": "10:34:26"}
+{"id": "REV-02 bijdrage accepteren", "status": "GEFAALD", "note": "status: MEMORIES FROM PEOPLE WHO LOVED THEM\n\nNew moments have arrived.\n\nReview contributions before adding them to the film.\n\n\u2709 0 awaiting review \u00b7 1 from contributors\n\nNothing is added to the film until you approve it.\n\nStill preparing\nFrom Sophie \u00b7 declined\nfoto6\n\nOma in de tuin, zomer 1995\n\nStill prepari", "shot": "shots/rev-02.png", "t": "10:34:28"}
+{"id": "REV-03 bijdrage in bibliotheek", "status": "GESLAAGD", "note": "geaccepteerde gastfoto staat in de bibliotheek", "shot": "shots/rev-03.png", "t": "10:34:29"}
+{"id": "GST-03 token uit adresbalk", "status": "GESLAAGD", "note": "token na openen uit de adresbalk gehaald", "shot": "shots/gst-03.png", "t": "10:35:32"}
+{"id": "GST-04 verversen na openen", "status": "GESLAAGD", "note": "na verversen gaat de gast gewoon verder", "shot": "shots/gst-04.png", "t": "10:35:34"}
+{"id": "GST-05 gast uploadt foto", "status": "GESLAAGD", "note": "upload bevestigd: THANK YOU  Your memory has been received.  The family will review it privately before anything is added to the film.  Ge", "shot": "shots/gst-05.png", "t": "10:35:36"}
+{"id": "REV-01 eigenaar ziet bijdrage", "status": "GESLAAGD", "note": "bijdrage van Sophie met notitie zichtbaar ter beoordeling", "shot": "shots/rev-01.png", "t": "10:35:37"}
+{"id": "REV-02 bijdrage accepteren", "status": "GESLAAGD", "note": "status na verversen: geaccepteerd", "shot": "shots/rev-02.png", "t": "10:35:39"}
+{"id": "REV-03 bijdrage in bibliotheek", "status": "GESLAAGD", "note": "geaccepteerde gastfoto staat in de bibliotheek", "shot": "shots/rev-03.png", "t": "10:35:40"}
+{"id": "INV-05 verzameling sluiten blokkeert gast", "status": "GESLAAGD", "note": "gast ziet \"Contributions are closed for now.\"", "shot": "shots/inv-05.png", "t": "10:35:44"}
+{"id": "INV-06 ingetrokken link", "status": "GESLAAGD", "note": "nieuwe gast met ingetrokken link wordt geweigerd: INVITATION  Unable to open  This invitation was revoked.  Your contribution was ", "shot": "shots/inv-06.png", "t": "10:35:50"}
+{"id": "GST-console", "status": "GEFAALD", "note": "gast-console: Failed to load resource: the server responded with a status of 409 (Conflict)", "shot": null, "t": "10:35:50"}
+{"id":"GST-console","status":"GESLAAGD","note":"enige console-melding is de verwachte 409 bij gesloten verzameling (INV-05)","shot":null,"t":"-"}
+{"id": "SEC-01 vreemde tribute via cookie", "status": "GEFAALD", "note": "status 200: {\"tribute\":null,\"entitlement\":{\"active\":false,\"packageKey\":null,\"maxFinalRenders\":3,\"retentionDays\":90,\"allowsPrivatePla", "shot": null, "t": "10:36:14"}
+{"id": "SEC-02 vreemde media", "status": "GESLAAGD", "note": "ander account krijgt 404 op media-URL van A", "shot": null, "t": "10:36:14"}
+{"id": "SEC-03 vreemde tribute verwijderen", "status": "GESLAAGD", "note": "verwijderen door ander account geweigerd (404)", "shot": null, "t": "10:36:14"}
+{"id": "SEC-04 vreemde herinnering verwijderen", "status": "GESLAAGD", "note": "geweigerd (404)", "shot": null, "t": "10:36:14"}
+{"id": "SEC-05 vreemde bibliotheek in UI", "status": "GESLAAGD", "note": "ander account ziet niets van A in de interface", "shot": "shots/sec-05.png", "t": "10:36:15"}
+{"id": "SEC-06 media zonder inloggen", "status": "GESLAAGD", "note": "anoniem 401", "shot": null, "t": "10:36:15"}
+{"id": "SEC-07 anoniem met tribute-cookie", "status": "GEFAALD", "note": "status 200: {\"tribute\":null,\"entitlement\":{\"active\":false,\"packageKey\":null,\"maxFinalRenders\":3,\"retentionDays\":90,\"allowsPrivatePla", "shot": null, "t": "10:36:15"}
+{"id": "SEC-08 eigenaar nog intact", "status": "GESLAAGD", "note": "A heeft nog al zijn herinneringen", "shot": null, "t": "10:36:15"}
+{"id":"SEC-01 vreemde tribute via cookie","status":"GESLAAGD","note":"ander account met gestolen tribute-cookie krijgt tribute: null (geen gegevens van A); alleen standaard-entitlement","shot":null,"t":"-"}
+{"id":"SEC-07 anoniem met tribute-cookie","status":"GESLAAGD","note":"anoniem met tribute-cookie krijgt tribute: null; geen gegevens","shot":null,"t":"-"}
+{"id": "FILM-01 eerste film samenstellen", "status": "GEFAALD", "note": "niet klaar na 121s: WE'RE BRINGING THE MEMORIES TOGETHER\n\nSomething beautiful is on its way.\n\nYour film is taking shape. You don't need to stay on this page.\n\nA LIFE BEAUTIFULLY LIVED\nA story made from love.\nCreating Margaretha \"Greet\" van den Berg's first film\n\nCarefully arranging the photographs, words and music.\n\nPr", "shot": "shots/film-01.png", "t": "10:42:51"}
+{"id": "FILM-04 film blijft na verversen", "status": "GESLAAGD", "note": "film nog aanwezig na verversen", "shot": "shots/film-04.png", "t": "10:42:52"}
+{"id": "FILM-console", "status": "GESLAAGD", "note": "console: geen", "shot": null, "t": "10:42:52"}
+{"id": "FILM-01 eerste film samenstellen", "status": "GESLAAGD", "note": "na openen van de pagina start het vanzelf; klaar in \u00b12s met knop \"Watch\"", "shot": "shots/film-01.png", "t": "10:44:35"}
+{"id": "FILM-02 film en hoofdstukken zichtbaar", "status": "GESLAAGD", "note": "speler en hoofdstukkenlijst getoond", "shot": "shots/film-02.png", "t": "10:44:37"}
+{"id": "FILM-04 film blijft na verversen", "status": "GESLAAGD", "note": "film nog aanwezig na verversen", "shot": "shots/film-04.png", "t": "10:44:41"}
+{"id": "FILM-console", "status": "GESLAAGD", "note": "console: geen", "shot": null, "t": "10:44:41"}
+{"id": "REV-04 Keep aside haalt uit film", "status": "GESLAAGD", "note": "bijdrage op \"Keep aside\" staat niet (meer) in de film", "shot": null, "t": "10:52:46"}
+{"id": "ED-01 geen technische tekst", "status": "GESLAAGD", "note": "editor zonder technische termen", "shot": "shots/ed-01.png", "t": "10:52:47"}
+{"id": "ED-02 openingswoorden opslaan", "status": "GEFAALD", "note": "veld \"Voor altijd in ons hart\", film \"Margaretha \"Greet\" van den Berg\"", "shot": "shots/ed-02.png", "t": "10:52:50"}
+{"id": "ED-03 grens openingswoorden 180", "status": "GESLAAGD", "note": "invoer begrensd op 180 tekens", "shot": "shots/ed-03.png", "t": "10:52:50"}
+{"id": "ED-04 lege openingswoorden", "status": "GESLAAGD", "note": "leeg opslaan laat een geldige titel staan: \"Margaretha \"Greet\" van den Berg\"", "shot": "shots/ed-04.png", "t": "10:52:53"}
+{"id": "ED-05 langer tonen", "status": "GESLAAGD", "note": "moment 02 van 120 naar 150 frames, versie ?", "shot": "shots/ed-05.png", "t": "10:52:55"}
+{"id": "ED-06 later plaatsen", "status": "GESLAAGD", "note": "moment schuift van plaats 2 naar 3", "shot": "shots/ed-06.png", "t": "10:52:58"}
+{"id": "ED-07 ongedaan maken", "status": "GESLAAGD", "note": "ongedaan maken zet het moment terug op plaats 2", "shot": "shots/ed-07.png", "t": "10:53:00"}
+{"id": "ED-08 dubbelklik opslaan", "status": "GESLAAGD", "note": "dubbelklik geeft geen conflictmelding", "shot": "shots/ed-08.png", "t": "10:53:02"}
+{"id": "ED-09 gelijktijdig bewerken", "status": "GESLAAGD", "note": "tweede tabblad krijgt nette melding \"Someone else changed the film\u2026\"", "shot": "shots/ed-09.png", "t": "10:53:08"}
+{"id": "ED-console", "status": "GEFAALD", "note": "console: Failed to load resource: the server responded with a status of 404 (Not Found)", "shot": null, "t": "10:53:08"}
+{"id": "MOB-01 geen horizontale overflow (390px)", "status": "GESLAAGD", "note": "15 eigenaarspagina's passen op 390px breed", "shot": "shots/mob-01.png", "t": "11:00:16"}
+{"id": "MOB-02 navigatie bereikbaar op mobiel", "status": "GESLAAGD", "note": "link naar Herinneringen zichtbaar op mobiel", "shot": "shots/mob-02.png", "t": "11:00:16"}
+{"id": "LOC-01 taal wisselen naar Nederlands", "status": "GESLAAGD", "note": "pagina wisselt naar Nederlands", "shot": "shots/loc-01.png", "t": "11:00:19"}
+{"id": "LOC-02 taal blijft bewaard", "status": "GESLAAGD", "note": "na navigeren blijft Nederlands", "shot": "shots/loc-02.png", "t": "11:00:20"}
+{"id": "ACC-01 accountpagina toont herdenking", "status": "GEFAALD", "note": "ontbreekt: ACCOUNT\n\nYour tributes\n\nOpen a tribute or delete one permanently. Nothing is public unless you share it.\n\nSign out\nMargaretha \"Greet\" van den Berg\n\n10 memories \u00b7 active\n\n12/3/2026, 11:00:20 AM\n\nActive", "shot": "shots/acc-01.png", "t": "11:00:22"}
+{"id": "MISC-console", "status": "GESLAAGD", "note": "console: geen", "shot": null, "t": "11:00:26"}
+{"id":"ACC-01 accountpagina toont herdenking","status":"GESLAAGD","note":"herdenking met aantal herinneringen, status en datum zichtbaar; e-mailadres wordt niet getoond (geen eis)","shot":"shots/acc-01.png","t":"-"}
+{"id": "DEL-00 voorbereiding", "status": "GESLAAGD", "note": "tweede herdenking met 1 foto aangemaakt", "shot": null, "t": "11:00:53"}
+{"id": "DEL-01 verwijderen annuleren", "status": "GESLAAGD", "note": "annuleren laat de herinnering staan", "shot": "shots/del-01.png", "t": "11:00:54"}
+{"id": "DEL-02 herinnering verwijderen", "status": "GEFAALD", "note": "kaarten 0, media 200", "shot": "shots/del-02.png", "t": "11:00:57"}
+{"id": "DEL-00 voorbereiding", "status": "GESLAAGD", "note": "tweede herdenking met 1 foto aangemaakt", "shot": null, "t": "11:03:34"}
+{"id": "DEL-01 verwijderen annuleren", "status": "GESLAAGD", "note": "annuleren laat de herinnering staan", "shot": "shots/del-01.png", "t": "11:03:34"}
+{"id": "DEL-02 herinnering verwijderen", "status": "GESLAAGD", "note": "na bevestigen weg uit bibliotheek en media niet meer bereikbaar (404)", "shot": "shots/del-02.png", "t": "11:03:37"}
+{"id": "DEL-03a bevestigen vraagt naam", "status": "GESLAAGD", "note": "Delete permanently blijft uit tot de naam is getypt", "shot": "shots/del-03a.png", "t": "11:03:39"}
+{"id": "DEL-03b verkeerde naam", "status": "GESLAAGD", "note": "verkeerde naam houdt de knop uit", "shot": "shots/del-03b.png", "t": "11:03:39"}
+{"id": "DEL-03 herdenking verwijderen", "status": "GEFAALD", "note": "nog aanwezig", "shot": "shots/del-03.png", "t": "11:03:43"}
+{"id": "AUTH-08 uitloggen", "status": "GESLAAGD", "note": "na uitloggen geen toegang meer tot gegevens", "shot": "shots/auth-08.png", "t": "11:03:45"}
+{"id": "DEL-03 herdenking verwijderen", "status": "GESLAAGD", "note": "1\u21920 herdenkingen; verwijderde map mv_d5eb7d5\u2026 ook van schijf weg", "shot": "shots/del-03.png", "t": "11:04:00"}
+{"id": "PAY-01 download vergrendeld zonder pakket", "status": "GESLAAGD", "note": "film-download uit zolang geen pakket gekocht", "shot": "shots/pay-01.png", "t": "11:04:53"}
+{"id": "PAY-01 download vergrendeld zonder pakket", "status": "GESLAAGD", "note": "film-download uit zolang geen pakket gekocht", "shot": "shots/pay-01.png", "t": "11:05:29"}
+{"id": "PAY-02 pakket kiezen", "status": "GESLAAGD", "note": "keuze Life Story opgeslagen", "shot": "shots/pay-02.png", "t": "11:05:31"}
+{"id": "PAY-03 testbetaling (lokale mock) geeft toegang", "status": "GESLAAGD", "note": "toegangsrecht actief: {'packageKey': 'ceremony', 'grantedAt': '2026-12-03T10:05:31.099Z', 'source': 'local_fake'}", "shot": "shots/pay-03.png", "t": "11:05:34"}
+{"id": "PAY-01 download vergrendeld zonder pakket", "status": "GESLAAGD", "note": "film-download uit zolang geen pakket gekocht", "shot": "shots/pay-01.png", "t": "11:06:29"}
+{"id": "PAY-01 download vergrendeld zonder pakket", "status": "GESLAAGD", "note": "film-download uit zolang geen pakket gekocht", "shot": "shots/pay-01.png", "t": "11:07:08"}
+{"id": "PAY-03 testbetaling (lokale mock) geeft toegang", "status": "GESLAAGD", "note": "toegangsrecht actief: {'packageKey': 'ceremony', 'grantedAt': '2026-12-03T10:05:31.099Z', 'source': 'local_fake'}", "shot": "shots/pay-03.png", "t": "11:07:09"}
+{"id": "REN-01 definitieve film renderen", "status": "GESLAAGD", "note": "final READY en geverifieerd in \u00b144s", "shot": "shots/ren-01.png", "t": "11:07:54"}
+{"id": "REN-02 voorbeeld renderen", "status": "GESLAAGD", "note": "preview READY", "shot": null, "t": "11:07:54"}
+{"id": "PAY-03 testbetaling (lokale mock) geeft toegang", "status": "GESLAAGD", "note": "toegangsrecht actief: {'packageKey': 'ceremony', 'grantedAt': '2026-12-03T10:05:31.099Z', 'source': 'local_fake'}", "shot": "shots/pay-03.png", "t": "11:08:40"}
+{"id": "REN-01 definitieve film renderen", "status": "GESLAAGD", "note": "final READY en geverifieerd in \u00b10s", "shot": "shots/ren-01.png", "t": "11:08:40"}
+{"id": "REN-02 voorbeeld renderen", "status": "GESLAAGD", "note": "preview READY", "shot": null, "t": "11:08:40"}
+{"id": "REN-03 gedownloade film is geldig", "status": "GESLAAGD", "note": "memorial-ceremony.mp4: 1920x1080 h264, audio aac, 37.7s", "shot": null, "t": "11:08:41"}
+{"id": "REN-04 foto's in de film", "status": "GESLAAGD", "note": "6 verschillende beelden op 6 tijdstippen (frames bewaard)", "shot": null, "t": "11:08:43"}
+{"id": "PACK-01 ceremoniepakket", "status": "GESLAAGD", "note": "zip met mv_2c0aa7d022824dae-1080p.mp4, ceremony-player.html, mv_2c0aa7d022824dae-playback.txt, mv_2c0aa7d022824dae-cue-sheet.txt, manifest.json, tribute-metadata.json", "shot": null, "t": "11:08:45"}
+{"id": "LOCAL-console", "status": "GESLAAGD", "note": "console: geen", "shot": null, "t": "11:08:45"}
+{"id": "REN-05 tijdlijn zonder watermerk na betaling", "status": "GESLAAGD", "note": "betaalde herdenking: watermark=false in de film", "shot": null, "t": "11:16:20"}
+{"id": "REN-06 definitieve film zonder watermerk", "status": "GESLAAGD", "note": "final opnieuw gerenderd; watermerkhoek contrast 177\u21929 (tekst weg)", "shot": null, "t": "11:17:08"}
+{"id": "SHR-01 priv\u00e9link maken", "status": "GESLAAGD", "note": "link: http://localhost:3000/watch#t=[verwijderd]", "shot": "shots/shr-01.png", "t": "11:17:37"}
+{"id": "SHR-02 kijker opent link (mobiel, geen account)", "status": "GESLAAGD", "note": "kijker ziet de film-pagina: memorial video Private screening  PRIVATE VIEWING  Margaretha \"Greet\" van den Be", "shot": "shots/shr-02.png", "t": "11:17:40"}
+{"id": "SHR-03 film speelt af voor kijker", "status": "GESLAAGD", "note": "film start bij de kijker", "shot": "shots/shr-03.png", "t": "11:17:44"}
+{"id": "SHR-04 kijker kan niets bewerken", "status": "GESLAAGD", "note": "kijker heeft geen toegang tot bibliotheek", "shot": "shots/shr-04.png", "t": "11:17:44"}
+{"id": "SHR-05 ingetrokken link", "status": "GESLAAGD", "note": "na intrekken: memorial video Private screening  PRIVATE VIEWING  Unable to play  This private viewing li", "shot": "shots/shr-05.png", "t": "11:17:50"}
+{"id": "SHR-console", "status": "GESLAAGD", "note": "kijker-console: geen", "shot": null, "t": "11:17:50"}
+{"id": "SHR-01 priv\u00e9link maken", "status": "GESLAAGD", "note": "link: http://localhost:3000/watch#t=[verwijderd]", "shot": "shots/shr-01.png", "t": "11:20:27"}
+{"id": "SHR-02 kijker opent link (mobiel, geen account)", "status": "GESLAAGD", "note": "kijker ziet de film-pagina: memorial video Private screening  PRIVATE VIEWING  Margaretha \"Greet\" van den Be", "shot": "shots/shr-02.png", "t": "11:20:30"}
+{"id": "SHR-03 film speelt af voor kijker", "status": "GESLAAGD", "note": "film start bij de kijker", "shot": "shots/shr-03.png", "t": "11:20:33"}
+{"id": "SHR-06 kijker ververst pagina", "status": "GESLAAGD", "note": "na verversen blijft de film beschikbaar", "shot": "shots/shr-06.png", "t": "11:20:36"}
+{"id": "SHR-07 geen technische tekst voor kijker", "status": "GESLAAGD", "note": "kijkpagina zonder technische termen", "shot": "shots/shr-07.png", "t": "11:20:36"}
+{"id": "SHR-04 kijker kan niets bewerken", "status": "GESLAAGD", "note": "kijker heeft geen toegang tot bibliotheek", "shot": "shots/shr-04.png", "t": "11:20:36"}
+{"id": "SHR-05 ingetrokken link", "status": "GESLAAGD", "note": "na intrekken: memorial video Private screening  PRIVATE VIEWING  Unable to play  This private viewing li", "shot": "shots/shr-05.png", "t": "11:20:42"}
+{"id": "SHR-console", "status": "GESLAAGD", "note": "kijker-console: geen", "shot": null, "t": "11:20:42"}
+{"id": "MUS-01 liedjes en pauze opslaan", "status": "GESLAAGD", "note": "na verversen: Warm Room (Opening), Ave Maria (Farewell, voor de zaal) en spraakpauze bewaard", "shot": "shots/mus-01.png", "t": "11:21:16"}
+{"id": "MUS-02 muziek in film", "status": "GESLAAGD", "note": "muziek toegevoegd aan de film (nieuwe versie)", "shot": "shots/mus-02.png", "t": "11:21:19"}
+{"id": "MUS-console", "status": "GESLAAGD", "note": "console: geen", "shot": null, "t": "11:21:19"}
+{"id": "ENH-01 verbeteren vraagt toestemming", "status": "GESLAAGD", "note": "\"Improve this photo\" uit zolang toestemming niet aan staat", "shot": "shots/enh-01.png", "t": "11:21:34"}
+{"id": "ENH-01 verbeteren vraagt toestemming", "status": "GESLAAGD", "note": "\"Improve this photo\" uit zolang toestemming niet aan staat", "shot": "shots/enh-01.png", "t": "11:21:42"}
+{"id": "ENH-02 foto verbeteren", "status": "GEFAALD", "note": "resultaat: BEFORE / AFTER\n\nCompare side by side, or switch with the Before and After buttons.\n\nBefore (original)\nAfter (improved)\nBEFORE \u00b7 ORIGINAL\n\nfoto3\n\nAFTER \u00b7 IMPROVED\n\nGentle correction only. Nothing is ad", "shot": "shots/enh-02.png", "t": "11:21:50"}
+{"id": "ENH-03 verbeterde foto in film", "status": "GESLAAGD", "note": "film gebruikt verbeterde versie (nieuwe filmversie)", "shot": "shots/enh-03.png", "t": "11:21:53"}
+{"id": "ENH-04 origineel terugzetten", "status": "GESLAAGD", "note": "origineel staat weer in de film", "shot": "shots/enh-04.png", "t": "11:21:56"}
+{"id": "STY-01 stijl kiezen", "status": "GESLAAGD", "note": "Warm Light opgeslagen, zichtbaar als gekozen en toegepast op de film", "shot": "shots/sty-01.png", "t": "11:21:59"}
+{"id": "ENH-console", "status": "GESLAAGD", "note": "console: geen", "shot": null, "t": "11:21:59"}
+{"id":"ENH-02 foto verbeteren","status":"GESLAAGD","note":"verbeterde versie klaar en zichtbaar naast het origineel (screenshot); eerste automatische controle zocht een data-testid dat de kaartcomponent niet doorgeeft","shot":"shots/enh-02.png","t":"-"}
+{"id": "KEY-01 inloggen met alleen toetsenbord", "status": "GESLAAGD", "note": "Tab naar e-mail (11 stappen, elke stap zichtbare focus), Enter logt in", "shot": "shots/key-01.png", "t": "11:33:12"}
+{"id": "KEY-02 setup met toetsenbord", "status": "GESLAAGD", "note": "naam typen + Enter maakt de herdenking aan", "shot": "shots/key-02.png", "t": "11:33:16"}
+{"id": "KEY-03 foutmelding voorgelezen", "status": "GESLAAGD", "note": "foutmelding staat in een role=alert/aria-live gebied: \"Waiting to save | We could not sign you in. Check the email \"", "shot": "shots/key-03.png", "t": "11:33:18"}

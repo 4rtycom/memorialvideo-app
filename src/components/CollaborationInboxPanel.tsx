@@ -1,7 +1,9 @@
 'use client';
 
 import { useCallback, useEffect, useState, useTransition } from 'react';
-import { Button, Card } from '@/components/ui';
+import type { LaunchLanguage } from '@memorialvideo/contracts';
+import { Button } from '@/components/ui';
+import { creatorT, type CreatorUiKey } from '@/lib/creator-ui-messages';
 
 type InboxItem = {
   kind: string;
@@ -35,22 +37,28 @@ type Overview = {
   changeTimeline: false;
 };
 
-const LABEL: Record<string, string> = {
-  'collab.inbox.placementSuggestion': 'Contributor placement waiting for your confirm',
-  'collab.inbox.openComment': 'Open review note',
-  'collab.inbox.openConflict': 'Open story conflict',
-  'collab.inbox.familyDisagreement': 'Family disagreement',
-  'collab.inbox.unreviewedDuplicate': 'Unreviewed duplicate',
-  'collab.summary.openWork': 'Open family feedback to review.',
-  'collab.summary.clear': 'No open collaboration items right now.',
-  'collab.decision.approve': 'Approve',
-  'collab.decision.request_changes': 'Request changes',
-  'collab.decision.defer': 'Defer',
-  'collab.decision.confirm': 'Confirm',
-  'collab.decision.dismiss': 'Dismiss',
+const LABEL_KEYS: Record<string, CreatorUiKey> = {
+  'collab.inbox.placementSuggestion': 'creator.collab.label.placementSuggestion',
+  'collab.inbox.openComment': 'creator.collab.label.openComment',
+  'collab.inbox.openConflict': 'creator.collab.label.openConflict',
+  'collab.inbox.familyDisagreement': 'creator.collab.label.familyDisagreement',
+  'collab.inbox.unreviewedDuplicate': 'creator.collab.label.unreviewedDuplicate',
+  'collab.summary.openWork': 'creator.collab.summary.openWork',
+  'collab.summary.clear': 'creator.collab.summary.clear',
+  'collab.decision.approve': 'creator.collab.decision.approve',
+  'collab.decision.request_changes': 'creator.collab.decision.request_changes',
+  'collab.decision.defer': 'creator.collab.decision.defer',
+  'collab.decision.confirm': 'creator.collab.decision.confirm',
+  'collab.decision.dismiss': 'creator.collab.decision.dismiss',
+};
+const KIND_KEYS: Record<string, CreatorUiKey> = {
+  placement: 'creator.collab.kind.placement',
+  final_approval: 'creator.collab.kind.final_approval',
 };
 
-export function CollaborationInboxPanel() {
+export function CollaborationInboxPanel({ locale = 'en' }: { locale?: LaunchLanguage }) {
+  const t = (key: CreatorUiKey) => creatorT(locale, key);
+  const label = (key: string) => (LABEL_KEYS[key] ? t(LABEL_KEYS[key]!) : key);
   const [overview, setOverview] = useState<Overview | null>(null);
   const [state, setState] = useState<'idle' | 'loading' | 'ready' | 'failed'>('idle');
   const [error, setError] = useState<string | null>(null);
@@ -69,7 +77,7 @@ export function CollaborationInboxPanel() {
       .then(async (response) => {
         if (!response.ok) {
           setState('failed');
-          setError('Could not load collaboration inbox.');
+          setError(t('creator.collab.err.load'));
           return;
         }
         const body = (await response.json()) as Overview;
@@ -79,7 +87,7 @@ export function CollaborationInboxPanel() {
       })
       .catch(() => {
         setState('failed');
-        setError('Could not load collaboration inbox.');
+        setError(t('creator.collab.err.load'));
       });
   }, []);
 
@@ -104,10 +112,10 @@ export function CollaborationInboxPanel() {
       if (!response.ok) {
         setError(
           body.error === 'needs_timeline'
-            ? 'Arrange a first film before confirming placement.'
+            ? t('creator.common.needsFilm')
             : body.error === 'already_in_timeline'
-              ? 'That memory is already in the film.'
-              : 'Placement action failed.',
+              ? t('creator.collab.err.already')
+              : t('creator.common.failed'),
         );
         setPlacementState((prev) => ({ ...prev, [suggestionId]: 'failed' }));
         return;
@@ -121,10 +129,10 @@ export function CollaborationInboxPanel() {
           },
         }));
         setPlacementState((prev) => ({ ...prev, [suggestionId]: 'previewed' }));
-        setStatus('Placement preview ready — confirm to apply.');
+        setStatus(t('creator.collab.done.preview'));
       } else if (action === 'apply') {
         setPlacementState((prev) => ({ ...prev, [suggestionId]: 'applied' }));
-        setStatus('Placement confirmed and applied to the timeline.');
+        setStatus(t('creator.collab.done.apply'));
         if (body.overview) {
           setOverview(body.overview);
         } else {
@@ -132,7 +140,7 @@ export function CollaborationInboxPanel() {
         }
       } else if (action === 'revert') {
         setPlacementState((prev) => ({ ...prev, [suggestionId]: 'reverted' }));
-        setStatus('Placement reverted.');
+        setStatus(t('creator.collab.done.revert'));
         if (body.overview) {
           setOverview(body.overview);
         } else {
@@ -157,11 +165,11 @@ export function CollaborationInboxPanel() {
         }),
       });
       if (!response.ok) {
-        setError('Could not dismiss that placement.');
+        setError(t('creator.common.failed'));
         return;
       }
       const body = (await response.json()) as { overview?: Overview };
-      setStatus('Placement dismissed.');
+      setStatus(t('creator.collab.done.dismiss'));
       if (body.overview) {
         setOverview(body.overview);
       } else {
@@ -185,11 +193,11 @@ export function CollaborationInboxPanel() {
         }),
       });
       if (!response.ok) {
-        setError('Could not record that family decision.');
+        setError(t('creator.common.failed'));
         return;
       }
       const body = (await response.json()) as { overview?: Overview };
-      setStatus('Family decision saved.');
+      setStatus(t('creator.common.saved'));
       if (body.overview) {
         setOverview(body.overview);
       } else {
@@ -199,26 +207,20 @@ export function CollaborationInboxPanel() {
   }
 
   return (
-    <Card className="!p-6 mt-8" data-testid="collaboration-inbox">
-      <h3 className="serif text-[28px] m-0 mb-2">Collaboration inbox</h3>
-      <p className="text-[color:var(--muted)] mb-3">
-        Contributor uploads propose film placement only. You preview, confirm, or dismiss — AI never
-        decides.
-      </p>
-      <p className="text-[12px] text-[color:var(--accent)] mb-4">
-        Deterministic summary only. Generative family feedback is not configured.
-      </p>
+    <section className="panel-card mt-8" data-testid="collaboration-inbox">
+      <h3 className="panel-title">{t('creator.collab.title')}</h3>
+      <p className="panel-lede">{t('creator.collab.lede')}</p>
 
       {state === 'loading' ? (
-        <p className="text-[14px] text-[color:var(--muted)]">Loading collaboration…</p>
+        <p className="text-[14px] text-[color:var(--muted)]">{t('creator.common.loading')}</p>
       ) : null}
       {state === 'failed' ? (
         <div className="mb-4">
-          <p className="text-[13px] text-[color:var(--accent)]" role="alert">
+          <p className="text-[14px] text-[color:var(--accent)]" role="alert">
             {error}
           </p>
           <Button variant="secondary" onClick={load}>
-            Retry
+            {t('creator.common.retry')}
           </Button>
         </div>
       ) : null}
@@ -226,15 +228,15 @@ export function CollaborationInboxPanel() {
       {overview ? (
         <>
           <p className="text-[14px] mb-3" data-testid="collaboration-summary">
-            {LABEL[overview.summary.labelledSummaryKey] ?? overview.summary.labelledSummaryKey}
+            {label(overview.summary.labelledSummaryKey)}
             {overview.summary.openTaskCount > 0
-              ? ` · ${overview.summary.openTaskCount} open task(s)`
+              ? ` · ${t('creator.collab.openTasks').replace('{count}', String(overview.summary.openTaskCount))}`
               : ''}
           </p>
 
           {overview.inbox.length === 0 ? (
             <p className="text-[14px] text-[color:var(--muted)] mb-4">
-              Nothing waiting for a family decision.
+              {t('creator.collab.empty')}
             </p>
           ) : (
             <ul
@@ -244,7 +246,7 @@ export function CollaborationInboxPanel() {
               {overview.inbox.map((item) => (
                 <li key={item.id} className="border-t border-[color:var(--line)] pt-3">
                   <p className="text-[14px] m-0 mb-2">
-                    {LABEL[item.labelKey] ?? item.labelKey}
+                    {label(item.labelKey)}
                     {item.detail ? ` · ${item.detail}` : ''}
                   </p>
                   {item.kind === 'placement_suggestion' ? (
@@ -258,7 +260,7 @@ export function CollaborationInboxPanel() {
                         data-testid={`collab-placement-preview-${item.subjectId}`}
                         onClick={() => runPlacement(item.subjectId, 'preview')}
                       >
-                        Preview
+                        {t('creator.collab.preview')}
                       </Button>
                       <Button
                         disabled={
@@ -270,7 +272,7 @@ export function CollaborationInboxPanel() {
                         data-testid={`collab-placement-apply-${item.subjectId}`}
                         onClick={() => runPlacement(item.subjectId, 'apply')}
                       >
-                        Confirm & apply
+                        {t('creator.collab.apply')}
                       </Button>
                       <Button
                         variant="ghost"
@@ -278,7 +280,7 @@ export function CollaborationInboxPanel() {
                         data-testid={`collab-placement-revert-${item.subjectId}`}
                         onClick={() => runPlacement(item.subjectId, 'revert')}
                       >
-                        Revert
+                        {t('creator.collab.revert')}
                       </Button>
                       <Button
                         variant="ghost"
@@ -286,15 +288,16 @@ export function CollaborationInboxPanel() {
                         data-testid={`collab-placement-dismiss-${item.subjectId}`}
                         onClick={() => dismissPlacement(item.subjectId)}
                       >
-                        Dismiss
+                        {t('creator.collab.dismiss')}
                       </Button>
                       {placementPreview[item.subjectId] ? (
                         <span
                           className="text-[12px] text-[color:var(--muted)]"
                           data-testid={`collab-placement-preview-meta-${item.subjectId}`}
                         >
-                          {placementPreview[item.subjectId]?.beforeDurationFrames}→
-                          {placementPreview[item.subjectId]?.afterDurationFrames} frames
+                          {t('creator.collab.previewMeta')
+                            .replace('{before}', seconds(placementPreview[item.subjectId]?.beforeDurationFrames))
+                            .replace('{after}', seconds(placementPreview[item.subjectId]?.afterDurationFrames))}
                         </span>
                       ) : null}
                     </div>
@@ -306,21 +309,21 @@ export function CollaborationInboxPanel() {
 
           {(overview.placementPatchStates ?? []).some((item) => item.applyStatus === 'applied') ? (
             <div className="mb-5" data-testid="collaboration-placement-applied">
-              <h4 className="serif text-[20px] m-0 mb-2">Applied placements</h4>
+              <h4 className="serif text-[20px] m-0 mb-2">{t('creator.collab.applied.title')}</h4>
               <ul className="list-none p-0 m-0 grid gap-2">
                 {overview.placementPatchStates
                   .filter((item) => item.applyStatus === 'applied')
                   .map((item) => (
                     <li key={item.suggestionId} className="flex gap-2 items-center">
-                      <span className="text-[13px] text-[color:var(--muted)]">
-                        Confirmed in film
+                      <span className="text-[14px] text-[color:var(--muted)]">
+                        {t('creator.collab.applied.item')}
                       </span>
                       <Button
                         variant="ghost"
                         disabled={pending}
                         onClick={() => runPlacement(item.suggestionId, 'revert')}
                       >
-                        Revert
+                        {t('creator.collab.revert')}
                       </Button>
                     </li>
                   ))}
@@ -329,12 +332,11 @@ export function CollaborationInboxPanel() {
           ) : null}
 
           <div className="mb-4">
-            <h4 className="serif text-[20px] m-0 mb-2">Final film approval</h4>
-            <p className="text-[13px] text-[color:var(--muted)] mb-3" data-testid="collaboration-approval-state">
+            <h4 className="serif text-[20px] m-0 mb-2">{t('creator.collab.final.title')}</h4>
+            <p className="text-[14px] text-[color:var(--muted)] mb-3" data-testid="collaboration-approval-state">
               {overview.activeFinalApproval
-                ? LABEL[`collab.decision.${overview.activeFinalApproval.outcome}`] ??
-                  overview.activeFinalApproval.outcome
-                : 'No family approval recorded yet.'}
+                ? label(`collab.decision.${overview.activeFinalApproval.outcome}`)
+                : t('creator.collab.final.none')}
             </p>
             <div className="flex flex-wrap gap-2">
               {(['approve', 'request_changes', 'defer'] as const).map((outcome) => (
@@ -345,7 +347,7 @@ export function CollaborationInboxPanel() {
                   data-testid={`collab-final-${outcome}`}
                   onClick={() => recordFinal(outcome)}
                 >
-                  {LABEL[`collab.decision.${outcome}`]}
+                  {label(`collab.decision.${outcome}`)}
                 </Button>
               ))}
             </div>
@@ -353,13 +355,13 @@ export function CollaborationInboxPanel() {
 
           {overview.decisions.length > 0 ? (
             <ul
-              className="list-none p-0 m-0 text-[13px] text-[color:var(--muted)] grid gap-1"
+              className="list-none p-0 m-0 text-[14px] text-[color:var(--muted)] grid gap-1"
               data-testid="collaboration-history"
             >
               {overview.decisions.slice(0, 8).map((decision) => (
                 <li key={decision.id}>
-                  {LABEL[`collab.decision.${decision.outcome}`] ?? decision.outcome} ·{' '}
-                  {decision.kind}
+                  {label(`collab.decision.${decision.outcome}`)} ·{' '}
+                  {KIND_KEYS[decision.kind] ? t(KIND_KEYS[decision.kind]!) : decision.kind}
                 </li>
               ))}
             </ul>
@@ -368,11 +370,17 @@ export function CollaborationInboxPanel() {
       ) : null}
 
       {error && state === 'ready' ? (
-        <p className="text-[13px] text-[color:var(--accent)] mt-3" role="alert">
+        <p className="text-[14px] text-[color:var(--accent)] mt-3" role="alert">
           {error}
         </p>
       ) : null}
-      {status ? <p className="text-[13px] text-[color:var(--muted)] mt-3">{status}</p> : null}
-    </Card>
+      {status ? <p className="text-[14px] text-[color:var(--muted)] mt-3">{status}</p> : null}
+    </section>
   );
+}
+
+function seconds(frames: number | undefined): string {
+  if (typeof frames !== 'number') return '';
+  const total = Math.round(frames / 30);
+  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
 }

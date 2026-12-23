@@ -40,6 +40,9 @@ export async function POST(request: Request) {
     let body: unknown;
     try {
       body = await request.json();
+      if (body === null || typeof body !== 'object') {
+        body = {};
+      }
     } catch {
       return noStore({ error: 'invalid_json' }, 400);
     }

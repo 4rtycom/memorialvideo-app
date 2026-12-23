@@ -1,28 +1,35 @@
 import { AppShell } from '@/components/AppShell';
+import { PageHeader } from '@/components/PageHeader';
 import { EnhancePanel } from '@/components/EnhancePanel';
 import { ErrorRecovery } from '@/components/ErrorRecovery';
-import { Eyebrow, Hero, Lede } from '@/components/ui';
 import { creatorT } from '@/lib/creator-ui-messages';
-import { shellProject } from '@/lib/tribute-view';
+import { shellProject, coverPhotos, forNameLine, memoriesMeta } from '@/lib/tribute-view';
 import { resolveCreatorLocaleWithTribute } from '@/server/locale';
 import { loadActiveTribute } from '@/server/session';
 
 export default async function EnhancePage() {
   const tribute = await loadActiveTribute();
   const locale = await resolveCreatorLocaleWithTribute(tribute?.locale ?? null);
-  const shell = shellProject(tribute);
+  const shell = shellProject(tribute, locale);
   const memories = (tribute?.memories ?? [])
-    .filter((m) => m.ingestStatus === 'READY')
+    .filter((m) => m.ingestStatus === 'READY' && m.purpose !== 'song' && !m.contentType?.startsWith('audio/'))
     .map((m) => ({ id: m.id, title: m.title, imagePath: m.imagePath }));
 
   return (
     <AppShell brand={shell.brand} title={shell.title} ownerInitial={shell.ownerInitial} locale={locale}>
-      <Eyebrow>{creatorT(locale, 'creator.enhance.eyebrow')}</Eyebrow>
-      <Hero>{creatorT(locale, 'creator.enhance.hero')}</Hero>
-      <Lede>{creatorT(locale, 'creator.enhance.lede')}</Lede>
+      <PageHeader
+        title={creatorT(locale, 'creator.enhance.hero')}
+        subtitle={forNameLine(tribute, locale)}
+        meta={memoriesMeta(tribute, locale)}
+        note={creatorT(locale, 'creator.enhance.lede')}
+        photos={coverPhotos(tribute)}
+        initial={tribute?.displayName.slice(0, 1)}
+        tone="light"
+      />
 
       {tribute ? (
         <EnhancePanel
+          locale={locale}
           memories={memories}
           consentLocal={tribute.enhancementConsentLocal}
           requests={tribute.enhancementRequests}

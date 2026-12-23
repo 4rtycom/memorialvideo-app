@@ -1,14 +1,17 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 
-import { allowRequest } from '@/server/rate-limit';
+import { LEGACY_CONSUMER_PACK_IDS, SINGLE_CONSUMER_PLAN_ID } from '@memorialvideo/domain';
+
+import { allowRequest, clientKey } from '@/server/rate-limit';
 import { selectConsumerPack } from '@/server/pack-duration-local';
 import { loadActiveTribute } from '@/server/session';
 
 export const runtime = 'nodejs';
 
 const bodySchema = z.object({
-  planId: z.enum(['memorial-tribute', 'life-story', 'forever-legacy']),
+  /** Accepts the single product id and the ids of the earlier three-pack line-up. */
+  planId: z.enum(LEGACY_CONSUMER_PACK_IDS),
   projectPublicId: z
     .string()
     .regex(/^mv_[a-f0-9]{16}$/i)
@@ -20,11 +23,10 @@ function noStore(body: unknown, status = 200) {
 }
 
 /**
- * Persist a commercial pack selection. Duration floors still apply
- * (over 10:00 / over 20:00 auto-move). Never starts a charge.
+ * Persist the product selection (there is one product). Never starts a charge.
  */
 export async function POST(request: Request) {
-  if (!allowRequest('creator-select-pack', 20)) {
+  if (!allowRequest(`creator-select-pack:${clientKey(request)}`, 20)) {
     return noStore({ error: 'rate_limited', retryable: true }, 429);
   }
 
@@ -48,7 +50,7 @@ export async function POST(request: Request) {
     return noStore({ error: 'project_required' }, 400);
   }
 
-  const result = await selectConsumerPack(publicId, parsed.data.planId);
+  const result = await selectConsumerPack(publicId, SINGLE_CONSUMER_PLAN_ID);
   if (!result) {
     return noStore({ error: 'not_found' }, 404);
   }
