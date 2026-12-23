@@ -159,7 +159,7 @@ export const surfaceEnglish: SurfaceCatalog = {
   'creator.a11y.navMobile': 'Primary pages',
   'creator.a11y.account': 'Account',
   'creator.locale.draftNote': 'Draft translation — native review pending',
-  'creator.setup.eyebrow': 'STEP 01 OF 03  /  START WITH WHO THEY WERE',
+  'creator.setup.eyebrow': 'Step 1 of 3: Start with who they were',
   'creator.setup.hero': 'Every story begins with a person.',
   'creator.setup.lede':
     'A few details help us make a film that feels truly theirs. You can change these later.',
@@ -182,8 +182,8 @@ export const surfaceEnglish: SurfaceCatalog = {
   'creator.setup.errorPersistence':
     'Saving is temporarily unavailable on this host. Please try again later.',
   'creator.setup.errorAuth': 'Sign in before creating a memorial. Your details were not saved.',
-  'creator.home.welcome': 'WELCOME',
-  'creator.home.welcomeBack': 'WELCOME BACK',
+  'creator.home.welcome': 'Welcome',
+  'creator.home.welcomeBack': 'Welcome back',
   'creator.home.watch': '▶  Watch the film',
   'creator.home.openWorkspace': 'Open workspace',
   'creator.home.begin': 'Begin a memorial video',
@@ -194,7 +194,7 @@ export const surfaceEnglish: SurfaceCatalog = {
   'creator.home.startSetup': 'Start setup',
   'creator.home.updatedPrivate': 'Updated {when}  ·  Private workspace',
   'creator.home.privateNothing': 'Private workspace  ·  Nothing shared publicly',
-  'creator.workspace.eyebrow': 'YOUR PERSONAL WORKSPACE',
+  'creator.workspace.eyebrow': 'Your personal workspace',
   'creator.workspace.hero': 'A beautiful film starts here.',
   'creator.workspace.ledeWith':
     'Share a few memories for {name}’s story. Invite family. We’ll take care of the first edit.',
@@ -217,7 +217,7 @@ export const surfaceEnglish: SurfaceCatalog = {
   'creator.workspace.step3Body': 'Choose music, words and moments.',
   'creator.workspace.emptyTitle': 'No memories yet',
   'creator.workspace.emptyBody': 'Start with one photograph after you begin setup.',
-  'creator.account.eyebrow': 'ACCOUNT',
+  'creator.account.eyebrow': 'Account',
   'creator.account.hero': 'Your tributes',
   'creator.account.lede':
     'Open a tribute or delete one permanently. Nothing is public unless you share it.',
@@ -239,13 +239,13 @@ export const surfaceEnglish: SurfaceCatalog = {
   'creator.account.deleteFailed': 'Could not delete that tribute.',
   'creator.account.deletionNote':
     'Deleting a tribute is permanent and cannot be undone.',
-  'creator.film.eyebrow': 'YOUR FILM',
-  'creator.film.eyebrowReady': 'YOUR FILM IS READY',
+  'creator.film.eyebrow': 'Your film',
+  'creator.film.eyebrowReady': 'Your film is ready',
   'creator.film.heroFallback': 'Their beautiful life.',
   'creator.film.heroWithName': '{name}’s beautiful life.',
   'creator.film.ledeReady': 'Private screening · {clock} · your film',
   'creator.film.ledeEmpty': 'Make the first film to watch it here.',
-  'creator.film.chapters': 'CHAPTERS',
+  'creator.film.chapters': 'Chapters',
   'creator.film.arrange': 'Arrange first film',
   'creator.film.edit': 'Edit story',
   'creator.film.atmosphere': 'Atmosphere',
@@ -255,7 +255,7 @@ export const surfaceEnglish: SurfaceCatalog = {
   'creator.moreControl': 'More control',
   'creator.moreControl.hint':
     'Advanced Studio and technical tools for operators who want them — optional.',
-  'creator.styles.eyebrow': 'BEFORE WE CREATE THE FIRST FILM',
+  'creator.styles.eyebrow': 'Before we create the first film',
   'creator.styles.hero': 'How should their story feel?',
   'creator.styles.lede': 'Choose an atmosphere that reminds you of them.',
   'creator.styles.footerTitle': 'Create it in your own time.',
@@ -269,7 +269,7 @@ export const surfaceEnglish: SurfaceCatalog = {
   'creator.styles.createHint':
     'Your first film will use the memories you have now and the atmosphere you chose — grade, motion, type, and timing.',
   'creator.styles.create': 'Create the first film',
-  'creator.contributors.eyebrow': 'A STORY BUILT TOGETHER',
+  'creator.contributors.eyebrow': 'A story built together',
   'creator.contributors.hero': 'Some memories live with others.',
   'creator.contributors.lede':
     'Invite family and friends to add their photos and videos—no account needed.',
@@ -278,7 +278,7 @@ export const surfaceEnglish: SurfaceCatalog = {
     'Create a private tribute workspace, then share a hashed invitation link.',
   'creator.contributors.decide': 'You decide what becomes part of the film.',
   'creator.contributors.review': 'Review incoming memories',
-  'creator.musicPage.eyebrow': 'MUSIC & MOMENTS',
+  'creator.musicPage.eyebrow': 'Music & moments',
   'creator.musicPage.hero': 'Add the songs for the service.',
   'creator.musicPage.lede':
     'Entrance, songs 1 to 4, and exit. Type the title and artist, or paste a link, so the funeral company knows what to play. Add speech pauses for live moments at the service.',
@@ -286,7 +286,7 @@ export const surfaceEnglish: SurfaceCatalog = {
   'creator.musicPage.footerBody': 'Entrance, songs 1 to 4, exit — change them anytime.',
   'creator.musicPage.emptyTitle': 'Open a tribute first',
   'creator.musicPage.emptyBody': 'Music and opening words save on the active tribute.',
-  'creator.memories.pageEyebrow': 'YOUR MEMORY COLLECTION',
+  'creator.memories.pageEyebrow': 'Your memory collection',
   'creator.memories.pageHero': 'Every moment has a place.',
   'creator.memories.pageLedeWith':
     'Browse, add and prepare the memories that tell {name}’s story.',
@@ -309,7 +309,7 @@ const nl: SurfaceCatalog = {
   'creator.a11y.navMobile': 'Hoofdpagina’s',
   'creator.a11y.account': 'Mijn account',
   'creator.locale.draftNote': 'Conceptvertaling — native review open',
-  'creator.setup.eyebrow': 'STAP 01 VAN 03  /  BEGIN BIJ WIE ZIJ WAREN',
+  'creator.setup.eyebrow': 'Stap 1 van 3: Begin bij wie zij waren',
   'creator.setup.hero': 'Elk verhaal begint bij een persoon.',
   'creator.setup.lede':
     'Een paar gegevens helpen ons een film te maken die echt bij hen past. Je kunt dit later nog wijzigen.',
@@ -332,8 +332,8 @@ const nl: SurfaceCatalog = {
   'creator.setup.errorPersistence':
     'Opslaan is tijdelijk niet beschikbaar op deze host. Probeer het later opnieuw.',
   'creator.setup.errorAuth': 'Meld je aan voordat je een herdenking maakt. Je gegevens zijn niet opgeslagen.',
-  'creator.home.welcome': 'WELKOM',
-  'creator.home.welcomeBack': 'WELKOM TERUG',
+  'creator.home.welcome': 'Welkom',
+  'creator.home.welcomeBack': 'Welkom terug',
   'creator.home.watch': '▶  Bekijk de film',
   'creator.home.openWorkspace': 'Open werkruimte',
   'creator.home.begin': 'Begin een herdenkingsfilm',
@@ -344,7 +344,7 @@ const nl: SurfaceCatalog = {
   'creator.home.startSetup': 'Begin met instellen',
   'creator.home.updatedPrivate': 'Bijgewerkt {when}  ·  Privéwerkruimte',
   'creator.home.privateNothing': 'Privéwerkruimte  ·  Niets openbaar gedeeld',
-  'creator.workspace.eyebrow': 'JE PERSOONLIJKE WERKRUIMTE',
+  'creator.workspace.eyebrow': 'Je persoonlijke werkruimte',
   'creator.workspace.hero': 'Een mooie film begint hier.',
   'creator.workspace.ledeWith':
     'Deel een paar herinneringen voor het verhaal van {name}. Nodig familie uit. Wij verzorgen de eerste montage.',
@@ -367,7 +367,7 @@ const nl: SurfaceCatalog = {
   'creator.workspace.step3Body': 'Kies muziek, woorden en momenten.',
   'creator.workspace.emptyTitle': 'Nog geen herinneringen',
   'creator.workspace.emptyBody': 'Begin met één foto zodra je een herdenking hebt gemaakt.',
-  'creator.account.eyebrow': 'ACCOUNTBEHEER',
+  'creator.account.eyebrow': 'Accountbeheer',
   'creator.account.hero': 'Je herdenkingen',
   'creator.account.lede':
     'Open een herdenking of verwijder er een definitief. Niets is openbaar tenzij je het deelt.',
@@ -389,13 +389,13 @@ const nl: SurfaceCatalog = {
   'creator.account.deleteFailed': 'Die herdenking kon niet worden verwijderd.',
   'creator.account.deletionNote':
     'Een herdenking verwijderen is definitief en kan niet ongedaan worden gemaakt.',
-  'creator.film.eyebrow': 'JE FILM',
-  'creator.film.eyebrowReady': 'JE FILM IS KLAAR',
+  'creator.film.eyebrow': 'Je film',
+  'creator.film.eyebrowReady': 'Je film is klaar',
   'creator.film.heroFallback': 'Hun mooie leven.',
   'creator.film.heroWithName': 'Het mooie leven van {name}.',
   'creator.film.ledeReady': 'Privévertoning · {clock} · je film',
   'creator.film.ledeEmpty': 'Maak de eerste film om hem hier te bekijken.',
-  'creator.film.chapters': 'HOOFDSTUKKEN',
+  'creator.film.chapters': 'Hoofdstukken',
   'creator.film.arrange': 'Eerste film ordenen',
   'creator.film.edit': 'Verhaal bewerken',
   'creator.film.atmosphere': 'Sfeer',
@@ -405,7 +405,7 @@ const nl: SurfaceCatalog = {
   'creator.moreControl': 'Meer controle',
   'creator.moreControl.hint':
     'Geavanceerde studio en technische tools voor wie ze nodig heeft — optioneel.',
-  'creator.styles.eyebrow': 'VOORDAT WE DE EERSTE FILM MAKEN',
+  'creator.styles.eyebrow': 'Voordat we de eerste film maken',
   'creator.styles.hero': 'Hoe moet hun verhaal voelen?',
   'creator.styles.lede': 'Kies een sfeer die aan hen doet denken.',
   'creator.styles.footerTitle': 'Maak het in je eigen tempo.',
@@ -419,7 +419,7 @@ const nl: SurfaceCatalog = {
   'creator.styles.createHint':
     'Je eerste film gebruikt de herinneringen die je nu hebt en de sfeer die je koos: kleur, beweging, letters en tempo.',
   'creator.styles.create': 'Maak de eerste film',
-  'creator.contributors.eyebrow': 'EEN VERHAAL SAMEN GEBOUWD',
+  'creator.contributors.eyebrow': 'Een verhaal samen gebouwd',
   'creator.contributors.hero': 'Sommige herinneringen leven bij anderen.',
   'creator.contributors.lede':
     'Nodig familie en vrienden uit om foto’s en video’s toe te voegen—geen account nodig.',
@@ -428,7 +428,7 @@ const nl: SurfaceCatalog = {
     'Maak een privéwerkruimte, deel daarna een gehashte uitnodigingslink.',
   'creator.contributors.decide': 'Jij beslist wat in de film komt.',
   'creator.contributors.review': 'Binnenkomende herinneringen bekijken',
-  'creator.musicPage.eyebrow': 'MUZIEK & MOMENTEN',
+  'creator.musicPage.eyebrow': 'Muziek & momenten',
   'creator.musicPage.hero': 'Vul de liedjes voor de dienst in.',
   'creator.musicPage.lede':
     'Binnenkomst, lied 1 tot en met 4 en afscheid. Typ de titel en artiest, of plak een link, zodat de uitvaartonderneming weet wat er gespeeld wordt. Voeg spreekpauzes toe voor de momenten dat iemand het woord neemt.',
@@ -436,7 +436,7 @@ const nl: SurfaceCatalog = {
   'creator.musicPage.footerBody': 'Binnenkomst, lied 1 tot en met 4, afscheid: je kunt ze altijd nog wijzigen.',
   'creator.musicPage.emptyTitle': 'Open eerst een herdenking',
   'creator.musicPage.emptyBody': 'Muziek en openingswoorden worden bij de actieve herdenking bewaard.',
-  'creator.memories.pageEyebrow': 'JE VERZAMELING HERINNERINGEN',
+  'creator.memories.pageEyebrow': 'Je verzameling herinneringen',
   'creator.memories.pageHero': 'Elk moment heeft een plek.',
   'creator.memories.pageLedeWith':
     'Bekijk, voeg toe en bereid de herinneringen voor die het verhaal van {name} vertellen.',
@@ -461,7 +461,7 @@ const de: SurfaceCatalog = {
   'creator.a11y.navMobile': 'Hauptseiten',
   'creator.a11y.account': 'Konto',
   'creator.locale.draftNote': 'Entwurfsübersetzung — native Prüfung ausstehend',
-  'creator.setup.eyebrow': 'SCHRITT 01 VON 03  /  BEGINNEN SIE BEI IHRER PERSON',
+  'creator.setup.eyebrow': 'Schritt 1 von 3: Beginnen Sie mit dem Menschen, um den es geht',
   'creator.setup.hero': 'Jede Geschichte beginnt mit einem Menschen.',
   'creator.setup.lede':
     'Wenige Angaben helfen uns, einen Film zu machen, der wirklich zu ihnen passt. Sie können alles später ändern.',
@@ -485,8 +485,8 @@ const de: SurfaceCatalog = {
     'Speichern ist auf diesem Host vorübergehend nicht verfügbar. Bitte später erneut versuchen.',
   'creator.setup.errorAuth':
     'Melden Sie sich an, bevor Sie ein Andenken erstellen. Ihre Angaben wurden nicht gespeichert.',
-  'creator.home.welcome': 'WILLKOMMEN',
-  'creator.home.welcomeBack': 'WILLKOMMEN ZURÜCK',
+  'creator.home.welcome': 'Willkommen',
+  'creator.home.welcomeBack': 'Willkommen zurück',
   'creator.home.watch': '▶  Film ansehen',
   'creator.home.openWorkspace': 'Arbeitsbereich öffnen',
   'creator.home.begin': 'Gedenkfilm beginnen',
@@ -497,7 +497,7 @@ const de: SurfaceCatalog = {
   'creator.home.startSetup': 'Einrichtung starten',
   'creator.home.updatedPrivate': 'Aktualisiert {when}  ·  Privater Arbeitsbereich',
   'creator.home.privateNothing': 'Privater Arbeitsbereich  ·  Nichts öffentlich geteilt',
-  'creator.workspace.eyebrow': 'IHR PERSÖNLICHER ARBEITSBEREICH',
+  'creator.workspace.eyebrow': 'Ihr persönlicher Arbeitsbereich',
   'creator.workspace.hero': 'Ein schöner Film beginnt hier.',
   'creator.workspace.ledeWith':
     'Teilen Sie einige Erinnerungen für die Geschichte von {name}. Laden Sie Familie ein. Wir kümmern uns um den ersten Schnitt.',
@@ -520,7 +520,7 @@ const de: SurfaceCatalog = {
   'creator.workspace.step3Body': 'Wählen Sie Musik, Worte und Momente.',
   'creator.workspace.emptyTitle': 'Noch keine Erinnerungen',
   'creator.workspace.emptyBody': 'Beginnen Sie nach der Einrichtung mit einem Foto.',
-  'creator.account.eyebrow': 'KONTO',
+  'creator.account.eyebrow': 'Konto',
   'creator.account.hero': 'Ihre Andenken',
   'creator.account.lede':
     'Öffnen Sie eine Gedenkseite oder löschen Sie sie dauerhaft. Nichts ist öffentlich, solange Sie es nicht teilen.',
@@ -542,13 +542,13 @@ const de: SurfaceCatalog = {
   'creator.account.deleteFailed': 'Dieses Andenken konnte nicht gelöscht werden.',
   'creator.account.deletionNote':
     'Das Löschen eines Gedenkens ist endgültig und kann nicht rückgängig gemacht werden.',
-  'creator.film.eyebrow': 'IHR FILM',
-  'creator.film.eyebrowReady': 'IHR FILM IST BEREIT',
+  'creator.film.eyebrow': 'Ihr Film',
+  'creator.film.eyebrowReady': 'Ihr Film ist bereit',
   'creator.film.heroFallback': 'Ihr wunderschönes Leben.',
   'creator.film.heroWithName': 'Das schöne Leben von {name}.',
   'creator.film.ledeReady': 'Private Vorführung · {clock} · Ihr Film',
   'creator.film.ledeEmpty': 'Ordnen Sie den ersten Film, um den Vorführraum zu öffnen.',
-  'creator.film.chapters': 'KAPITEL',
+  'creator.film.chapters': 'Kapitel',
   'creator.film.arrange': 'Ersten Film ordnen',
   'creator.film.edit': 'Geschichte bearbeiten',
   'creator.film.atmosphere': 'Atmosphäre',
@@ -558,7 +558,7 @@ const de: SurfaceCatalog = {
   'creator.moreControl': 'Mehr Kontrolle',
   'creator.moreControl.hint':
     'Erweitertes Studio und technische Werkzeuge für Betreiber, die sie brauchen — optional.',
-  'creator.styles.eyebrow': 'BEVOR WIR DEN ERSTEN FILM ERSTELLEN',
+  'creator.styles.eyebrow': 'Bevor wir den ersten Film erstellen',
   'creator.styles.hero': 'Wie soll ihre Geschichte wirken?',
   'creator.styles.lede': 'Wählen Sie eine Atmosphäre, die an sie erinnert.',
   'creator.styles.footerTitle': 'Erstellen Sie ihn in Ihrem Tempo.',
@@ -572,7 +572,7 @@ const de: SurfaceCatalog = {
   'creator.styles.createHint':
     'Ihr erster Film nutzt die Erinnerungen, die Sie jetzt haben, und die gewählte Atmosphäre — Farbe, Bewegung, Typografie und Tempo.',
   'creator.styles.create': 'Ersten Film erstellen',
-  'creator.contributors.eyebrow': 'EINE GEMEINSAM GEBAUTE GESCHICHTE',
+  'creator.contributors.eyebrow': 'Eine gemeinsam erzählte Geschichte',
   'creator.contributors.hero': 'Manche Erinnerungen leben bei anderen.',
   'creator.contributors.lede':
     'Laden Sie Familie und Freunde ein, Fotos und Videos hinzuzufügen—kein Konto nötig.',
@@ -581,7 +581,7 @@ const de: SurfaceCatalog = {
     'Erstellen Sie einen privaten Arbeitsbereich und teilen Sie dann einen gehashten Einladungslink.',
   'creator.contributors.decide': 'Sie entscheiden, was Teil des Films wird.',
   'creator.contributors.review': 'Eingehende Erinnerungen prüfen',
-  'creator.musicPage.eyebrow': 'MUSIK & MOMENTE',
+  'creator.musicPage.eyebrow': 'Musik & Momente',
   'creator.musicPage.hero': 'Tragen Sie die Lieder für die Trauerfeier ein.',
   'creator.musicPage.lede':
     'Einzug, Lied 1 bis 4 und Auszug. Geben Sie Titel und Interpret ein oder fügen Sie einen Link ein, damit das Bestattungsunternehmen weiß, was gespielt wird. Fügen Sie Sprechpausen für Redebeiträge hinzu.',
@@ -589,7 +589,7 @@ const de: SurfaceCatalog = {
   'creator.musicPage.footerBody': 'Einzug, Lied 1 bis 4, Auszug — jederzeit änderbar.',
   'creator.musicPage.emptyTitle': 'Zuerst ein Andenken öffnen',
   'creator.musicPage.emptyBody': 'Musik und Eröffnungsworte werden am aktiven Andenken gespeichert.',
-  'creator.memories.pageEyebrow': 'IHRE ERINNERUNGSSAMMLUNG',
+  'creator.memories.pageEyebrow': 'Ihre Erinnerungssammlung',
   'creator.memories.pageHero': 'Jeder Moment hat einen Platz.',
   'creator.memories.pageLedeWith':
     'Durchsuchen, hinzufügen und vorbereiten Sie die Erinnerungen, die die Geschichte von {name} erzählen.',
@@ -613,7 +613,7 @@ const fr: SurfaceCatalog = {
   'creator.a11y.navMobile': 'Pages principales',
   'creator.a11y.account': 'Compte',
   'creator.locale.draftNote': 'Traduction provisoire — relecture native en attente',
-  'creator.setup.eyebrow': 'ÉTAPE 01 SUR 03  /  COMMENCER PAR QUI ILS ÉTAIENT',
+  'creator.setup.eyebrow': 'Étape 1 sur 3 : commencer par qui ils étaient',
   'creator.setup.hero': 'Chaque histoire commence par une personne.',
   'creator.setup.lede':
     'Quelques détails nous aident à créer un film qui leur ressemble vraiment. Vous pourrez les modifier plus tard.',
@@ -637,8 +637,8 @@ const fr: SurfaceCatalog = {
     'L’enregistrement est temporairement indisponible sur cet hôte. Réessayez plus tard.',
   'creator.setup.errorAuth':
     'Connectez-vous avant de créer un hommage. Vos détails n’ont pas été enregistrés.',
-  'creator.home.welcome': 'BIENVENUE',
-  'creator.home.welcomeBack': 'BON RETOUR',
+  'creator.home.welcome': 'Bienvenue',
+  'creator.home.welcomeBack': 'Bon retour',
   'creator.home.watch': '▶  Voir le film',
   'creator.home.openWorkspace': 'Ouvrir l’espace',
   'creator.home.begin': 'Commencer un film mémorial',
@@ -649,7 +649,7 @@ const fr: SurfaceCatalog = {
   'creator.home.startSetup': 'Commencer la configuration',
   'creator.home.updatedPrivate': 'Mis à jour {when}  ·  Espace privé',
   'creator.home.privateNothing': 'Espace privé  ·  Rien de partagé publiquement',
-  'creator.workspace.eyebrow': 'VOTRE ESPACE PERSONNEL',
+  'creator.workspace.eyebrow': 'Votre espace personnel',
   'creator.workspace.hero': 'Un beau film commence ici.',
   'creator.workspace.ledeWith':
     'Partagez quelques souvenirs pour l’histoire de {name}. Invitez la famille. Nous nous occupons du premier montage.',
@@ -672,7 +672,7 @@ const fr: SurfaceCatalog = {
   'creator.workspace.step3Body': 'Choisissez musique, mots et moments.',
   'creator.workspace.emptyTitle': 'Pas encore de souvenirs',
   'creator.workspace.emptyBody': 'Commencez par une photographie après la configuration.',
-  'creator.account.eyebrow': 'COMPTE',
+  'creator.account.eyebrow': 'Compte',
   'creator.account.hero': 'Vos hommages',
   'creator.account.lede':
     'Ouvrez un hommage ou supprimez-le définitivement. Rien n’est public tant que vous ne le partagez pas.',
@@ -694,13 +694,13 @@ const fr: SurfaceCatalog = {
   'creator.account.deleteFailed': 'Impossible de supprimer cet hommage.',
   'creator.account.deletionNote':
     'La suppression d’un hommage est définitive et ne peut pas être annulée.',
-  'creator.film.eyebrow': 'VOTRE FILM',
-  'creator.film.eyebrowReady': 'VOTRE FILM EST PRÊT',
+  'creator.film.eyebrow': 'Votre film',
+  'creator.film.eyebrowReady': 'Votre film est prêt',
   'creator.film.heroFallback': 'Leur belle vie.',
   'creator.film.heroWithName': 'La belle vie de {name}.',
   'creator.film.ledeReady': 'Projection privée · {clock} · votre film',
   'creator.film.ledeEmpty': 'Arrangez le premier film pour ouvrir la salle de projection.',
-  'creator.film.chapters': 'CHAPITRES',
+  'creator.film.chapters': 'Chapitres',
   'creator.film.arrange': 'Arranger le premier film',
   'creator.film.edit': 'Modifier l’histoire',
   'creator.film.atmosphere': 'Atmosphère',
@@ -710,7 +710,7 @@ const fr: SurfaceCatalog = {
   'creator.moreControl': 'Plus de contrôle',
   'creator.moreControl.hint':
     'Studio avancé et outils techniques pour les opérateurs qui en ont besoin — optionnel.',
-  'creator.styles.eyebrow': 'AVANT DE CRÉER LE PREMIER FILM',
+  'creator.styles.eyebrow': 'Avant de créer le premier film',
   'creator.styles.hero': 'Comment leur histoire doit-elle se sentir ?',
   'creator.styles.lede': 'Choisissez une atmosphère qui vous rappelle d’eux.',
   'creator.styles.footerTitle': 'Créez-le à votre rythme.',
@@ -724,7 +724,7 @@ const fr: SurfaceCatalog = {
   'creator.styles.createHint':
     'Votre premier film utilisera les souvenirs que vous avez et l’atmosphère choisie — grade, mouvement, typographie et rythme.',
   'creator.styles.create': 'Créer le premier film',
-  'creator.contributors.eyebrow': 'UNE HISTOIRE CONSTRUITE ENSEMBLE',
+  'creator.contributors.eyebrow': 'Une histoire construite ensemble',
   'creator.contributors.hero': 'Certains souvenirs vivent chez d’autres.',
   'creator.contributors.lede':
     'Invitez famille et amis à ajouter photos et vidéos—aucun compte requis.',
@@ -733,7 +733,7 @@ const fr: SurfaceCatalog = {
     'Créez un espace privé, puis partagez un lien d’invitation haché.',
   'creator.contributors.decide': 'Vous décidez ce qui entre dans le film.',
   'creator.contributors.review': 'Examiner les souvenirs reçus',
-  'creator.musicPage.eyebrow': 'MUSIQUE & MOMENTS',
+  'creator.musicPage.eyebrow': 'Musique & moments',
   'creator.musicPage.hero': 'Indiquez les chansons de la cérémonie.',
   'creator.musicPage.lede':
     'Entrée, chansons 1 à 4 et sortie. Saisissez le titre et l’artiste, ou collez un lien, pour que les pompes funèbres sachent quoi diffuser. Ajoutez des pauses de parole pour les prises de parole.',
@@ -741,7 +741,7 @@ const fr: SurfaceCatalog = {
   'creator.musicPage.footerBody': 'Entrée, chansons 1 à 4, sortie — modifiables à tout moment.',
   'creator.musicPage.emptyTitle': 'Ouvrez d’abord un hommage',
   'creator.musicPage.emptyBody': 'La musique et les mots d’ouverture s’enregistrent sur l’hommage actif.',
-  'creator.memories.pageEyebrow': 'VOTRE COLLECTION DE SOUVENIRS',
+  'creator.memories.pageEyebrow': 'Votre collection de souvenirs',
   'creator.memories.pageHero': 'Chaque moment a sa place.',
   'creator.memories.pageLedeWith':
     'Parcourez, ajoutez et préparez les souvenirs qui racontent l’histoire de {name}.',
@@ -765,7 +765,7 @@ const es: SurfaceCatalog = {
   'creator.a11y.navMobile': 'Páginas principales',
   'creator.a11y.account': 'Cuenta',
   'creator.locale.draftNote': 'Traducción provisional — revisión nativa pendiente',
-  'creator.setup.eyebrow': 'PASO 01 DE 03  /  EMPIECE POR QUIÉN ERAN',
+  'creator.setup.eyebrow': 'Paso 1 de 3: Empiece por quién eran',
   'creator.setup.hero': 'Toda historia empieza con una persona.',
   'creator.setup.lede':
     'Unos pocos datos nos ayudan a hacer una película que se sienta verdaderamente suya. Puede cambiarlos después.',
@@ -789,8 +789,8 @@ const es: SurfaceCatalog = {
     'Guardar no está disponible temporalmente en este servidor. Inténtelo más tarde.',
   'creator.setup.errorAuth':
     'Inicie sesión antes de crear un homenaje. Sus datos no se guardaron.',
-  'creator.home.welcome': 'BIENVENIDO',
-  'creator.home.welcomeBack': 'BIENVENIDO DE NUEVO',
+  'creator.home.welcome': 'Bienvenido',
+  'creator.home.welcomeBack': 'Bienvenido de nuevo',
   'creator.home.watch': '▶  Ver la película',
   'creator.home.openWorkspace': 'Abrir espacio',
   'creator.home.begin': 'Empezar un vídeo memorial',
@@ -801,7 +801,7 @@ const es: SurfaceCatalog = {
   'creator.home.startSetup': 'Empezar configuración',
   'creator.home.updatedPrivate': 'Actualizado {when}  ·  Espacio privado',
   'creator.home.privateNothing': 'Espacio privado  ·  Nada compartido públicamente',
-  'creator.workspace.eyebrow': 'SU ESPACIO PERSONAL',
+  'creator.workspace.eyebrow': 'Su espacio personal',
   'creator.workspace.hero': 'Una película hermosa empieza aquí.',
   'creator.workspace.ledeWith':
     'Comparta algunos recuerdos para la historia de {name}. Invite a la familia. Nosotros cuidamos el primer montaje.',
@@ -824,7 +824,7 @@ const es: SurfaceCatalog = {
   'creator.workspace.step3Body': 'Elija música, palabras y momentos.',
   'creator.workspace.emptyTitle': 'Aún no hay recuerdos',
   'creator.workspace.emptyBody': 'Empiece con una fotografía tras la configuración.',
-  'creator.account.eyebrow': 'CUENTA',
+  'creator.account.eyebrow': 'Cuenta',
   'creator.account.hero': 'Sus homenajes',
   'creator.account.lede':
     'Abra un homenaje o elimínelo de forma permanente. Nada es público si usted no lo comparte.',
@@ -846,13 +846,13 @@ const es: SurfaceCatalog = {
   'creator.account.deleteFailed': 'No se pudo eliminar ese homenaje.',
   'creator.account.deletionNote':
     'Eliminar un homenaje es definitivo y no se puede deshacer.',
-  'creator.film.eyebrow': 'SU PELÍCULA',
-  'creator.film.eyebrowReady': 'SU PELÍCULA ESTÁ LISTA',
+  'creator.film.eyebrow': 'Su película',
+  'creator.film.eyebrowReady': 'Su película está lista',
   'creator.film.heroFallback': 'Su hermosa vida.',
   'creator.film.heroWithName': 'La hermosa vida de {name}.',
   'creator.film.ledeReady': 'Proyección privada · {clock} · su película',
   'creator.film.ledeEmpty': 'Organice la primera película para abrir la sala.',
-  'creator.film.chapters': 'CAPÍTULOS',
+  'creator.film.chapters': 'Capítulos',
   'creator.film.arrange': 'Organizar primera película',
   'creator.film.edit': 'Editar historia',
   'creator.film.atmosphere': 'Atmósfera',
@@ -862,7 +862,7 @@ const es: SurfaceCatalog = {
   'creator.moreControl': 'Más control',
   'creator.moreControl.hint':
     'Estudio avanzado y herramientas técnicas para operadores que las necesiten — opcional.',
-  'creator.styles.eyebrow': 'ANTES DE CREAR LA PRIMERA PELÍCULA',
+  'creator.styles.eyebrow': 'Antes de crear la primera película',
   'creator.styles.hero': '¿Cómo debería sentirse su historia?',
   'creator.styles.lede': 'Elija una atmósfera que le recuerde a ellos.',
   'creator.styles.footerTitle': 'Créela a su ritmo.',
@@ -876,7 +876,7 @@ const es: SurfaceCatalog = {
   'creator.styles.createHint':
     'Su primera película usará los recuerdos que tiene ahora y la atmósfera elegida — tono, movimiento, tipografía y ritmo.',
   'creator.styles.create': 'Crear la primera película',
-  'creator.contributors.eyebrow': 'UNA HISTORIA CONSTRUIDA JUNTOS',
+  'creator.contributors.eyebrow': 'Una historia construida juntos',
   'creator.contributors.hero': 'Algunos recuerdos viven con otros.',
   'creator.contributors.lede':
     'Invite a familia y amigos a añadir fotos y vídeos—sin cuenta.',
@@ -885,7 +885,7 @@ const es: SurfaceCatalog = {
     'Cree un espacio privado y luego comparta un enlace de invitación con hash.',
   'creator.contributors.decide': 'Usted decide qué forma parte de la película.',
   'creator.contributors.review': 'Revisar recuerdos entrantes',
-  'creator.musicPage.eyebrow': 'MÚSICA Y MOMENTOS',
+  'creator.musicPage.eyebrow': 'Música y momentos',
   'creator.musicPage.hero': 'Indique las canciones de la ceremonia.',
   'creator.musicPage.lede':
     'Entrada, canciones 1 a 4 y salida. Escriba el título y el artista, o pegue un enlace, para que la funeraria sepa qué poner. Añada pausas de habla para las intervenciones.',
@@ -893,7 +893,7 @@ const es: SurfaceCatalog = {
   'creator.musicPage.footerBody': 'Entrada, canciones 1 a 4, salida — cámbielas cuando quiera.',
   'creator.musicPage.emptyTitle': 'Abra primero un homenaje',
   'creator.musicPage.emptyBody': 'La música y las palabras de apertura se guardan en el homenaje activo.',
-  'creator.memories.pageEyebrow': 'SU COLECCIÓN DE RECUERDOS',
+  'creator.memories.pageEyebrow': 'Su colección de recuerdos',
   'creator.memories.pageHero': 'Cada momento tiene un lugar.',
   'creator.memories.pageLedeWith':
     'Explore, añada y prepare los recuerdos que cuentan la historia de {name}.',
@@ -917,7 +917,7 @@ const pt: SurfaceCatalog = {
   'creator.a11y.navMobile': 'Páginas principais',
   'creator.a11y.account': 'Conta',
   'creator.locale.draftNote': 'Tradução provisória — revisão nativa pendente',
-  'creator.setup.eyebrow': 'PASSO 01 DE 03  /  COMECE POR QUEM ELES ERAM',
+  'creator.setup.eyebrow': 'Passo 1 de 3: Comece por quem eles eram',
   'creator.setup.hero': 'Cada história começa com uma pessoa.',
   'creator.setup.lede':
     'Alguns detalhes ajudam-nos a fazer um filme que lhes fica verdadeiramente. Pode alterá-los depois.',
@@ -941,8 +941,8 @@ const pt: SurfaceCatalog = {
     'Guardar está temporariamente indisponível neste servidor. Tente mais tarde.',
   'creator.setup.errorAuth':
     'Entre antes de criar um tributo. Os seus detalhes não foram guardados.',
-  'creator.home.welcome': 'BEM-VINDO',
-  'creator.home.welcomeBack': 'BEM-VINDO DE VOLTA',
+  'creator.home.welcome': 'Bem-vindo',
+  'creator.home.welcomeBack': 'Bem-vindo de volta',
   'creator.home.watch': '▶  Ver o filme',
   'creator.home.openWorkspace': 'Abrir espaço',
   'creator.home.begin': 'Começar um vídeo memorial',
@@ -953,7 +953,7 @@ const pt: SurfaceCatalog = {
   'creator.home.startSetup': 'Começar configuração',
   'creator.home.updatedPrivate': 'Atualizado {when}  ·  Espaço privado',
   'creator.home.privateNothing': 'Espaço privado  ·  Nada partilhado publicamente',
-  'creator.workspace.eyebrow': 'O SEU ESPAÇO PESSOAL',
+  'creator.workspace.eyebrow': 'O seu espaço pessoal',
   'creator.workspace.hero': 'Um belo filme começa aqui.',
   'creator.workspace.ledeWith':
     'Partilhe algumas memórias para a história de {name}. Convide a família. Nós tratamos da primeira montagem.',
@@ -976,7 +976,7 @@ const pt: SurfaceCatalog = {
   'creator.workspace.step3Body': 'Escolha música, palavras e momentos.',
   'creator.workspace.emptyTitle': 'Ainda sem memórias',
   'creator.workspace.emptyBody': 'Comece com uma fotografia depois da configuração.',
-  'creator.account.eyebrow': 'CONTA',
+  'creator.account.eyebrow': 'Conta',
   'creator.account.hero': 'Os seus tributos',
   'creator.account.lede':
     'Abra uma homenagem ou elimine-a permanentemente. Nada é público a menos que o partilhe.',
@@ -998,13 +998,13 @@ const pt: SurfaceCatalog = {
   'creator.account.deleteFailed': 'Não foi possível eliminar esse tributo.',
   'creator.account.deletionNote':
     'Eliminar uma homenagem é definitivo e não pode ser desfeito.',
-  'creator.film.eyebrow': 'O SEU FILME',
-  'creator.film.eyebrowReady': 'O SEU FILME ESTÁ PRONTO',
+  'creator.film.eyebrow': 'O seu filme',
+  'creator.film.eyebrowReady': 'O seu filme está pronto',
   'creator.film.heroFallback': 'A bela vida deles.',
   'creator.film.heroWithName': 'A bela vida de {name}.',
   'creator.film.ledeReady': 'Projeção privada · {clock} · o seu filme',
   'creator.film.ledeEmpty': 'Organize o primeiro filme para abrir a sala.',
-  'creator.film.chapters': 'CAPÍTULOS',
+  'creator.film.chapters': 'Capítulos',
   'creator.film.arrange': 'Organizar primeiro filme',
   'creator.film.edit': 'Editar história',
   'creator.film.atmosphere': 'Atmosfera',
@@ -1014,7 +1014,7 @@ const pt: SurfaceCatalog = {
   'creator.moreControl': 'Mais controlo',
   'creator.moreControl.hint':
     'Estúdio avançado e ferramentas técnicas para operadores que as precisem — opcional.',
-  'creator.styles.eyebrow': 'ANTES DE CRIAR O PRIMEIRO FILME',
+  'creator.styles.eyebrow': 'Antes de criar o primeiro filme',
   'creator.styles.hero': 'Como deve a história deles se sentir?',
   'creator.styles.lede': 'Escolha uma atmosfera que o lembre deles.',
   'creator.styles.footerTitle': 'Crie ao seu ritmo.',
@@ -1028,7 +1028,7 @@ const pt: SurfaceCatalog = {
   'creator.styles.createHint':
     'O seu primeiro filme usará as memórias que tem agora e a atmosfera escolhida — cor, movimento, tipografia e ritmo.',
   'creator.styles.create': 'Criar o primeiro filme',
-  'creator.contributors.eyebrow': 'UMA HISTÓRIA CONSTRUÍDA EM CONJUNTO',
+  'creator.contributors.eyebrow': 'Uma história construída em conjunto',
   'creator.contributors.hero': 'Algumas memórias vivem com outros.',
   'creator.contributors.lede':
     'Convide família e amigos a adicionar fotos e vídeos—sem conta.',
@@ -1037,7 +1037,7 @@ const pt: SurfaceCatalog = {
     'Crie um espaço privado e partilhe depois uma ligação de convite com hash.',
   'creator.contributors.decide': 'Você decide o que faz parte do filme.',
   'creator.contributors.review': 'Rever memórias recebidas',
-  'creator.musicPage.eyebrow': 'MÚSICA E MOMENTOS',
+  'creator.musicPage.eyebrow': 'Música e momentos',
   'creator.musicPage.hero': 'Indique as músicas da cerimónia.',
   'creator.musicPage.lede':
     'Entrada, músicas 1 a 4 e saída. Escreva o título e o artista, ou cole uma ligação, para que a agência funerária saiba o que tocar. Adicione pausas de fala para as intervenções.',
@@ -1045,7 +1045,7 @@ const pt: SurfaceCatalog = {
   'creator.musicPage.footerBody': 'Entrada, músicas 1 a 4, saída — altere quando quiser.',
   'creator.musicPage.emptyTitle': 'Abra primeiro um tributo',
   'creator.musicPage.emptyBody': 'A música e as palavras de abertura guardam-se no tributo ativo.',
-  'creator.memories.pageEyebrow': 'A SUA COLEÇÃO DE MEMÓRIAS',
+  'creator.memories.pageEyebrow': 'A sua coleção de memórias',
   'creator.memories.pageHero': 'Cada momento tem um lugar.',
   'creator.memories.pageLedeWith':
     'Explore, adicione e prepare as memórias que contam a história de {name}.',
@@ -1069,7 +1069,7 @@ const it: SurfaceCatalog = {
   'creator.a11y.navMobile': 'Pagine principali',
   'creator.a11y.account': 'Il tuo account',
   'creator.locale.draftNote': 'Traduzione bozza — revisione nativa in sospeso',
-  'creator.setup.eyebrow': 'PASSO 01 DI 03  /  INIZIA DA CHI ERANO',
+  'creator.setup.eyebrow': 'Passo 1 di 3: Inizia da chi erano',
   'creator.setup.hero': 'Ogni storia inizia con una persona.',
   'creator.setup.lede':
     'Pochi dettagli ci aiutano a creare un film che sembri davvero loro. Puoi cambiarli dopo.',
@@ -1093,8 +1093,8 @@ const it: SurfaceCatalog = {
     'Il salvataggio è temporaneamente non disponibile su questo host. Riprova più tardi.',
   'creator.setup.errorAuth':
     'Accedi prima di creare un omaggio. I tuoi dettagli non sono stati salvati.',
-  'creator.home.welcome': 'BENVENUTO',
-  'creator.home.welcomeBack': 'BENVENUTO DI NUOVO',
+  'creator.home.welcome': 'Benvenuto',
+  'creator.home.welcomeBack': 'Benvenuto di nuovo',
   'creator.home.watch': '▶  Guarda il film',
   'creator.home.openWorkspace': 'Apri spazio',
   'creator.home.begin': 'Inizia un video commemorativo',
@@ -1105,7 +1105,7 @@ const it: SurfaceCatalog = {
   'creator.home.startSetup': 'Inizia configurazione',
   'creator.home.updatedPrivate': 'Aggiornato {when}  ·  Spazio privato',
   'creator.home.privateNothing': 'Spazio privato  ·  Nulla condiviso pubblicamente',
-  'creator.workspace.eyebrow': 'IL TUO SPAZIO PERSONALE',
+  'creator.workspace.eyebrow': 'Il tuo spazio personale',
   'creator.workspace.hero': 'Un bel film inizia qui.',
   'creator.workspace.ledeWith':
     'Condividi alcuni ricordi per la storia di {name}. Invita la famiglia. Ci occupiamo del primo montaggio.',
@@ -1128,7 +1128,7 @@ const it: SurfaceCatalog = {
   'creator.workspace.step3Body': 'Scegli musica, parole e momenti.',
   'creator.workspace.emptyTitle': 'Ancora nessun ricordo',
   'creator.workspace.emptyBody': 'Inizia con una fotografia dopo la configurazione.',
-  'creator.account.eyebrow': 'GESTIONE ACCOUNT',
+  'creator.account.eyebrow': 'Gestione account',
   'creator.account.hero': 'I tuoi omaggi',
   'creator.account.lede':
     'Apri un omaggio o eliminalo definitivamente. Nulla è pubblico finché non lo condividi.',
@@ -1150,13 +1150,13 @@ const it: SurfaceCatalog = {
   'creator.account.deleteFailed': 'Impossibile eliminare quell’omaggio.',
   'creator.account.deletionNote':
     'L’eliminazione di un omaggio è definitiva e non può essere annullata.',
-  'creator.film.eyebrow': 'IL TUO FILM',
-  'creator.film.eyebrowReady': 'IL TUO FILM È PRONTO',
+  'creator.film.eyebrow': 'Il tuo film',
+  'creator.film.eyebrowReady': 'Il tuo film è pronto',
   'creator.film.heroFallback': 'La loro bella vita.',
   'creator.film.heroWithName': 'La bella vita di {name}.',
   'creator.film.ledeReady': 'Proiezione privata · {clock} · il tuo film',
   'creator.film.ledeEmpty': 'Disponi il primo film per aprire la sala.',
-  'creator.film.chapters': 'CAPITOLI',
+  'creator.film.chapters': 'Capitoli',
   'creator.film.arrange': 'Disponi il primo film',
   'creator.film.edit': 'Modifica storia',
   'creator.film.atmosphere': 'Atmosfera',
@@ -1166,7 +1166,7 @@ const it: SurfaceCatalog = {
   'creator.moreControl': 'Più controllo',
   'creator.moreControl.hint':
     'Studio avanzato e strumenti tecnici per chi ne ha bisogno — opzionale.',
-  'creator.styles.eyebrow': 'PRIMA DI CREARE IL PRIMO FILM',
+  'creator.styles.eyebrow': 'Prima di creare il primo film',
   'creator.styles.hero': 'Come dovrebbe sentirsi la loro storia?',
   'creator.styles.lede': 'Scegli un’atmosfera che ti ricordi di loro.',
   'creator.styles.footerTitle': 'Crealo al tuo ritmo.',
@@ -1180,7 +1180,7 @@ const it: SurfaceCatalog = {
   'creator.styles.createHint':
     'Il tuo primo film userà i ricordi che hai ora e l’atmosfera scelta — tono, movimento, tipografia e ritmo.',
   'creator.styles.create': 'Crea il primo film',
-  'creator.contributors.eyebrow': 'UNA STORIA COSTRUITA INSIEME',
+  'creator.contributors.eyebrow': 'Una storia costruita insieme',
   'creator.contributors.hero': 'Alcuni ricordi vivono con altri.',
   'creator.contributors.lede':
     'Invita familiari e amici ad aggiungere foto e video—nessun account.',
@@ -1189,7 +1189,7 @@ const it: SurfaceCatalog = {
     'Crea uno spazio privato, poi condividi un link di invito con hash.',
   'creator.contributors.decide': 'Decidi tu cosa entra nel film.',
   'creator.contributors.review': 'Esamina i ricordi in arrivo',
-  'creator.musicPage.eyebrow': 'MUSICA E MOMENTI',
+  'creator.musicPage.eyebrow': 'Musica e momenti',
   'creator.musicPage.hero': 'Indica le canzoni della cerimonia.',
   'creator.musicPage.lede':
     'Ingresso, canzoni da 1 a 4 e uscita. Scrivi titolo e artista, o incolla un link, così l’impresa funebre sa cosa suonare. Aggiungi pause di parlato per gli interventi.',
@@ -1197,7 +1197,7 @@ const it: SurfaceCatalog = {
   'creator.musicPage.footerBody': 'Ingresso, canzoni da 1 a 4, uscita — modificali quando vuoi.',
   'creator.musicPage.emptyTitle': 'Apri prima un omaggio',
   'creator.musicPage.emptyBody': 'Musica e parole di apertura si salvano sull’omaggio attivo.',
-  'creator.memories.pageEyebrow': 'LA TUA RACCOLTA DI RICORDI',
+  'creator.memories.pageEyebrow': 'La tua raccolta di ricordi',
   'creator.memories.pageHero': 'Ogni momento ha un posto.',
   'creator.memories.pageLedeWith':
     'Sfoglia, aggiungi e prepara i ricordi che raccontano la storia di {name}.',
@@ -1221,7 +1221,7 @@ const pl: SurfaceCatalog = {
   'creator.a11y.navMobile': 'Główne strony',
   'creator.a11y.account': 'Konto',
   'creator.locale.draftNote': 'Wersja robocza tłumaczenia — oczekuje na native review',
-  'creator.setup.eyebrow': 'KROK 01 Z 03  /  ZACZNIJ OD TEGO, KIM BYLI',
+  'creator.setup.eyebrow': 'Krok 1 z 3: Zacznij od tego, kim byli',
   'creator.setup.hero': 'Każda historia zaczyna się od człowieka.',
   'creator.setup.lede':
     'Kilka szczegółów pomaga nam stworzyć film, który naprawdę do nich pasuje. Możesz je później zmienić.',
@@ -1245,8 +1245,8 @@ const pl: SurfaceCatalog = {
     'Zapisywanie jest tymczasowo niedostępne na tym hoście. Spróbuj później.',
   'creator.setup.errorAuth':
     'Zaloguj się przed utworzeniem upamiętnienia. Twoje dane nie zostały zapisane.',
-  'creator.home.welcome': 'WITAJ',
-  'creator.home.welcomeBack': 'WITAJ PONOWNIE',
+  'creator.home.welcome': 'Witaj',
+  'creator.home.welcomeBack': 'Witaj ponownie',
   'creator.home.watch': '▶  Obejrzyj film',
   'creator.home.openWorkspace': 'Otwórz przestrzeń',
   'creator.home.begin': 'Rozpocznij film memorialny',
@@ -1257,7 +1257,7 @@ const pl: SurfaceCatalog = {
   'creator.home.startSetup': 'Rozpocznij konfigurację',
   'creator.home.updatedPrivate': 'Zaktualizowano {when}  ·  Prywatna przestrzeń',
   'creator.home.privateNothing': 'Prywatna przestrzeń  ·  Nic nie udostępniono publicznie',
-  'creator.workspace.eyebrow': 'TWOJA OSOBISTA PRZESTRZEŃ',
+  'creator.workspace.eyebrow': 'Twoja osobista przestrzeń',
   'creator.workspace.hero': 'Piękny film zaczyna się tutaj.',
   'creator.workspace.ledeWith':
     'Podziel się kilkoma wspomnieniami do historii {name}. Zaproś rodzinę. My zajmiemy się pierwszym montażem.',
@@ -1280,7 +1280,7 @@ const pl: SurfaceCatalog = {
   'creator.workspace.step3Body': 'Wybierz muzykę, słowa i chwile.',
   'creator.workspace.emptyTitle': 'Brak wspomnień',
   'creator.workspace.emptyBody': 'Zacznij od jednej fotografii po konfiguracji.',
-  'creator.account.eyebrow': 'KONTO',
+  'creator.account.eyebrow': 'Konto',
   'creator.account.hero': 'Twoje upamiętnienia',
   'creator.account.lede':
     'Otwórz upamiętnienie lub trwale je usuń. Nic nie jest publiczne, dopóki tego nie udostępnisz.',
@@ -1302,13 +1302,13 @@ const pl: SurfaceCatalog = {
   'creator.account.deleteFailed': 'Nie udało się usunąć tego upamiętnienia.',
   'creator.account.deletionNote':
     'Usunięcie hołdu jest trwałe i nie można go cofnąć.',
-  'creator.film.eyebrow': 'TWÓJ FILM',
-  'creator.film.eyebrowReady': 'TWÓJ FILM JEST GOTOWY',
+  'creator.film.eyebrow': 'Twój film',
+  'creator.film.eyebrowReady': 'Twój film jest gotowy',
   'creator.film.heroFallback': 'Ich piękne życie.',
   'creator.film.heroWithName': 'Piękne życie {name}.',
   'creator.film.ledeReady': 'Prywatny pokaz · {clock} · Twój film',
   'creator.film.ledeEmpty': 'Ułóż pierwszy film, aby otworzyć salę projekcyjną.',
-  'creator.film.chapters': 'ROZDZIAŁY',
+  'creator.film.chapters': 'Rozdziały',
   'creator.film.arrange': 'Ułóż pierwszy film',
   'creator.film.edit': 'Edytuj historię',
   'creator.film.atmosphere': 'Atmosfera',
@@ -1318,7 +1318,7 @@ const pl: SurfaceCatalog = {
   'creator.moreControl': 'Więcej kontroli',
   'creator.moreControl.hint':
     'Zaawansowane studio i narzędzia techniczne dla operatorów, którzy ich potrzebują — opcjonalne.',
-  'creator.styles.eyebrow': 'ZANIM STWORZYMY PIERWSZY FILM',
+  'creator.styles.eyebrow': 'Zanim stworzymy pierwszy film',
   'creator.styles.hero': 'Jak powinna brzmieć ich historia?',
   'creator.styles.lede': 'Wybierz atmosferę, która o nich przypomina.',
   'creator.styles.footerTitle': 'Twórz we własnym tempie.',
@@ -1332,7 +1332,7 @@ const pl: SurfaceCatalog = {
   'creator.styles.createHint':
     'Twój pierwszy film użyje wspomnień, które masz teraz, i wybranej atmosfery — tonu, ruchu, typografii i tempa.',
   'creator.styles.create': 'Utwórz pierwszy film',
-  'creator.contributors.eyebrow': 'HISTORIA BUDOWANA RAZEM',
+  'creator.contributors.eyebrow': 'Historia budowana razem',
   'creator.contributors.hero': 'Niektóre wspomnienia żyją u innych.',
   'creator.contributors.lede':
     'Zaproś rodzinę i przyjaciół do dodania zdjęć i filmów—bez konta.',
@@ -1341,7 +1341,7 @@ const pl: SurfaceCatalog = {
     'Utwórz prywatną przestrzeń, potem udostępnij zahashowany link zaproszenia.',
   'creator.contributors.decide': 'Ty decydujesz, co wchodzi do filmu.',
   'creator.contributors.review': 'Przejrzyj napływające wspomnienia',
-  'creator.musicPage.eyebrow': 'MUZYKA I CHWILE',
+  'creator.musicPage.eyebrow': 'Muzyka i chwile',
   'creator.musicPage.hero': 'Wpisz utwory na uroczystość.',
   'creator.musicPage.lede':
     'Wejście, utwory od 1 do 4 i wyjście. Wpisz tytuł i wykonawcę lub wklej link, aby zakład pogrzebowy wiedział, co odtworzyć. Dodaj pauzy na przemówienia.',
@@ -1349,7 +1349,7 @@ const pl: SurfaceCatalog = {
   'creator.musicPage.footerBody': 'Wejście, utwory od 1 do 4, wyjście — zmieniaj kiedy chcesz.',
   'creator.musicPage.emptyTitle': 'Najpierw otwórz upamiętnienie',
   'creator.musicPage.emptyBody': 'Muzyka i słowa otwarcia zapisują się w aktywnym upamiętnieniu.',
-  'creator.memories.pageEyebrow': 'TWOJA KOLEKCJA WSPOMNIEŃ',
+  'creator.memories.pageEyebrow': 'Twoja kolekcja wspomnień',
   'creator.memories.pageHero': 'Każda chwila ma swoje miejsce.',
   'creator.memories.pageLedeWith':
     'Przeglądaj, dodawaj i przygotuj wspomnienia, które opowiadają historię {name}.',

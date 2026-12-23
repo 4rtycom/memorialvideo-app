@@ -167,7 +167,7 @@ export const fillDe: Record<string, string> = {
   'share.handoffPlayer': 'Den Feier-Player öffnen, damit der Film bei Reden anhält',
   'share.handoffRehearse': 'Pausieren und Fortsetzen vor der Feier üben',
   'share.handoffShareSecondary': 'Ein privater Link für die Familie ist optional',
-  'share.optionalLabel': 'Optional',
+  'share.optionalLabel': 'Nach Wunsch',
   'collection.lock': 'Beiträge schließen',
   'collection.open': 'Beiträge wieder öffnen',
   'collection.statusOpen': 'Sammlung offen: Eingeladene können Erinnerungen hinzufügen.',

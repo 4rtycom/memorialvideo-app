@@ -48,7 +48,7 @@ export default function StatesPage() {
   return (
     <div className="min-h-screen bg-white px-8 py-12">
       <Link href="/" className="text-[14px] text-[color:var(--muted)]">← Back to creator</Link>
-      <Eyebrow>DESIGN STATES / BUILD REQUIREMENTS</Eyebrow>
+      <Eyebrow>Design states and build requirements</Eyebrow>
       <Hero className="!max-w-none !text-[48px]">Calm experiences, even when something goes wrong.</Hero>
       <Lede>Clear next actions, no lost uploads, no silent failures, and no destructive automation.</Lede>
       <div className="state-grid">

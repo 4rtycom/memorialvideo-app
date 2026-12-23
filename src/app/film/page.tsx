@@ -1,7 +1,6 @@
 import { AppShell } from '@/components/AppShell';
 import { PageHeader } from '@/components/PageHeader';
-import { musicDirectorServiceSongOrder } from '@memorialvideo/domain';
-import { CeremonyOperatorPlayer } from '@/components/CeremonyOperatorPlayer';
+import { Button } from '@/components/ui';
 import { FilmFamilyActions } from '@/components/FilmFamilyActions';
 import { RemotionCinemaPlayer } from '@/components/RemotionCinemaPlayer';
 import { creatorT } from '@/lib/creator-ui-messages';
@@ -23,8 +22,6 @@ export default async function FilmPage() {
   const locale = await resolveCreatorLocaleWithTribute(tribute?.locale ?? null);
   const shell = shellProject(tribute, locale);
   const timeline = tribute?.timeline ? parseTimelineContract(tribute.timeline) : null;
-  const speechPauses = tribute?.musicDirectorPlan?.speechPauses ?? [];
-  const serviceSongOrder = musicDirectorServiceSongOrder(tribute?.musicDirectorPlan);
   const chapters = timeline ? chapterLabels(timeline) : [];
   const clock = timeline ? timelineClock(timeline) : null;
   const heroName = tribute
@@ -80,15 +77,17 @@ export default async function FilmPage() {
         </div>
       )}
 
-      <div className="mt-8">
-        <CeremonyOperatorPlayer
-          timeline={timeline}
-          origin={origin}
-          speechPauses={speechPauses}
-          serviceSongOrder={serviceSongOrder}
-          locale={locale}
-        />
-      </div>
+      <section className="film-present on-dark mt-8" aria-labelledby="film-present-title">
+        <h2 id="film-present-title" className="serif text-[26px] m-0 mb-2">
+          {creatorT(locale, 'creator.film.ceremonyTitle')}
+        </h2>
+        <p className="m-0 mb-4 text-[15px] text-[color:var(--cinema-soft)] max-w-[60ch]">
+          {creatorT(locale, 'creator.ceremony.pageLede')}
+        </p>
+        <Button href="/ceremony" variant="secondary">
+          {creatorT(locale, 'creator.ceremony.pageHero').replace(/\.$/, '')}
+        </Button>
+      </section>
 
       <FilmFamilyActions locale={locale} hasTimeline={Boolean(timeline)} />
     </AppShell>

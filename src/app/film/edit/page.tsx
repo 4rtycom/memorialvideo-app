@@ -5,7 +5,6 @@ import { ErrorRecovery } from '@/components/ErrorRecovery';
 import { GuidedEditor } from '@/components/GuidedEditor';
 import { GuidedVariantsPanel } from '@/components/GuidedVariantsPanel';
 import { MoreControlDisclosure } from '@/components/MoreControlDisclosure';
-import { MusicDirectorPanel } from '@/components/MusicDirectorPanel';
 import { ADVANCED_STUDIO_HREF } from '@/lib/advanced-control';
 import { creatorT } from '@/lib/creator-ui-messages';
 import { shellProject, coverPhotos, forNameLine } from '@/lib/tribute-view';
@@ -55,12 +54,15 @@ export default async function EditPage() {
             canUndo={Boolean(tribute.timelinePrevious)}
             locale={locale}
           />
-          <MusicDirectorPanel
-            locale={locale}
-            compact
-            openingTitle={tribute.openingTitle}
-            displayName={tribute.displayName}
-          />
+          <section className="card !p-6 mt-6 flex flex-wrap items-center justify-between gap-4">
+            <div className="max-w-[60ch]">
+              <h2 className="serif text-[26px] m-0 mb-1">{creatorT(locale, 'creator.edit.musicTitle')}</h2>
+              <p className="m-0 text-[15px] text-[color:var(--muted)]">{creatorT(locale, 'creator.edit.musicBody')}</p>
+            </div>
+            <Link className="btn btn-secondary" href="/music">
+              {creatorT(locale, 'creator.edit.musicCta')}
+            </Link>
+          </section>
           <MoreControlDisclosure locale={locale} className="mt-6">
             <div className="flex flex-wrap gap-3 mb-4">
               <Link className="btn btn-secondary" href={ADVANCED_STUDIO_HREF}>

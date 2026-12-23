@@ -169,9 +169,8 @@ button { font: inherit; cursor: pointer; }
 }
 
 .nav-label {
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
+  font-size: 13px;
+  font-weight: 600;
   color: var(--accent);
   padding: 0 12px;
   margin-bottom: 18px;
@@ -211,10 +210,8 @@ button { font: inherit; cursor: pointer; }
   list-style: none;
   cursor: pointer;
   color: var(--muted);
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-size: 13px;
+  font-weight: 500;
   padding: 8px 11px;
   min-height: 44px;
   display: flex;
@@ -383,9 +380,8 @@ button { font: inherit; cursor: pointer; }
 .cinema-mode .content { color: white; }
 
 .eyebrow {
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
+  font-size: 14px;
+  font-weight: 600;
   color: var(--accent);
   margin: 0 0 16px;
 }

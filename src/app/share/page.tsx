@@ -1,9 +1,7 @@
 import { DEFAULT_FPS, formatTimelineClock, secondsToFrames } from '@memorialvideo/contracts';
 import { PageHeader } from '@/components/PageHeader';
-import { musicDirectorServiceSongOrder } from '@memorialvideo/domain';
 import { AppShell } from '@/components/AppShell';
 import { CeremonyChecklistPanel } from '@/components/CeremonyChecklistPanel';
-import { CeremonyOperatorPlayer } from '@/components/CeremonyOperatorPlayer';
 import { CeremonyReadinessPanel } from '@/components/CeremonyReadinessPanel';
 import { ErrorRecovery } from '@/components/ErrorRecovery';
 import { MemorialPackPanel, type PackRecommendationView } from '@/components/MemorialPackPanel';
@@ -14,7 +12,7 @@ import { creatorT } from '@/lib/creator-ui-messages';
 import { mediaBackend } from '@/server/object-storage';
 import { shellProject, coverPhotos, forNameLine } from '@/lib/tribute-view';
 import { planCeremonyPackWithReadiness } from '@/server/ceremony-pack-local';
-import { creatorEnv, isLocalCreatorEnv } from '@/server/env';
+import { isLocalCreatorEnv } from '@/server/env';
 import { resolveCreatorLocaleWithTribute } from '@/server/locale';
 import { syncConsumerPackForFilmDuration } from '@/server/pack-duration-local';
 import { planDownloadFromJobs, summarizeRenderJobs } from '@/server/render';
@@ -22,7 +20,6 @@ import { loadActiveTribute } from '@/server/session';
 import { summarizeShareList } from '@/server/share-list';
 import { entitlementView } from '@/server/store';
 import { isStripeMemorialPackConfigured } from '@/server/stripe-checkout';
-import { parseTimelineContract } from '@memorialvideo/contracts';
 import { pageTitle } from '@/server/page-title';
 
 
@@ -46,10 +43,6 @@ export default async function SharePage() {
   const watchPath = tribute
     ? `Private link for ${tribute.displayName}`
     : 'Create a tribute to share a private screening';
-  const timeline = tribute?.timeline ? parseTimelineContract(tribute.timeline) : null;
-  const speechPauses = tribute?.musicDirectorPlan?.speechPauses ?? [];
-  const serviceSongOrder = musicDirectorServiceSongOrder(tribute?.musicDirectorPlan);
-  const origin = creatorEnv().NEXT_PUBLIC_APP_URL;
   const packRecommendation: PackRecommendationView | null = synced
     ? {
         selectedPlanId: synced.view.recommendation.selectedPlanId,
@@ -116,13 +109,6 @@ export default async function SharePage() {
           <div className="card !p-7 mt-5">
             <CeremonyChecklistPanel initial={tribute.ceremonyChecklist} locale={locale} />
           </div>
-          <CeremonyOperatorPlayer
-            timeline={timeline}
-            origin={origin}
-            speechPauses={speechPauses}
-          serviceSongOrder={serviceSongOrder}
-            locale={locale}
-          />
           <div className="mb-5">
             <Button href="/ceremony" variant="secondary">
               {creatorT(locale, 'creator.film.ceremonyTitle')}

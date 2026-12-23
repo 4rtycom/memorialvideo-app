@@ -19,7 +19,7 @@ export const gapDrafts: Partial<Record<LaunchLanguage, Record<string, string>>> 
       'Open de ceremoniespeler, zodat de film pauzeert bij een toespraak',
     'creator.share.handoffRehearse': 'Oefen pauzeren en hervatten vóór de dienst',
     'creator.share.handoffShareSecondary': 'Een privélink voor de familie is optioneel en bijzaak',
-    'creator.share.optionalLabel': 'OPTIONEEL',
+    'creator.share.optionalLabel': 'Optioneel',
     'creator.collection.lock': 'Bijdragen afsluiten',
     'creator.collection.open': 'Bijdragen heropenen',
     'creator.collection.statusOpen': 'Verzameling open: uitgenodigde gasten kunnen herinneringen toevoegen.',

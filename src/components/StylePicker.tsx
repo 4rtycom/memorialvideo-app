@@ -68,14 +68,23 @@ export function StylePicker({
                       background: `linear-gradient(transparent, ${s.swatch})`,
                     }}
                   />
-                  <div
-                    className="absolute top-3 left-3 w-8 h-8 rounded-full border border-white/40 shadow-sm"
-                    style={{ background: s.accent }}
-                    aria-hidden
-                  />
                 </div>
                 <div className="bg-[color:var(--sidebar-active)] rounded-[8px] px-4 py-3 -mt-10 mx-1 relative z-10">
-                  <div className="serif text-[28px] leading-none">{creatorT(locale, `creator.style.${s.id}.title` as CreatorUiKey)}</div>
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="serif text-[28px] leading-none">
+                      {creatorT(locale, `creator.style.${s.id}.title` as CreatorUiKey)}
+                    </div>
+                    <span className="flex shrink-0" aria-hidden>
+                      <span
+                        className="w-4 h-4 rounded-full border border-[color:var(--border)]"
+                        style={{ background: s.swatch }}
+                      />
+                      <span
+                        className="w-4 h-4 -ml-1 rounded-full border border-[color:var(--border)]"
+                        style={{ background: s.accent }}
+                      />
+                    </span>
+                  </div>
                 </div>
                 <p className="px-2 mt-4 mb-4 text-[color:var(--muted)]">{creatorT(locale, `creator.style.${s.id}.desc` as CreatorUiKey)}</p>
                 <div className="px-2 pb-3 flex items-center gap-2 text-[14px]">
