@@ -35,9 +35,11 @@ export default async function WorkspacePage() {
         initial={tribute?.displayName.slice(0, 1)}
       />
 
-      <div className="grid gap-5 lg:grid-cols-[1.9fr_1fr]">
+      <div className="grid gap-5 lg:grid-cols-[1.6fr_1fr]">
         <Card className="!p-7">
-          <h2 className="serif text-[35px] m-0 mb-3">{creatorT(locale, 'creator.workspace.gather')}</h2>
+          <h2 className="serif text-[34px] leading-[1.1] [text-wrap:balance] m-0 mb-3">
+            {creatorT(locale, 'creator.workspace.gather')}
+          </h2>
           <p className="text-[color:var(--muted)] mb-6">
             {creatorT(locale, 'creator.workspace.gatherBody')}
           </p>
@@ -70,7 +72,9 @@ export default async function WorkspacePage() {
           </div>
         </Card>
         <Card soft className="!p-7">
-          <h2 className="serif text-[34px] m-0 mb-3">{creatorT(locale, 'creator.workspace.invite')}</h2>
+          <h2 className="serif text-[30px] leading-[1.1] [text-wrap:balance] m-0 mb-3">
+            {creatorT(locale, 'creator.workspace.invite')}
+          </h2>
           <p className="text-[color:var(--muted)] mb-8">
             {creatorT(locale, 'creator.workspace.inviteBody')}
           </p>
